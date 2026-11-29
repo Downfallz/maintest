@@ -1291,8 +1291,9 @@ body:has(dialog:modal:not(.docked-sheet, #order-dialog)) #round-toast { animatio
    changes its words does not wrap it and move the cards under the pointer: it runs over the target's clear top, never
    under the drawing, which stands 12 px inside the target. */
 .combat-spell .spell-card.brief > :is(.spell-card-effects, .spell-note) { padding-right: 34px; }
-/* A span keeps its padding for its last line's end alone: as a block, every line of the note ends before the (i). */
-.combat-spell .spell-card.brief > .spell-note { display: block; }
+/* A span keeps its padding for its last line's end alone: as a block, every line of the note ends before the (i).
+   It reads at the availability's size, not the button's own 16 px, and a long word breaks rather than run under the (i). */
+.combat-spell .spell-card.brief > .spell-note { display: block; font-size: .6875rem; line-height: 1.3; overflow-wrap: anywhere; }
 .combat-spell .spell-card.brief > :is(.spell-availability, .spell-card-effects, .spell-note):last-child { min-height: 24px; }
 @media (max-width: 619px) { .combat-spell .spell-card.brief > :is(.spell-card-effects, .spell-note) { padding-right: 36px; } }
 .spell-card:has(> .spell-card-head > .spell-detail-open) { position: relative; }
