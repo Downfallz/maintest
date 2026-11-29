@@ -36,8 +36,10 @@ export function mutationReference(view, catalogue, selectedId) {
 }
 
 const whole = value => (Number.isInteger(value) && value > 0 ? value : null);
-// The steps of a mutation round before its picks are public: the round's start, then the pick itself.
-const BEFORE_THE_REVEAL = ['EnergyGain', 'OngoingEffects', 'Evolution'];
+// The steps of a round once its tempos are in, and with the tempos themselves every step past the mutation pick:
+// from there a mutation round's picks are public. The round's start and the pick are named by neither list.
+const PAST_TEMPOS = ['TurnOrderResolution', 'TieOrder', 'IntentSelection', 'Activation', 'Cleanup', 'Finalization'];
+const PAST_THE_PICK = ['Speed', ...PAST_TEMPOS];
 
 /**
  * When the mutation rounds come, read from what the host serves and never worked out here (ADR 0056): the board's
@@ -53,7 +55,7 @@ export function mutationSchedule(view, catalogue) {
   const next = live && whole(board.nextEvolutionRound) >= round ? board.nextEvolutionRound : null;
   const following = next !== null && whole(board.followingEvolutionRound) > next ? board.followingEvolutionRound : null;
   const now = next !== null && next === round;
-  const revealed = now && typeof board.subPhase === 'string' && !BEFORE_THE_REVEAL.includes(board.subPhase);
+  const revealed = now && PAST_THE_PICK.includes(board.subPhase);
   // The host says "none after this one" with a null: a board that carries no such field says nothing.
   const last = now && board.followingEvolutionRound === null;
   let upcoming = next, none = live && board.nextEvolutionRound === null;
@@ -95,7 +97,6 @@ export function roundStartLine(schedule) {
   return schedule.soon ? 'Next round is a mutation round.' : '';
 }
 
-const PAST_TEMPOS = ['TurnOrderResolution', 'TieOrder', 'IntentSelection', 'Activation', 'Cleanup', 'Finalization'];
 function tempoCommitted(board, round) {
   if ((board.roundNumber ?? 0) > round || PAST_TEMPOS.includes(board.subPhase)) return true;
   if (board.subPhase !== 'Speed') return false;
