@@ -1291,6 +1291,8 @@ body:has(dialog:modal:not(.docked-sheet, #order-dialog)) #round-toast { animatio
    changes its words does not wrap it and move the cards under the pointer: it runs over the target's clear top, never
    under the drawing, which stands 12 px inside the target. */
 .combat-spell .spell-card.brief > :is(.spell-card-effects, .spell-note) { padding-right: 34px; }
+/* A span keeps its padding for its last line's end alone: as a block, every line of the note ends before the (i). */
+.combat-spell .spell-card.brief > .spell-note { display: block; }
 .combat-spell .spell-card.brief > :is(.spell-availability, .spell-card-effects, .spell-note):last-child { min-height: 24px; }
 @media (max-width: 619px) { .combat-spell .spell-card.brief > :is(.spell-card-effects, .spell-note) { padding-right: 36px; } }
 .spell-card:has(> .spell-card-head > .spell-detail-open) { position: relative; }
@@ -1300,7 +1302,9 @@ body:has(dialog:modal:not(.docked-sheet, #order-dialog)) #round-toast { animatio
 /* The detail: a sheet at the screen's foot under 760 px, a popover beside the docked choice from 760 px, placed by
    battle/src/spell-detail.ts. Above a docked sheet (z-index 12) when a hover shows it outside the top layer. */
 #spell-detail-dialog { position: fixed; z-index: 14; margin: 0; padding: 0; width: 100%; max-width: none; max-height: 100dvh; overflow: hidden; border: 1px solid var(--gold); background: var(--panel); color: var(--ink); box-shadow: 0 6px 22px #07101499; }
-#spell-detail-dialog[open] { display: flex; flex-direction: column; }
+/* The column is the window's own, open or not: it keeps its layout while it fades out (motion-kit.spec.js). */
+#spell-detail-dialog { flex-direction: column; }
+#spell-detail-dialog[open] { display: flex; }
 #spell-detail-dialog[data-place="sheet"] { inset: auto 0 0; border-width: 2px 0 0; border-radius: var(--radius-soft) var(--radius-soft) 0 0; padding-bottom: env(safe-area-inset-bottom); }
 #spell-detail-dialog[data-place="anchored"] { inset: auto; --cut: 0px; }
 #spell-detail-dialog[data-place="anchored"]::backdrop { background: transparent; backdrop-filter: none; }
