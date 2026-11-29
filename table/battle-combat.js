@@ -33,7 +33,7 @@ export function createBattleCombat({ connection, onChange, visible = () => true 
       reference: { energy: actor?.energy, round: latest?.board?.roundNumber, phase: latest?.board?.phase,
         tempo: slot?.speed, turn, guidance: latest?.guidance ?? [],
         creatures: [...(latest?.board?.allies ?? []), ...(latest?.board?.enemies ?? [])].map(one => ({ id: one.id, name: creatureLabel(latest.board, one.id) })) },
-      question: key, spells: offeredForLatest(), known: actor?.knownSpells ?? [], short: options()?.unaffordableSpells ?? [],
+      question: key, spells: offeredForLatest(), known: actor?.knownSpells ?? [], acquired: actor?.acquiredTiers ?? [], short: options()?.unaffordableSpells ?? [],
       target, canEdit: editable(), canSubmit: editable() && combatDecision(view, chosen, picked) !== null,
       emptyCast: emptyCastAllowed(target?.legalTargets),
       accepted: answered === key, online };

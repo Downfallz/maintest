@@ -941,7 +941,7 @@ None.
   the foot are read in the code, not seen.
 - The two columns amend AU9: the spellbook's **Left**.
 
-## A spell's details, opened from its face (new)
+## A spell's details, opened from its face (`spell-detail`)
 
 ### Job
 

@@ -1271,6 +1271,48 @@ body:has(dialog:modal:not(.docked-sheet, #order-dialog)) #round-toast { animatio
 .spell-card-effect[data-caster="true"] { color: #c4d0c7; font-size: 12px; }
 .spell-card-note { margin: 8px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
 .spell-card.compact { padding: 8px 10px; }
+/* A spell's details, opened from its face (F4 of docs/tabletop/first-playtest-plan.md; docs/art/journeys/windows.md,
+   "A spell's details, opened from its face"). The (i) is a control of its own, 44 px, beside the face's button: laid
+   over the face's bottom right corner in the spell choice, where the effects end before it, and
+   in the top right corner of a compact card, whose head makes it room. */
+.combat-spell-cell { position: relative; display: flex; min-width: 0; }
+.combat-spell-cell > .combat-spell { flex: 1 1 auto; }
+.spell-detail-open { display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: var(--radius-soft); background: transparent; color: #aebbb4; }
+.spell-detail-open .icon { width: 20px; height: 20px; }
+.spell-detail-open:hover, .spell-detail-open:focus-visible, .spell-detail-open[aria-expanded="true"] { color: var(--bone); }
+.spell-detail-open[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--spell-accent, var(--gold)); }
+.combat-spell-cell > .spell-detail-open { position: absolute; right: 0; bottom: 0; }
+/* The effects, the face's last row, end before the (i). The availability above them keeps its width, so a poll that
+   changes its words does not wrap it and move the cards under the pointer: it runs over the target's clear top, never
+   under the drawing, which stands 12 px inside the target. */
+.combat-spell .spell-card.brief > :is(.spell-card-effects, .spell-note) { padding-right: 34px; }
+.combat-spell .spell-card.brief > :is(.spell-availability, .spell-card-effects, .spell-note):last-child { min-height: 24px; }
+@media (max-width: 619px) { .combat-spell .spell-card.brief > :is(.spell-card-effects, .spell-note) { padding-right: 36px; } }
+.spell-card:has(> .spell-card-head > .spell-detail-open) { position: relative; }
+.spell-card > .spell-card-head:has(> .spell-detail-open) { padding-right: 32px; }
+.spell-card-head > .spell-detail-open { position: absolute; top: 0; right: 0; }
+.spell-card-source { margin: 8px 0 0; color: #aebbb4; font-size: 12px; }
+/* The detail: a sheet at the screen's foot under 760 px, a popover under its face's row from 760 px, placed by
+   battle/src/spell-detail.ts. Above a docked sheet (z-index 12) when a hover shows it outside the top layer. */
+#spell-detail-dialog { position: fixed; z-index: 14; margin: 0; padding: 0; width: 100%; max-width: none; max-height: 100dvh; overflow: hidden; border: 1px solid var(--gold); background: var(--panel); color: var(--ink); box-shadow: 0 6px 22px #07101499; }
+#spell-detail-dialog[open] { display: flex; flex-direction: column; }
+#spell-detail-dialog[data-place="sheet"] { inset: auto 0 0; border-width: 2px 0 0; border-radius: var(--radius-soft) var(--radius-soft) 0 0; padding-bottom: env(safe-area-inset-bottom); }
+#spell-detail-dialog[data-place="anchored"] { inset: auto; --cut: 0px; }
+#spell-detail-dialog[data-place="anchored"]::backdrop { background: transparent; backdrop-filter: none; }
+#spell-detail-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px 14px; }
+#spell-detail-body > .spell-card { margin: 0; padding: 0; border: 0; background: transparent; }
+#spell-detail-body .spell-card-head { min-height: 32px; padding-right: 40px; flex-wrap: wrap; row-gap: 4px; }
+/* The name is written whole on its own line, the chips under it: beside it they left it a column of one word. */
+#spell-detail-body .spell-card-name { flex: 1 1 100%; min-width: 0; font-size: 18px; }
+#spell-detail-body .spell-card-chips { flex-wrap: wrap; }
+#spell-detail-body .spell-chip small { margin-left: 3px; font-weight: 600; }
+#spell-detail-close { position: absolute; top: 2px; right: 2px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; color: var(--ink); }
+/* By a hover it fades only, the shortest form, and shows no Close: it goes when the pointer leaves it and its face. */
+#spell-detail-dialog[data-form="hover"] { translate: none; }
+#spell-detail-dialog[data-form="hover"][open] { transition-duration: var(--motion-fast); }
+#spell-detail-dialog[data-form="hover"] #spell-detail-close { display: none; }
+#spell-detail-dialog[data-form="hover"] .spell-card-head { padding-right: 0; }
+
 .spell-card.compact .spell-card-name { font-size: 15px; }
 .spell-card-effect[data-cue="health-loss"] .cue-icon { color: #ef7a6c; } .spell-card-effect[data-cue="health-gain"] .cue-icon { color: #86d897; }
 .spell-card-effect[data-cue^="energy"] .cue-icon { color: #8edcf0; } .spell-card-effect[data-cue="defense-gain"] .cue-icon { color: #8fc3ef; }

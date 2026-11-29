@@ -164,6 +164,10 @@
     <section id="combat-browser" tabindex="0" aria-label="Spellbook"><div id="combat-spells"></div></section>
     <div class="combat-dialog-footer"><section id="intent-preview" class="target-preview" tabindex="0" aria-label="Hidden intent estimate" hidden></section><button class="primary" id="combat-declare" type="button" hidden>Declare spell</button><p id="combat-dialog-error" role="alert" hidden></p></div>
   </dialog>
+  <dialog id="spell-detail-dialog" aria-labelledby="spell-detail-name">
+    <button id="spell-detail-close" type="button" class="close" aria-label="Close details"></button>
+    <div id="spell-detail-body"></div>
+  </dialog>
   <dialog id="inspect-dialog" aria-labelledby="inspect-name">
     <header class="inspect-header"><button id="inspect-portrait" class="inspect-portrait" type="button" aria-label="Show the illustration large"><span class="inspect-zoom-hint" aria-hidden="true"></span></button><div class="inspect-title"><p class="eyebrow" id="inspect-side"></p><h2 id="inspect-name"></h2><p id="inspect-context"></p></div></header>
     <div id="inspect-zoom" class="inspect-zoom" hidden><button id="inspect-zoom-close" class="inspect-zoom-picture" type="button" aria-label="Back to the creature"></button></div>
