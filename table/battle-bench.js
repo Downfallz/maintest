@@ -115,6 +115,20 @@ export function benchWordEnds(speed = 1, reduced = false) {
 
 // The frame the scene presents. The first round keeps the ground whole; `round` is the fixture's word for another
 // one (BC9), and a film waits for that round's scenery before it starts, so no plate loads mid-film.
+// The cue of a cast that played: who received it, what it did, and the caster's own blood when it pays in it.
+function playedCue({ entry, actor, paid, known, contact, struck, changes, crit }) {
+  const recipients = paid && !known.includes(actor) ? [...known, actor] : known;
+  // A caster among the recipients of its own ward or heal received the spell as well as its cost: with the wound
+  // alone, the scene draws the cost and nothing of the spell on it. A spell that strikes is all harm to its
+  // caster on the live page, and stays the wound alone.
+  const own = paid && known.includes(actor) && struck.length === 0
+    ? [{ creature: actor, text: entry.name ?? '', tone: 'neutral', wound: false }] : [];
+  const effects = paid ? [{ creature: actor, text: 'Blood cost', tone: 'harm', wound: true }, ...own] : [];
+  return { kind: struck.length || paid ? 'strike' : 'pulse',
+    visual: { family: entry.family, motif: entry.motif, delivery: entry.delivery, ...(entry.staging ? { staging: entry.staging } : {}) },
+    recipients, contact, struck, effects, changes, roll: crit ? { critical: true } : null };
+}
+
 // The word of a critical is on the field from the impact until the result leaves, a settle after the play.
 const wordHeld = (stage, settled) => stage === 'impact' || (stage === 'resolved' && !settled);
 // What the blow did to each creature struck: the health lost, and the first one felled when the fixture says so.
@@ -150,18 +164,7 @@ export function benchFrame({ entry, actor, targets, stage, outcome = 'played', w
   if (!played) {
     return { ...frame, cue: { kind: 'fizzle', visual: spellVisual({ status: 'Fizzled' }), recipients: [], contact: [], struck: [], effects: [], changes: [], roll: null } };
   }
-  const changes = benchChanges(struck, damage, fallen);
-  const paid = Boolean(wound && caster);
-  const recipients = paid && !known.includes(actor) ? [...known, actor] : known;
-  // A caster among the recipients of its own ward or heal received the spell as well as its cost: with the wound
-  // alone, the scene draws the cost and nothing of the spell on it. A spell that strikes is all harm to its
-  // caster on the live page, and stays the wound alone.
-  const own = paid && known.includes(actor) && struck.length === 0
-    ? [{ creature: actor, text: entry.name ?? '', tone: 'neutral', wound: false }] : [];
-  const effects = paid ? [{ creature: actor, text: 'Blood cost', tone: 'harm', wound: true }, ...own] : [];
-  return { ...frame, cue: { kind: struck.length || paid ? 'strike' : 'pulse',
-    visual: { family: entry.family, motif: entry.motif, delivery: entry.delivery, ...(entry.staging ? { staging: entry.staging } : {}) },
-    recipients, contact, struck, effects, changes, roll: crit ? { critical: true } : null } };
+  return { ...frame, cue: playedCue({ entry, actor, paid: Boolean(wound && caster), known, contact, struck, changes: benchChanges(struck, damage, fallen), crit }) };
 }
 
 // Phaser's particles and its camera shake draw from `Math.random`: the bench hands them this instead, seeded
