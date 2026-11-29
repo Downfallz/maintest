@@ -9,7 +9,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 // What the pages write today as a glyph or an emoji, and UX11 and UX12 replace.
 const MEANINGS = ['close', 'check', 'menu', 'previous', 'next', 'open', 'settings', 'reaction', 'sound', 'reset', 'history',
-  'bell', 'leave', 'critical', 'health', 'energy', 'defense', 'initiative', 'stun', 'damage'];
+  'bell', 'leave', 'critical', 'health', 'energy', 'defense', 'initiative', 'stun', 'damage', 'info'];
 
 test('the set draws each meaning the pages write as a glyph today', () => {
   assert.deepEqual(Object.keys(ICONS).sort(), [...MEANINGS].sort());

@@ -25,7 +25,8 @@ development dependency of the browser suite and never of a page; what it cannot 
 the table and the showcase read the same: four durations (`--motion-instant` 80 ms, `--motion-fast` 120,
 `--motion-normal` 220, `--motion-slow` 360), three curves (`--motion-enter`, `--motion-exit`,
 `--motion-standard`), a breath of ambience (`--motion-breath`, 4 s a cycle) and one pass of a strip of frames
-(`--motion-strip`, 1.2 s). They are the tokens the classic sheet already had, moved; no curve is a spring. A rule
+(`--motion-strip`, 1.2 s). A fifth duration, `--motion-rest` (400 ms), is the rest of a pointer before a detail
+shows on a hover (F4 of `docs/tabletop/first-playtest-plan.md`). They are the tokens the classic sheet already had, moved; no curve is a spring. A rule
 names a token, never a number. Only `transform`, its single properties (`translate`, `scale`, `rotate`) and
 `opacity` move.
 

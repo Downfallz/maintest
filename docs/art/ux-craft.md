@@ -401,14 +401,21 @@ These come from decisions already taken. No pattern below is an exception to the
 
 - **What**: tooltips are started by a hover, so they "are not normally available on touchscreens". Do not put
   in one what a task needs: that is always on the screen. The touch form is a tip opened by a tap on a "?" or an
-  "i", closed by a tap elsewhere. That a long press is never the only way is *house*.
-- **Source**: [Tooltip Guidelines](https://www.nngroup.com/articles/tooltip-guidelines/), Alita Kendrick, 2019.
-- **Pages**: a `<button>` that opens a popover (`popover`), or a `<details>`. Never `title` alone.
+  "i", closed by a tap elsewhere. That a long press is never the only way is *house*. Where a pointer hovers, the
+  same tip may also show on a hover, as an addition: it is then dismissable without moving the pointer (Escape),
+  hoverable (the pointer can move onto it without losing it) and persistent (it stays until the pointer leaves,
+  the player dismisses it or it no longer holds). That the pointer rests 400 ms before it shows, so one crossing
+  the screen opens nothing, is *house* (`--motion-rest`).
+- **Source**: [Tooltip Guidelines](https://www.nngroup.com/articles/tooltip-guidelines/), Alita Kendrick, 2019;
+  [Understanding 1.4.13, Content on Hover or Focus](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html),
+  W3C.
+- **Pages**: a `<button>` that opens a popover (`popover`), a `<dialog>` or a `<details>`. Never `title` alone.
 - **Cost**: none.
 - **Less motion and screen reader**: the tip appears without travel. The button names what it explains, and the
   tip is reached by the keyboard.
 - **Here**: the order of play explains a place on a tap (`#order-why`). UX11 and UX12 hold every detail to this
-  form.
+  form. A spell's details open from the (i) of its face, and on a hover of the spell choice's faces
+  (`battle/src/spell-detail.ts`, F4 of `docs/tabletop/first-playtest-plan.md`).
 
 ### Undo, then one confirmation
 

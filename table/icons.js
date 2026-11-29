@@ -25,6 +25,7 @@ export const ICONS = Object.freeze({
   defense: 'M12 3l7.5 3v6.5L12 21l-7.5-8.5V6z',
   initiative: 'M6 13l6-6 6 6M6 18.5l6-6 6 6',
   stun: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM6.5 17.5l11-11',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5v.5',
   damage: 'M20 4l-2 6.5-7.5 7.5-4-4L14 6.5zM5.5 12.5l6 6M8.5 15.5l-4 4',
 });
 
