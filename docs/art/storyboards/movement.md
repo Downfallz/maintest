@@ -552,7 +552,7 @@ throughout.
 | At | Lasts | Window | Layer | Beat | Pattern |
 | --- | --- | --- | --- | --- | --- |
 | 840 | 200 | impact | the word | `Crit!` enters on the contact frame, on the first frame the scene draws it, over the caster's home: scale .8 to 1 and alpha .4 to 1 over 200 ms (*house*; 180 today), eased `Cubic.Out`, so it arrives fast and lands softly. No travel: it grows where it stays. | [Easing families](../battle-craft.md#easing-families), [The three parts of an effect](../battle-craft.md#the-three-parts-of-an-effect) |
-| 840 | 200 | impact | the camera | The punch zoom of "The camera" (3% in, back over 200 ms), not repeated here: the word is drawn in the world and rides it, and its entry ends with the punch, so the two land as one arrival. | [Punch zoom](../battle-craft.md#punch-zoom) |
+| 840 | 200 | impact | the camera | The punch zoom of "The camera" (3% in, back over 200 ms), not repeated here: the word is drawn in the world and rides it, and the shake with it (1 to 4 px on the film, gone by 1040 ms), and its entry ends with the punch, so the two land as one arrival. | [Punch zoom](../battle-craft.md#punch-zoom) |
 | 1040 | 1500 | impact | the word | Still, at scale 1 and alpha 1. It does not breathe, pulse, glow or follow the caster's image: on a melee blow the caster returns home under it (1020 to 1740 ms), so the return leads the eye from the target's number to the word. The result is read here. | [The hold before the number](../battle-craft.md#the-hold-before-the-number), [One effect, one meaning](../battle-craft.md#one-effect-one-meaning) |
 | 2540 | 500 | settle | the word | Still. It leaves with the result in one frame, no fade, when the playback leaves the action: at 3040 ms when the next action starts, later when an opponent's action waits for its OK. | [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
 
@@ -579,7 +579,10 @@ word adds no light and no shake. The blow keeps its own one flash on the target.
 ### Reduced motion
 
 The word is simply there, at scale 1 and alpha 1, on the frame the reduced playback shows after the action, in the
-same place and size, for that frame's 650 ms, and gone with it. No entry, no punch.
+same place and size, and gone with the result: that frame's 650 ms (`REDUCED_MS`) and the settle that holds the result
+after it (`SETTLE_MS`, 500 ms), 1150 ms in all, since the page says the word while the action's cue is on the field
+(`live.ts`). No entry, no punch. (The film corrected this: an earlier draft said 650 ms, which would have taken the word
+away while the result it labels was still read.)
 
 ### Cost
 
@@ -597,44 +600,73 @@ same place and size, for that frame's 650 ms, and gone with it. No entry, no pun
 
 ### On the film strip
 
-No bench sheet: the bench does not play a critical (see **Left**). The frames are pictured from
-`studio/browser/battle-playback.spec.js`, "a cast that crit says Crit! beside the caster as it lands…" (creature 3
-strikes creature 4 for 7 with a critical), on the projects `small-phone` (320 by 740), `phone` (390 by 844) and
-`desktop` (1440 by 1000), the times in ms from the start of the action at 1×:
+The bench plays a critical (#1309), and its sheet's twelve frames are the times below, with 0 and 600 ms (the
+windup, no word), 840 (the contact) and 3040 (the result leaves):
+
+```bash
+node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor a3 --targets b1 --motion
+node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor a3 --targets b1 --viewport 320x740
+node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor a3 --targets b1 --viewport 1440x1000 --columns 3
+```
+
+a3 stands at the right edge of your row on a phone, and b1 across the field. `--actor b3 --targets a1` films an
+opponent's caster in the top row, and `--actor a2 --targets b2` one in the middle of its row. The bench's field is
+shorter than the live page's, the more so at 320 px: its sheets are the short stage.
+
+The live page is pictured at the same times by `studio/browser/battle-playback.spec.js`, "a cast that crit says Crit!
+beside the caster as it lands…" (creature 3 strikes creature 4 for 7 with a critical; the fixture's Strike has no
+look of its own, so its caster stays home, as for a cast), on the projects `small-phone` (320 by 740), `phone` (390 by
+844) and `desktop` (1440 by 1000). The times are in ms from the start of the action at 1×:
 
 - 860 ms (the spec's first wait): the word is there over creature 3's home, visibly smaller and fainter than at
-  1160 ms. Creature 3 is at or near creature 4, not under the word.
-- 900 ms: every figure and the word a little larger than at 1160 ms (the punch); the word still smaller than at
-  1160 ms.
+  1160 ms. On the bench a3 is at b1, not under the word; on the live page creature 3 stays home under it (the
+  fixture's Strike has no look).
+- 900 ms: the word nearly opaque and still smaller than at 1160 ms. The punch is about 1% there (`view.zoom` 1.011 in
+  the bench's `--motion` log, 1.024 at 840 ms): read it in the log, not on the picture.
 - 1040 ms and 1160 ms (the spec's picture today): the word at its full size and alpha, the same place on both.
   At 320 px its type is 14 px, at 390 px 15 px, at 1440 px 20 px. Ivory on the dark plate, never gold.
-- 1160 ms: the plate's bottom edge clear of the gold rim's top by a few pixels at 320 and 390; it covers no part of
-  creature 3, its `ACTING` tag, its name, nor the caption of the row above. Whole inside the field at the right edge.
+- 1160 ms: the plate's bottom edge clear of the gold rim's top by a few pixels at 320, 390 and 1440 (8 to 14 px on the
+  live page: the 6 px are from the rim's highest point, which is rarely under the plate); it covers no part of
+  creature 3 at home, its `ACTING` tag, its name, nor the caption of the row above. Whole inside the field at the
+  right edge.
 - 1800 ms: creature 3 home under the word; the word where it was at 1160 ms.
 - 2600 ms and 3000 ms: the same word, the same place.
 - 3100 ms, or the spec's last wait: no word on the field, and `#battle` has no `data-crit`.
-- With reduced motion (a run of the same test under the reduced setting): the word at full size and alpha on the
-  first frame after the action, and gone with that frame.
+- With reduced motion (the spec's "with less motion Crit! is there on the frame after the action…"; the film strip
+  has no flag for it, the bench's own Less motion setting plays it): the word at full size and alpha on the first
+  frame after the action, and gone with that frame.
+- The spec also pictures, at 1160 ms, an opponent's caster in the top row under the `OPPONENT` label, a caster in the
+  middle of a row, and an opponent's caster on a short screen (568 px tall on a phone): the plate whole inside the
+  field, clear of the label and of its neighbours' captions, never over the caster's head. On the short screen it may
+  stand on the rim's top (see **Left**); that is the one place it may touch the caster.
 
 A picture cannot show the ease or the feel at full speed; the critique compares sizes between frames only.
 
 ### Left
 
-- Three marks of one critical on one screen (the caster's word, the target's `−7 CRIT` chip, the dock card's `CRIT`
-  badge) is one too many on a phone. Recommended: the target's chip drops its `CRIT` while the action plays, and
-  says the number alone; the caster's word says the critical on the field (ADR 0208) and the card ties it to the
-  number in the dock, where it is kept. The chip and the card are the pages' and another brief's: the owner may
-  refuse, and the word is staged above as if all three stay.
-- Ivory, not gold, for the word. If the owner wants the three marks in one colour, the word goes back to
-  `#ffe2a6`; the rim beside it then makes the word read as part of the acting marker. The chip's and the card's gold
-  badges are the pages' question, under the same rule.
+- Settled by the owner on 2026-11-27, and built (#1309): three marks of one critical on one screen were one too many
+  on a phone, so the target's chip drops its `CRIT` while the action plays and says the number alone (`fieldChips`,
+  `table/battle-playback.js`). The caster's word says the critical on the field (ADR 0208), and the dock's card keeps
+  its `CRIT` beside the number. The chip keeps its mark where no word is drawn: a record that kept no roll, a caster
+  its own cast felled. History and the last result keep theirs.
+- Settled by the owner on 2026-11-27: ivory, not gold, for the word. Kept as built. The chip's and the card's gold
+  badges are the pages' question.
 - The word leaves in one frame, no fade: the scene cannot know when a held action's OK comes, and at 3040 ms the
   next action moves the halo on the same frame, so the field changes all at once there. A fade over the settle is a
   choice the film could ask for later.
-- The bench has no critical: `scripts/battle/filmstrip.mjs` would need a flag (a `--crit` that sets the frame's
-  `crit` at impact) for the word to have a film strip like every other beat. A tool's change, not a pattern.
 - The craft book has no entry for a word on the field (its size against the figure, its plate, its place). The entry
   here leans on Easing families; if the word ever travels or other words join it, the book gains that entry first.
-- The spec pictures an ally at the right edge only: an opponent's caster (the top row, under the `OPPONENT` label) and
-  a figure in the middle of a row are not pictured. On a short stage (a mutation sheet open) the top limit may bring the
-  word onto the rim.
+- On a short stage the top limit (`calloutSpot`, `size × .7` of the callout's size from the field's top) brings the
+  word down onto the rim: at 390 by 568 on the live page the plate stands about 11 px under the field's top and covers
+  about 12 px of the rim's spikes and the top of the caster's back, never its head; at 320 by 568 it stands 2 or 3 px
+  clear; on the bench's short field it covers the rim at 320 and 390 for a top-row caster. Raising the limit to the
+  plate's half height plus 2 px gains about 9 px and still leaves about 3 px on the rim at 390 by 568, so a number does
+  not settle it: the word beside the head when it cannot stand over it is a restaging, for a later pass. No docked
+  sheet shortens the field under a word: the spell choice steps aside while a result is read, and under an open
+  mutation or tempo sheet no action plays.
+- A melee caster in the middle of a row comes home through the word: the plate, drawn above the figures (depth 2000),
+  covers the returning figure's head near 1160 ms on the bench, for part of the 720 ms return. A caster at a row's end
+  returns beside it, not under it. Drawing the word under a figure that is away from home would let the figure win; it
+  changes the beat at 1040 ms ("returns home under it"), so it waits for a pass on the return.
+- At 1440 the 20 px ceiling gives a plate about a quarter of a figure wide; at 320 the 14 px floor about half. Both
+  read on the film; the size rule stands until a person finds the desktop word too slight.

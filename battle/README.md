@@ -167,7 +167,8 @@ The command bar names the current objective: shared mutation picks, the creature
 a tied group, an on-turn spell, a hidden intent, or targets for an already revealed spell. Waiting rooms,
 opponent turns, sent choices, lost connections and recorded playback have separate instructions.
 The **Help** button opens the current explanation and a four-phase round guide. The next mutation
-opportunity comes from `board.nextEvolutionRound`; the guide follows the catalogue's declaration mode, where
+round comes from `board.nextEvolutionRound`, and from `board.followingEvolutionRound` once this round's
+mutations are revealed (`mutationSchedule` in `table/battle-growth.js`); the guide follows the catalogue's declaration mode, where
 a stamp that names none plays hidden intents (ADR 0110), and names creatures the way the scene does.
 **Read the rules** opens the official rulebook in a new tab, at the section the tip shortens (`/rules#tempo`) or,
 with no tip, at the round (rulebook-plan.md R4); the build of the book refuses a link to a section it lacks.
@@ -445,6 +446,11 @@ and the amount, a drop for damage with a CRIT mark when critical, a heart for he
 condition's own icon for a condition applied, the same dimmed for one ending. Spell outcomes at impact, upkeep
 ticks and aftermath ends all use it, above the creature and in the reading card, where they gather by the
 creature they landed on. The engine's words stay in each chip, unseen, for screen readers and History.
+While the caster's `Crit!` says the critical on the field, the chip over a creature says its number alone, with
+no CRIT mark and no gold edge (`fieldChips`, #1309): the word, the chip and the card were three marks of one critical
+on a phone. The reading card, the last result and History keep the mark beside the number. So does the field's chip
+when no word is drawn: a record that kept no roll, or a caster its own cast felled (`wordCaster`). A screen reader
+hears the critical once, in the result the live region tells; the field's chips are hidden from it.
 
 Received sequence, presented sequence and the last explicit **Next** are separate. Auto/Skip do not claim
 an item was explicitly read. A presented upkeep, or one the player passes over with Skip or by opening a live choice, suppresses the
@@ -475,9 +481,21 @@ Help and creature inspection open the full-screen **mutation tree** (`src/mutati
 selects its creature; the reference can switch between both rosters. It reuses AU4's authored
 prerequisite forest, including every all-of/any-of edge, spell details, initiative and exact shared
 passive wording. Acquired tiers determine family/stage progress and multiclass summaries. Only a
-current host Evolution offer marks a mutation Available; the next opportunity is the host's
-`nextEvolutionRound`, never a client schedule. Its inclusive current-round value says "this round",
-not "next"; finished matches offer no further opportunity. Unknown content and schedule remain explicit. On a phone the
+current host Evolution offer marks a mutation Available; the next mutation round is the host's
+`nextEvolutionRound`, never a client schedule. Its inclusive current-round value says "This is a mutation
+round", not "next"; once that round's mutations are revealed the next one is the host's
+`followingEvolutionRound`, and a `null` says "No more mutation rounds". Finished matches offer none. Unknown
+content and schedule remain explicit.
+
+**The mutation round announced** (F3 of `docs/tabletop/first-playtest-plan.md`, briefed in
+`docs/art/journeys/match.md` and `windows.md`). One name everywhere: mutation round. The new round's toast says
+`MUTATION ROUND` over the round's number, and its status "Round 3, mutation round"; the round's start receipt adds
+`This is a mutation round.` or `Next round is a mutation round.`; from 760 px the round's bar counts down beside
+the phase (`COMMAND · MUTATION NEXT ROUND`), and the round button's name says it at every width. The pick's first
+line says how often a mutation round comes and the team's picks (`pickPlan` in `table/battle-mutations.js`: a
+sentence, and a label on a short portrait), the tree opened over the pick says the label, and the reveal's receipt
+names the next one (`afterRevealLabel`). The gap is the catalogue's `rules.evolutionInterval` and the count the
+offer's `remainingPicks`: the page adds nothing to either. On a phone the
 tree shows one family at a time: a slim tab with a triangle stands at each side that still has families, nudging the
 way a swipe goes, and a tap moves one family over; it steps aside while a mutation's card is open.
 
@@ -1062,8 +1080,11 @@ under a fizzle. `?bench=spell:frostbite:v1` opens on that entry. It asks no host
 field from the caster is struck, and one on the caster's side receives. **Health lost** is what each creature struck
 loses; it sets the weight of the blow. **The blow defeats its target** fells the first creature struck. Both stand
 in for what the host would tell in a cue's changes. Left empty, no loss is told, as for an action the host served
-no frames for. **Round** is the round the field stands in (1 to 30): the ground gives way as the rounds pass, and
-the bench shows it as it stands at that one. Less motion and
+no frames for. **The cast is a critical** makes the play a critical (#1309): the cue says it crit and the frame names
+its caster from the impact on, so the field says `Crit!` beside it (ADR 0208) until the result leaves, one settle
+after the play (`benchWordEnds`), as on the live page; `#lab[data-crit]` names the caster meanwhile. It is off under a
+fizzle, and it punches the zoom only with health lost. **Round of the ground** is the round the field stands in (1 to
+30): the ground gives way as the rounds pass, and the bench shows it as it stands at that one. Less motion and
 the playback speed are in the settings, as in the laboratory. The bench ships in `game.js` only:
 `build.mjs` fails the build if `live.js` contains a bench module or the spell art (`live-guard.mjs`).
 
@@ -1076,6 +1097,9 @@ node scripts/battle/filmstrip.mjs spell:frostbite:v1 --actor a3 --targets b1,b3 
 node scripts/battle/filmstrip.mjs spell:pummel:v1 --fizzle        # artifacts/filmstrips/pummel-fizzled.png
 node scripts/battle/filmstrip.mjs spell:hateful_sacrifice:v1 --wound   # its caster pays in blood
 node scripts/battle/filmstrip.mjs spell:pummel:v1 --damage 8 --defeat  # a heavy blow that defeats its target
+node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7    # pummel-crit-7.png: a critical, Crit! beside its caster
+node scripts/battle/filmstrip.mjs spell:pummel:v1 --at 860,900,1040    # frames at these times, after the first
+node scripts/battle/filmstrip.mjs spell:pummel:v1 --viewport 320x740   # on the small phone; 1440x1000 is the desktop
 node scripts/battle/filmstrip.mjs spell:pummel:v1 --motion        # and pummel.motion.jsonl beside the sheet
 node scripts/battle/filmstrip.mjs spell:pummel:v1 --round 12      # on the ground as it stands at round 12
 node scripts/battle/filmstrip.mjs --still --interval 1000         # ground.png: the field at rest, no spell played
@@ -1085,11 +1109,19 @@ node scripts/battle/filmstrip.mjs --all                           # one sheet an
 A film waits for its round's scenery before it starts, so no plate arrives mid-film. `--still` films the ground
 alone, on the film's clock: it names no effect, and nothing that tells a play goes with it.
 
+`--crit` films a critical. Its twelve frames are not spread evenly: they are the times the word's storyboard reads
+(docs/art/storyboards/movement.md, "A critical's word"): 0 and 600 ms (the windup, no word), 840 (the contact), 860,
+900, 1040, 1160, 1800, 2600, 3000, then 3040 (the result leaves) and 3100 (`CRIT_FILM_MS`; at another speed, the same
+moments on whole ticks). `--interval` or `--frames` with it spreads the frames evenly instead. `--at` names the times
+of any film's frames, rising multiples of 20 ms; the first frame is always the play's first. Less motion has no flag:
+the bench's own setting plays it, word included, and `studio/browser/battle-bench.spec.js` steps it.
+
 `--motion` writes what a sheet cannot show, one line a frame: where each figure stands from its home, its lean,
 its width and height over its own scale, its alpha and whether it is tinted, and the view's trauma, offset and zoom
 (`window.battleBench.motion()`).
 
-The script serves `table/` itself and opens the bench in Chromium at phone size (390 by 844). The bench's film
+The script serves `table/` itself and opens the bench in Chromium at phone size (390 by 844), or at `--viewport`'s
+(under 1000 px wide with touch, as the browser suite's phones; wider, as its desktop). The bench's film
 clock (`window.battleBench.film`) makes two runs agree. `start` stops the game's loop and hands `Date.now` to
 the film, because Phaser's tweens read it. It also seeds `Math.random`, which the camera shake and the
 particles read. It lets the scene rest and shows the play's first frame. `advance` steps the game in ticks of

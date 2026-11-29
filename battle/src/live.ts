@@ -8,12 +8,12 @@ import { inspectionControls } from './inspection';
 import { battleTargetState, battleTargetTag } from '../../table/battle-targets.js';
 import { battleOrder, createBattleOrderReveal, tieMarks } from '../../table/battle-order.js';
 import { orderControls } from './order';
-import { createBattleGrowth, crestInset } from '../../table/battle-growth.js';
+import { createBattleGrowth, crestInset, mutationSchedule } from '../../table/battle-growth.js';
 import { growthControls } from './growth';
 import { atlasControls } from './mutation-atlas';
 import { createBattleUpkeep, roundBar } from '../../table/battle-upkeep.js';
 import { upkeepControls } from './upkeep';
-import { createAnnouncer, createBattlePlayback } from '../../table/battle-playback.js';
+import { createAnnouncer, createBattlePlayback, fieldChips, wordCaster } from '../../table/battle-playback.js';
 import { createBattleHistory } from '../../table/battle-history.js';
 import { historyControls } from './history';
 import { buildRecap, recapOpensOnItsOwn } from '../../table/battle-recap.js';
@@ -416,12 +416,15 @@ type GrowthRow = { creature: number; mutation: string; stage: number | null; col
 // A new round gets a short announcement at the top of the field when the shown board reaches it live; a page
 // opening on a round, a replay or a seat change is a baseline, never a new round.
 let announcedRound: number | null = null, roundToastTimer = 0;
-function announceRound(round: number | null, quiet = false) {
+function announceRound(round: number | null, quiet = false, mutation = false) {
   if (round == null) { announcedRound = null; return; }
   // A tutorial done announces no round it will not play (UX8): the lesson ends on its own card.
   if (!quiet && announcedRound !== null && round > announcedRound) {
     const toast = $('round-toast');
     text('round-toast-number', `Round ${round}`);
+    // A mutation round says so (F3): in the eyebrow where the toast is drawn, after the number for a screen reader.
+    text('round-toast-eyebrow', mutation ? 'MUTATION ROUND' : 'NEW ROUND');
+    text('round-toast-said', mutation ? ', mutation round' : '');
     toast.hidden = false; toast.classList.remove('showing'); void toast.offsetWidth; toast.classList.add('showing');
     window.clearTimeout(roundToastTimer);
     roundToastTimer = window.setTimeout(() => { toast.hidden = true; toast.classList.remove('showing'); }, 2600);
@@ -611,11 +614,14 @@ function render() {
     speakCreature(node, creatureSpoken(one, { cues: creatureCues(one), tag: mutation.spoken(one.id) ?? targetTag?.spoken ?? condition, offered, targeting }));
   }
   text('round-number', board.round == null ? '—' : String(board.round).padStart(2, '0'));
-  announceRound(view && !replay.active ? board.round : null, holdsTheNextRound(view));
+  // When the mutation rounds come is the live board's to say (table/battle-growth.js): a recorded replay names none.
+  const schedule = mutationSchedule(replay.active ? null : view, catalogue);
+  announceRound(view && !replay.active ? board.round : null, holdsTheNextRound(view), schedule.now && schedule.round === board.round);
   // Before both players are seated there is no phase yet: the header says the table is waiting.
   // A phase while a player decides or watches a cast; at a round's start or end, what the reading being played says
   // the moment gave or ended. A recorded replay has no reading of its own: the moment's word alone.
-  roundWord(roundBar({ waiting: Boolean(view?.waiting && !view.over), phase: board.phase, moment: replay.active ? null : playbackState.paced?.bar ?? null }));
+  roundWord(roundBar({ waiting: Boolean(view?.waiting && !view.over), phase: board.phase, moment: replay.active ? null : playbackState.paced?.bar ?? null,
+    soon: schedule.soon && schedule.round === board.round }));
   text('ally-label', view ? 'YOUR TEAM' : ''); text('enemy-label', view ? opponentLabel() : '');
   const order = battleOrder(view?.waiting && !view.over ? null : board, catalogue);
   orderUI.render(order, Boolean(view) && !view?.waiting && !rendererFailed, false, view?.waiting && !view.over ? null : board);
@@ -691,7 +697,7 @@ function render() {
   if (roundHeld && upkeep.model().pending) upkeep.presented();
   // Closed at once, so this render shows no upkeep marker either; its close event comes as a task, after this render.
   if (roundHeld && $<HTMLDialogElement>('upkeep-dialog').open) $<HTMLDialogElement>('upkeep-dialog').close();
-  upkeepUI.render(canAuto() && !roundHeld);
+  upkeepUI.render(canAuto() && !roundHeld, schedule);
   const liveMarkers = upkeepUI.markers(board.round);
   // The start's receipt is read over the board that already asks for the round's first choice: the bar says the start.
   if (liveMarkers) roundWord(roundBar({ phase: 'StartOfRound', moment: upkeepUI.bar(board.round) }));
@@ -699,13 +705,17 @@ function render() {
   // Every effect on a creature is a chip above it: a spell's outcomes at impact, an upkeep tick, a condition
   // ending. Only a turnover with no recorded board to stand on keeps its plaques in the scene, by name.
   const impact = Boolean(playbackState.cue) && (playbackState.stage === 'impact' || playbackState.stage === 'resolved');
+  // A caster's critical as its action lands (ADR 0208): the word `Crit!` beside it, never a die. A cast that could
+  // crit and did not shows nothing, and a tie's draw is said in the order's words alone.
+  const critCaster = wordCaster(playbackState.cue, frame, impact);
   type OrderRow = { id: string; position: number; tempo: string; speed: string; tie: string };
   const orderRows = new Map<string, OrderRow>(orderUI.isReading() && !replay.active ? (order.rows as OrderRow[]).map(row => [row.id, row]) : []);
   for (const one of creatures) {
     const node = nodes.get(one.id); if (!node) continue;
     const place = orderRows.get(one.id);
     const chips: EffectChip[] = place ? [{ kind: 'order', value: String(place.position), label: place.tempo, tempo: place.speed, text: `Turn ${place.position} · ${place.tempo}${place.tie ? ` · ${place.tie}` : ''}` }] : impact
-      ? (playbackState.cue?.effects ?? []).filter((item: { creature: string }) => item.creature === one.id).map((item: { chip: EffectChip }) => item.chip)
+      // While that word says the critical, the chip over the target says the number alone (#1309).
+      ? fieldChips(playbackState.cue, one.id, critCaster !== null) as EffectChip[]
       : (markers ?? []).filter((marker: { id: string }) => marker.id === one.id).flatMap((marker: { lines: { chip?: EffectChip; text: string }[] }) => marker.lines.map(line => line.chip ?? { kind: 'other', value: line.text, text: line.text }));
     effectChips(node, chips);
   }
@@ -720,10 +730,7 @@ function render() {
   if (unlocks) frame = { ...frame, reveal: { round: unlocks.round, inset, markers: unlocks.rows.map((row: GrowthRow) => ({
     id: String(row.creature), mutation: row.mutation, stage: row.stage, colour: row.colour, gains: row.spells,
     fallback: row.passives.length ? 'New passive' : row.initiative ? `${row.initiative > 0 ? '+' : ''}${row.initiative} initiative` : 'No new spell' })) } };
-  // A caster's critical as its action lands (ADR 0208): the word `Crit!` beside it, never a die. A cast that could
-  // crit and did not shows nothing, and a tie's draw is said in the order's words alone.
-  const landed = impact ? (playbackState.cue as { roll?: { critical: boolean } | null } | null)?.roll : null;
-  const crit = landed?.critical && frame.actor ? { id: frame.actor, key: `crit:${playbackState.sequence}` } : null;
+  const crit = critCaster === null ? null : { id: critCaster, key: `crit:${playbackState.sequence}` };
   // Each creature's lasting conditions as its badges name them, which the scene draws on its figure (battle-auras.js).
   frame = { ...frame, crit, creatures: frame.creatures.map(one => ({ ...one,
     statuses: conditionIcons(one as Parameters<typeof conditionIcons>[0], catalogue?.effects ?? []).map(icon => icon.key) })) };
