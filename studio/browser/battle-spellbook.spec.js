@@ -340,7 +340,7 @@ test('the (i) opens the card in full over the choice without picking the spell, 
   await page.keyboard.press('Escape'); await expect(detail(page)).toHaveJSProperty('open', false);
   expect(h.writes).toEqual([]); expect(h.errors).toEqual([]);
 });
-test('the detail is a sheet at the screen\'s foot under 760 px, and stands under its face\'s row, as wide as the grid, from 760 px', async ({ page }, info_) => {
+test('the detail is a sheet at the screen\'s foot under 760 px, and stands beside the choice, level with its face, from 760 px', async ({ page }, info_) => {
   const h = await mount(page);
   await info(page, 'spell-3').click(); await expect(detail(page)).toHaveJSProperty('open', true);
   const { width, height } = page.viewportSize();
@@ -350,10 +350,9 @@ test('the detail is a sheet at the screen\'s foot under 760 px, and stands under
     spell(page, 'spell-3').locator('xpath=ancestor::*[contains(@class,"combat-spell-grid")]').boundingBox()]);
   if (wide(page)) {
     await expect(detail(page)).toHaveAttribute('data-place', 'anchored');
-    expect(Math.abs(box.x - grid.x)).toBeLessThanOrEqual(1); expect(Math.abs(box.width - grid.width)).toBeLessThanOrEqual(1);
-    // It touches its face: 4 px under the row, or over it when the room under is short.
-    const under = Math.abs(box.y - (face.y + face.height + 4)) <= 1.5, over = Math.abs(box.y + box.height - (face.y - 4)) <= 1.5;
-    expect(under || over).toBe(true);
+    // Beside the docked choice, over the field, its top level with its face: it covers no face of the choice.
+    expect(Math.abs(box.x + box.width - (sheet.x - 4))).toBeLessThanOrEqual(1); expect(box.width).toBeLessThanOrEqual(380); expect(box.width).toBeGreaterThanOrEqual(260);
+    expect(Math.abs(box.y - face.y)).toBeLessThanOrEqual(1.5); expect(grid.x).toBeGreaterThan(box.x + box.width);
     // The choice stays readable: the backdrop dims nothing.
     expect(await detail(page).evaluate(node => getComputedStyle(node, '::backdrop').backgroundColor)).toBe('rgba(0, 0, 0, 0)');
   } else {
@@ -370,7 +369,7 @@ test('the detail is a sheet at the screen\'s foot under 760 px, and stands under
     .violations.map(one => `${one.id}: ${one.nodes.map(node => node.target.join(' ')).join(', ')}`))).toEqual([]);
   await page.screenshot({ path: info_.outputPath('f4-spell-detail.png') });
   // A press outside the card closes it.
-  await page.mouse.click(wide(page) ? 20 : width / 2, 20);
+  await page.mouse.click(width / 2, 20);
   await expect(detail(page)).toHaveJSProperty('open', false);
   expect(h.writes).toEqual([]); expect(h.errors).toEqual([]);
 });
@@ -426,6 +425,11 @@ test('where a mouse hovers, resting on a face shows the same detail without the 
   // The pointer on neither closes it.
   await page.locator('#combat-heading').hover(); await spell(page, 'spell-0').hover(); await expect(detail(page)).toHaveJSProperty('open', true);
   await page.locator('#combat-heading').hover(); await expect(detail(page)).toHaveJSProperty('open', false);
+  // It covers no face: the spell under the one it shows is picked by one move and one click, and the hover goes.
+  await spell(page, 'spell-0').hover(); await expect(detail(page)).toHaveJSProperty('open', true);
+  await spell(page, 'spell-6').click({ position: { x: 20, y: 12 } });
+  await expect(spell(page, 'spell-6')).toHaveAttribute('aria-pressed', 'true'); await expect(detail(page)).toHaveJSProperty('open', false);
+  await page.locator('#combat-heading').hover();
   // The (i) pressed while it shows makes it the window; a click on the face picks, and the hover goes.
   await spell(page, 'spell-3').hover(); await expect(detail(page)).toHaveJSProperty('open', true);
   await info(page, 'spell-3').click(); expect(await detail(page).evaluate(node => node.matches(':modal'))).toBe(true);

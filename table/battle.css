@@ -1234,6 +1234,9 @@ body:has(dialog:modal:not(.docked-sheet, #order-dialog)) #round-toast { animatio
 @media (orientation: portrait) and (max-height: 660px) {
   .combat-spell .spell-card.brief > .spell-portrait { width: 24px; height: 24px; grid-row: 1; align-self: center; }
   .combat-spell .spell-card.brief:has(> .spell-portrait) > .spell-card-target { grid-column: 1 / -1; }
+  /* The detail draws the file the face already loaded, at its size. */
+  #spell-detail-body .spell-card > .spell-portrait { width: 24px; height: 24px; grid-row: 1; align-self: center; }
+  #spell-detail-body .spell-card:has(> .spell-portrait) > .spell-card-target { grid-column: 1 / -1; }
 }
 #history-dialog .spell-portrait { width: 24px; height: 24px; vertical-align: middle; align-self: center; }
 /* A mutation's form (UX12 P5), drawn 64 px wide in its painting's 3:2: its room is held before it loads, and one that fails is not drawn. */
@@ -1292,7 +1295,7 @@ body:has(dialog:modal:not(.docked-sheet, #order-dialog)) #round-toast { animatio
 .spell-card > .spell-card-head:has(> .spell-detail-open) { padding-right: 32px; }
 .spell-card-head > .spell-detail-open { position: absolute; top: 0; right: 0; }
 .spell-card-source { margin: 8px 0 0; color: #aebbb4; font-size: 12px; }
-/* The detail: a sheet at the screen's foot under 760 px, a popover under its face's row from 760 px, placed by
+/* The detail: a sheet at the screen's foot under 760 px, a popover beside the docked choice from 760 px, placed by
    battle/src/spell-detail.ts. Above a docked sheet (z-index 12) when a hover shows it outside the top layer. */
 #spell-detail-dialog { position: fixed; z-index: 14; margin: 0; padding: 0; width: 100%; max-width: none; max-height: 100dvh; overflow: hidden; border: 1px solid var(--gold); background: var(--panel); color: var(--ink); box-shadow: 0 6px 22px #07101499; }
 #spell-detail-dialog[open] { display: flex; flex-direction: column; }

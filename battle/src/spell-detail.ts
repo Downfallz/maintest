@@ -5,7 +5,8 @@ import { spellCard, type SpellCardOptions } from './spell-card';
 // A spell's details, opened from its face without picking it (F4 of docs/tabletop/first-playtest-plan.md; the brief
 // is docs/art/journeys/windows.md, "A spell's details, opened from its face"). One window of the family
 // (`#spell-detail-dialog`, windows.ts) holds the same card as everywhere else, in full. The (i) of a face opens it
-// modal: a sheet at the screen's foot under 760 px, a popover under the face's row from 760 px. Where a mouse
+// modal: a sheet at the screen's foot under 760 px, a popover beside the docked choice, level with the face, from
+// 760 px, where it covers no other choice. Where a mouse
 // hovers, resting on a face of the spell choice shows the same element without taking the focus; the (i) is the way
 // that always works (docs/art/ux-craft.md, "Details on a tap").
 
@@ -24,7 +25,7 @@ interface Opened { key: string; opener: HTMLButtonElement; describe: Describe; h
 
 const WIDE = '(min-width: 760px)';
 const POINTER = '(hover: hover) and (pointer: fine)';
-const GAP = 4, EDGE = 8;
+const GAP = 4, EDGE = 8, BESIDE = 380, BESIDE_LEAST = 260;
 
 const dialog = () => document.getElementById('spell-detail-dialog') as HTMLDialogElement | null;
 let current: Opened | null = null;
@@ -44,8 +45,10 @@ const stop = (timer: ReturnType<typeof setTimeout> | null) => { if (timer !== nu
 const anchorOf = (opener: HTMLElement) => opener.closest<HTMLElement>('.combat-spell-cell, .spell-card') ?? opener;
 const gridOf = (anchor: HTMLElement) => anchor.closest<HTMLElement>('.combat-spell-grid, .tempo-spells, .mutation-preview') ?? anchor;
 
-// From 760 px the detail touches its face: under its row, as wide as the grid the face is in; above the row when the
-// room under it is shorter than the card, and on the side with more room, scrolling, when neither holds it.
+// From 760 px the detail stands beside the docked choice, over the field, its top level with its face: a detail under
+// the face's row covered the choices of the next row, and a pointer could not reach them (the walk at 1280 px). Where
+// the field leaves it no room, it stands under the face's row, as wide as the grid, or above it when the room under is
+// shorter than the card.
 function place(node: HTMLDialogElement, opener: HTMLElement) {
   const style = node.style;
   for (const property of ['left', 'top', 'width', 'max-height']) style.removeProperty(property);
@@ -56,6 +59,16 @@ function place(node: HTMLDialogElement, opener: HTMLElement) {
     return;
   }
   const anchor = anchorOf(opener).getBoundingClientRect(), grid = gridOf(anchorOf(opener)).getBoundingClientRect();
+  const docked = opener.closest('dialog')?.getBoundingClientRect(), room = docked ? docked.left - GAP - EDGE : 0;
+  if (docked && room >= BESIDE_LEAST) {
+    const beside = Math.min(BESIDE, room);
+    style.setProperty('width', `${Math.round(beside)}px`);
+    style.setProperty('left', `${Math.round(docked.left - GAP - beside)}px`);
+    style.setProperty('max-height', `${Math.round(innerHeight - 2 * EDGE)}px`);
+    const tall = Math.min(node.getBoundingClientRect().height, innerHeight - 2 * EDGE);
+    style.setProperty('top', `${Math.round(Math.max(EDGE, Math.min(anchor.top, innerHeight - EDGE - tall)))}px`);
+    return;
+  }
   const width = Math.min(grid.width, innerWidth - 2 * EDGE);
   style.setProperty('width', `${Math.round(width)}px`);
   style.setProperty('left', `${Math.round(Math.max(EDGE, Math.min(grid.left, innerWidth - EDGE - width)))}px`);
@@ -138,9 +151,15 @@ function wire(node: HTMLDialogElement) {
     was?.opener.setAttribute('aria-expanded', 'false');
     if (was?.opener.isConnected && was.opener.getClientRects().length) was.opener.focus({ preventScroll: true });
   });
-  // The hover form stays while the pointer is on the face or on the detail (WCAG 1.4.13).
-  node.addEventListener('pointerenter', () => { stop(leaving); leaving = null; });
-  node.addEventListener('pointerleave', () => { if (current?.hover) leave(); });
+  // The hover form stays while the pointer is on the face, on the detail or on the way between them (WCAG 1.4.13):
+  // the detail stands beside the panel, and a pointer going to it crosses the panel's edge, or the face beside its own.
+  document.addEventListener('pointermove', event => {
+    if (!current?.hover) return;
+    const face = anchorOf(current.opener).getBoundingClientRect(), card = node.getBoundingClientRect();
+    const way = { left: Math.min(face.right, card.right), right: Math.max(face.left, card.left), top: Math.min(face.top, card.top), bottom: Math.max(face.bottom, card.bottom) };
+    const on = (box: { left: number; right: number; top: number; bottom: number }) => event.clientX >= box.left - 1 && event.clientX <= box.right + 1 && event.clientY >= box.top - 1 && event.clientY <= box.bottom + 1;
+    if (on(face) || on(card) || on(way)) { stop(leaving); leaving = null; } else if (leaving === null) leave();
+  });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && current?.hover) { event.preventDefault(); event.stopImmediatePropagation(); shut(); }
   }, true);
@@ -152,7 +171,7 @@ function wire(node: HTMLDialogElement) {
 }
 
 function leave() {
-  stop(resting); resting = null; stop(leaving);
+  stop(leaving);
   leaving = setTimeout(() => { leaving = null; if (current?.hover) shut(); }, token('--motion-fast'));
 }
 
@@ -180,7 +199,6 @@ export function detailOnHover(face: HTMLElement, button: HTMLButtonElement, desc
   const key = button.dataset.spellDetail!;
   face.addEventListener('pointerenter', event => {
     if (event.pointerType !== 'mouse' || !matchMedia(POINTER).matches || !matchMedia(WIDE).matches) return;
-    stop(leaving); leaving = null;
     if (current?.key === key) return;
     stop(resting);
     resting = setTimeout(() => {
@@ -189,7 +207,7 @@ export function detailOnHover(face: HTMLElement, button: HTMLButtonElement, desc
       show(key, button, describe, true);
     }, token('--motion-rest'));
   });
-  face.addEventListener('pointerleave', () => { stop(resting); resting = null; if (current?.hover && current.key === key) leave(); });
+  face.addEventListener('pointerleave', () => { stop(resting); resting = null; });
   // A click on the face picks the spell: the hover detail goes with it.
   face.addEventListener('click', event => { stop(resting); resting = null; if (current?.hover && !button.contains(event.target as Node)) shut(); });
 }
