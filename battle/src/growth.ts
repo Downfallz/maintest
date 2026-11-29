@@ -120,7 +120,9 @@ export function growthControls(growth: Growth, beforeOpen: () => void, onVisibil
       el('growth-receipt-summary').textContent = counts.join(' · ');
       for (const id of ['growth-receipt-next', 'growth-next']) { el(id).textContent = upcoming; el(id).hidden = !upcoming; }
       // The status line speaks every reveal in full; the visible receipt stays two readable lines.
-      el('growth-announcement').textContent = receipt ? `Round ${receipt.round} mutations revealed. ${receipt.rows.map(spokenReveal).join('. ')}.${upcoming ? ` ${upcoming}.` : ''}` : '';
+      const spoken = receipt ? [`Round ${receipt.round} mutations revealed`, ...receipt.rows.map(spokenReveal)] : [];
+      if (upcoming) spoken.push(upcoming);
+      el('growth-announcement').textContent = spoken.length ? `${spoken.join('. ')}.` : '';
       const groups = receipt ? [['Your team', receipt.rows.filter(row => !row.enemy)], ['Opponent', receipt.rows.filter(row => row.enemy)]] as const : [];
       el('growth-reveals').replaceChildren(...groups.filter(([, rows]) => rows.length).map(([label, rows]) => {
         const group = document.createElement('section'); group.className = 'reveal-group';

@@ -35,7 +35,7 @@ export function upkeepControls(controller: Controller, inspect: (id: string) => 
   // A mutation round, or the round before one, said under what the start gave (F3): only on the receipt of the
   // round the board is at, since the schedule is the live board's and says nothing of a round already past.
   function mutationLine(round: number, schedule: Schedule | null) {
-    const line = schedule && schedule.round === round ? roundStartLine(schedule) : '';
+    const line = schedule?.round === round ? roundStartLine(schedule) : '';
     const node = el('upkeep-mutation');
     if (node.textContent !== line) node.textContent = line;
     node.hidden = !line;

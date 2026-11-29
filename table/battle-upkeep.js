@@ -95,6 +95,18 @@ const MUTATION_SOON = 'MUTATION NEXT ROUND';
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 const barWord = (short, full = short, said = '', saidFull = '', icon = null) => ({ short, full, icon, said, saidFull });
 
+function startWord(phase, moment) {
+  const given = moment?.moment === 'start' ? moment : null;
+  if (Number.isInteger(given?.each)) return barWord(`+${given.each}`, `+${given.each} ENERGY EACH`, `Round start: +${given.each} energy each`, 'Round start', 'energy-gain');
+  if (given?.given) return barWord('ENERGY', 'ROUND ENERGY', 'Round start: round energy', 'Round start');
+  return barWord('START', phaseLabel(phase).toUpperCase());
+}
+function endWord(phase, moment) {
+  const over = moment?.moment === 'end' ? moment : null;
+  if (over?.ended) return barWord(`${over.ended} ENDED`, plural(over.ended, 'CONDITION ENDED', 'CONDITIONS ENDED'), `Round end: ${plural(over.ended, 'condition ended', 'conditions ended')}`, 'Round end');
+  if (over?.immune) return barWord(`${over.immune} IMMUNE`, `${over.immune} IMMUNE TO STUN`, `Round end: ${over.immune} immune to stun`, 'Round end');
+  return barWord('END', phaseLabel(phase).toUpperCase());
+}
 /**
  * The small word under the round's number (docs/art/journeys/match.md, `second-round`). It names a phase only
  * while a player decides or watches a cast. At a round's start it says what the start gave and at its end what
@@ -105,19 +117,8 @@ const barWord = (short, full = short, said = '', saidFull = '', icon = null) => 
  */
 export function roundBar({ waiting = false, phase = '', moment = null, soon = false } = {}) {
   if (waiting) return barWord('WAITING');
-  const at = { StartOfRound: 'start', EndOfRound: 'end' }[phase];
-  if (at === 'start') {
-    const given = moment?.moment === 'start' ? moment : null;
-    if (Number.isInteger(given?.each)) return barWord(`+${given.each}`, `+${given.each} ENERGY EACH`, `Round start: +${given.each} energy each`, 'Round start', 'energy-gain');
-    if (given?.given) return barWord('ENERGY', 'ROUND ENERGY', 'Round start: round energy', 'Round start');
-    return barWord('START', phaseLabel(phase).toUpperCase());
-  }
-  if (at === 'end') {
-    const over = moment?.moment === 'end' ? moment : null;
-    if (over?.ended) return barWord(`${over.ended} ENDED`, plural(over.ended, 'CONDITION ENDED', 'CONDITIONS ENDED'), `Round end: ${plural(over.ended, 'condition ended', 'conditions ended')}`, 'Round end');
-    if (over?.immune) return barWord(`${over.immune} IMMUNE`, `${over.immune} IMMUNE TO STUN`, `Round end: ${over.immune} immune to stun`, 'Round end');
-    return barWord('END', phaseLabel(phase).toUpperCase());
-  }
+  if (phase === 'StartOfRound') return startWord(phase, moment);
+  if (phase === 'EndOfRound') return endWord(phase, moment);
   const word = phaseLabel(phase).toUpperCase();
   // The round before a mutation round, beside a phase: in sight where the bar has the room, in the name elsewhere.
   if (soon && ['Planning', 'Combat'].includes(phase)) return barWord(word, `${word} · ${MUTATION_SOON}`, MUTATION_SOON.toLowerCase());

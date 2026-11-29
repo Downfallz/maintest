@@ -115,6 +115,16 @@ export function benchWordEnds(speed = 1, reduced = false) {
 
 // The frame the scene presents. The first round keeps the ground whole; `round` is the fixture's word for another
 // one (BC9), and a film waits for that round's scenery before it starts, so no plate loads mid-film.
+// The word of a critical is on the field from the impact until the result leaves, a settle after the play.
+const wordHeld = (stage, settled) => stage === 'impact' || (stage === 'resolved' && !settled);
+// What the blow did to each creature struck: the health lost, and the first one felled when the fixture says so.
+function benchChanges(struck, damage, fallen) {
+  return struck.flatMap(id => {
+    const change = { ...(damage > 0 ? { health: -damage } : {}), ...(id === fallen ? { defeated: true } : {}) };
+    return Object.keys(change).length ? [{ creature: id, ...change }] : [];
+  });
+}
+
 // A creature across the field from the caster is struck; one on the caster's side, or the caster, receives.
 // A fizzle is drawn as the live page draws one (`actionCue`): the fizzle's mark on the caster, and no outcome.
 // A caster who pays in blood receives a wound, as a blood cost's harm to its caster is drawn.
@@ -134,16 +144,13 @@ export function benchFrame({ entry, actor, targets, stage, outcome = 'played', w
   const fallen = defeat && played ? struck[0] : undefined;
   const creatures = fallen && (stage === 'impact' || stage === 'resolved')
     ? standing.map(one => one.id === fallen ? { ...one, isAlive: false } : one) : standing;
-  const said = crit && played && Boolean(caster) && (stage === 'impact' || (stage === 'resolved' && !settled));
+  const said = crit && played && Boolean(caster) && wordHeld(stage, settled);
   const frame = { round: benchRound(round), stage, actor, target: contact[0] ?? null, targets: [], creatures, crit: said ? { id: actor, key: 'crit:bench' } : null };
   if (stage !== 'windup' && stage !== 'impact') return frame;
   if (!played) {
     return { ...frame, cue: { kind: 'fizzle', visual: spellVisual({ status: 'Fizzled' }), recipients: [], contact: [], struck: [], effects: [], changes: [], roll: null } };
   }
-  const changes = struck.flatMap(id => {
-    const change = { ...(damage > 0 ? { health: -damage } : {}), ...(id === fallen ? { defeated: true } : {}) };
-    return Object.keys(change).length ? [{ creature: id, ...change }] : [];
-  });
+  const changes = benchChanges(struck, damage, fallen);
   const paid = Boolean(wound && caster);
   const recipients = paid && !known.includes(actor) ? [...known, actor] : known;
   // A caster among the recipients of its own ward or heal received the spell as well as its cost: with the wound

@@ -39,7 +39,7 @@ const whole = value => (Number.isInteger(value) && value > 0 ? value : null);
 // The steps of a round once its tempos are in, and with the tempos themselves every step past the mutation pick:
 // from there a mutation round's picks are public. The round's start and the pick are named by neither list.
 const PAST_TEMPOS = ['TurnOrderResolution', 'TieOrder', 'IntentSelection', 'Activation', 'Cleanup', 'Finalization'];
-const PAST_THE_PICK = ['Speed', ...PAST_TEMPOS];
+const PAST_THE_PICK = new Set(['Speed', ...PAST_TEMPOS]);
 
 /**
  * When the mutation rounds come, read from what the host serves and never worked out here (ADR 0056): the board's
@@ -55,7 +55,7 @@ export function mutationSchedule(view, catalogue) {
   const next = live && whole(board.nextEvolutionRound) >= round ? board.nextEvolutionRound : null;
   const following = next !== null && whole(board.followingEvolutionRound) > next ? board.followingEvolutionRound : null;
   const now = next !== null && next === round;
-  const revealed = now && PAST_THE_PICK.includes(board.subPhase);
+  const revealed = now && PAST_THE_PICK.has(board.subPhase);
   // The host says "none after this one" with a null: a board that carries no such field says nothing.
   const last = now && board.followingEvolutionRound === null;
   let upcoming = next, none = live && board.nextEvolutionRound === null;

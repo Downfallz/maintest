@@ -35,6 +35,31 @@ export function mutationChoices(view, catalogue, selectedId) {
 }
 
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+// How often a mutation round comes, from the rule set's gap; nothing when none is served.
+function gapWords(interval) {
+  if (!Number.isInteger(interval) || interval <= 0) return '';
+  return interval === 1 ? 'every round' : `every ${interval} rounds`;
+}
+// The pick's first line. The gap between two mutation rounds is the rule set's and the count the offer's, which the
+// host caps at the creatures that can take a pick. With no gap served the schedule is left out and the count stands
+// alone. Once every pick is sent there is no schedule left to plan with; a pick sent with more to give keeps the
+// short form to what changed.
+function firstLine(sent, spent, left, gap) {
+  const picks = `${count(left, 'pick')} left`;
+  let full = `${picks}.`, short = picks;
+  if (sent) { full = left ? `Pick sent · ${picks}.` : 'Pick sent.'; short = left ? `Pick sent · ${picks}` : 'Pick sent'; }
+  else if (!spent && left > 1) full = `Your team has ${count(left, 'pick')}, each for a different creature.`;
+  else if (!spent && left) full = `Your team has ${count(left, 'pick')}.`;
+  if (gap && (!sent || left)) full = `A mutation round comes ${gap}. ${full}`;
+  if (gap && !sent) short = `Mutation round ${gap} · ${short}`;
+  return { full, short };
+}
+// Fewer picks than creatures that could take one: the player chooses which mutate now.
+function pickRule(open, left) {
+  if (left <= 0 || open <= left) return '';
+  const which = left === 1 ? 'one mutates' : `${left} mutate`;
+  return `${open} creatures can mutate: choose which ${which} now.`;
+}
 // The team's picks of this Mutation phase, spelled out for a first-time player: picks are the team's, each
 // creature takes one at most, and when there are fewer picks than creatures that could mutate, the player
 // chooses which ones do now. What later Mutation phases bring is the rulebook's to say: `rules` links its section
@@ -58,18 +83,6 @@ export function pickPlan(view, sent = null, interval = null) {
   const spent = allies.filter(one => picked.has(one.id)).length;
   const open = allies.filter(one => one.isAlive !== false && !picked.has(one.id) &&
     (offer?.creatures?.find(option => option.creature === one.id)?.availableTiers?.length ?? 0) > 0).length;
-  // The gap between two mutation rounds is the rule set's and the count the offer's, which the host caps at the
-  // creatures that can take a pick. With no gap served the schedule is left out and the count stands alone.
-  const gap = Number.isInteger(interval) && interval > 0 ? (interval === 1 ? 'every round' : `every ${interval} rounds`) : '';
-  const picks = `${count(left, 'pick')} left`;
-  let full = `${picks}.`, short = picks;
-  if (sent) { full = left ? `Pick sent · ${picks}.` : 'Pick sent.'; short = left ? `Pick sent · ${picks}` : 'Pick sent'; }
-  else if (!spent && left) full = `Your team has ${count(left, 'pick')}${left > 1 ? ', each for a different creature' : ''}.`;
-  // Once every pick is sent there is no schedule left to plan with; a pick sent with more to give keeps the short
-  // form to what changed.
-  if (gap && (!sent || left)) full = `A mutation round comes ${gap}. ${full}`;
-  if (gap && !sent) short = `Mutation round ${gap} · ${short}`;
-  let rule = '';
-  if (left > 0 && open > left) rule = `${open} creatures can mutate: choose which ${left === 1 ? 'one mutates' : `${left} mutate`} now.`;
-  return { spent, left, open, full, short, rule, rules: left > 0 ? '/rules#evolution' : null };
+  const { full, short } = firstLine(sent, spent, left, gapWords(interval));
+  return { spent, left, open, full, short, rule: pickRule(open, left), rules: left > 0 ? '/rules#evolution' : null };
 }
