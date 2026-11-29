@@ -586,6 +586,8 @@ const INSPECTED = '#timeline li[data-state="Completed"] [data-order-creature]';
 const windows = {
   id: 'windows',
   title: "The match's windows",
+  // Walked at 1280 by 800 too when `--width 1280` names it (F4 of docs/tabletop/first-playtest-plan.md).
+  desktop: true,
   screens: ['mutation-pick', 'mutation-tree', 'mutation-followed', 'tempo-reference', 'spell-choice', 'spell-choice-foot', 'order-revealed', 'inspect', 'history', 'match-result', 'match-won'],
   strips: {
     // The journal closed by its button: how a window leaves (UX12). The match's `settings-window` films one entering.
