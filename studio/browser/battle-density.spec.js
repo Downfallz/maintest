@@ -155,6 +155,9 @@ const sayInBar = (page, [short, full]) => page.evaluate(([short, full]) => {
 // the menu: the tools counted are the ones shown (#1308 adds 320 and 344, where the short forms were only reckoned).
 test('the round\'s bar keeps Settings clear of the site menu on every phone width, whatever the phase', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The widths are set here: one project reads them.');
+  // Ten widths, each one a new layout of the field, and every word of the bar at each: on a loaded runner the
+  // whole reading passed 30 s with nothing wrong on the page (the run of 8bc4575 on #1312).
+  test.setTimeout(120000);
   await signedInSeat(page);
   for (const width of [320, 344, 360, 375, 390, 393, 412, 419, 420, 430]) {
     await page.setViewportSize({ width, height: 844 });
