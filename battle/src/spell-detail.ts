@@ -29,6 +29,8 @@ const GAP = 4, EDGE = 8, BESIDE = 380, BESIDE_LEAST = 260;
 
 const dialog = () => document.getElementById('spell-detail-dialog') as HTMLDialogElement | null;
 let current: Opened | null = null;
+// The (i) the focus goes back to once the window has closed: the one standing now, which a poll may have drawn again.
+let returning: HTMLButtonElement | null = null;
 let wired = false;
 let resting: ReturnType<typeof setTimeout> | null = null, leaving: ReturnType<typeof setTimeout> | null = null;
 // Where the pointer was last seen, and where it was when a detail was closed or the choice scrolled under it: a
@@ -117,7 +119,8 @@ function shut() {
   was?.opener.setAttribute('aria-expanded', 'false');
   if (!node?.open) return;
   // The hover form took no focus and gives none back: it goes without the window's close.
-  if (was?.hover) { node.removeAttribute('open'); delete node.dataset.form; return; }
+  if (was?.hover) { node.removeAttribute('open'); return; }
+  returning = was?.opener ?? null;
   node.close();
 }
 
@@ -153,9 +156,11 @@ function wire(node: HTMLDialogElement) {
   });
   node.addEventListener('cancel', event => { event.preventDefault(); shut(); });
   node.addEventListener('close', () => {
-    const was = current; current = null; delete node.dataset.form;
-    was?.opener.setAttribute('aria-expanded', 'false');
-    if (was?.opener.isConnected && was.opener.getClientRects().length) was.opener.focus({ preventScroll: true });
+    // Closed by `shut`, or by the browser itself: the browser gives the focus back to the button that was pressed,
+    // which a poll may have replaced since.
+    const opener = returning ?? current?.opener ?? null; returning = null; current = null; delete node.dataset.form;
+    opener?.setAttribute('aria-expanded', 'false');
+    if (opener?.isConnected && opener.getClientRects().length) opener.focus({ preventScroll: true });
   });
   // The hover form stays while the pointer is on the face, on the detail or on the way between them (WCAG 1.4.13):
   // the detail stands beside the panel, and a pointer going to it crosses the panel's edge, or the face beside its own.

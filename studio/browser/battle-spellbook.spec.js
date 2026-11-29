@@ -398,17 +398,22 @@ test('a poll draws the open detail again in place, and the question\'s end close
   await expect(detail(page).locator('.spell-chip-crit')).toContainText('60%'); await expect(detail(page).locator('.spell-chip-cost')).toContainText('9');
   await expect(detail(page)).toHaveJSProperty('open', true); await expect(page.locator('#spell-detail-close')).toBeFocused();
   await expect(info(page, 'spell-2')).toHaveAttribute('aria-expanded', 'true');
+  // The poll drew the faces again: closed, the detail gives the focus to the (i) standing now, not to the one pressed.
+  await page.keyboard.press('Escape'); await expect(detail(page)).toHaveJSProperty('open', false);
+  await expect(info(page, 'spell-2')).toBeFocused(); await expect(info(page, 'spell-2')).toHaveAttribute('aria-expanded', 'false');
+  await info(page, 'spell-2').click(); await expect(detail(page)).toHaveJSProperty('open', true);
   h.seatStatus = 403; await notify(page);
   await expect(detail(page)).toHaveJSProperty('open', false); await expect(page.locator('#combat-dialog')).toBeHidden();
   expect(h.writes).toEqual([]); expect(h.errors).toEqual([]);
 });
 test('where a mouse hovers, resting on a face shows the same detail without the focus, and it stays while the pointer is on either', async ({ page }, info_) => {
   test.skip(info_.project.name !== 'desktop', 'A mouse, from 760 px');
-  const h = await mount(page);
+  // The rest and the grace are timers of the page: the fake clock runs through them, never a real wait.
+  await page.clock.install(); const h = await mount(page);
   const focused = await page.evaluate(() => document.activeElement.dataset.spell);
   // A pointer that crosses a face opens nothing.
   await spell(page, 'spell-3').hover(); await page.locator('#combat-heading').hover();
-  await page.waitForTimeout(600); await expect(detail(page)).toHaveJSProperty('open', false);
+  await page.clock.runFor(600); await expect(detail(page)).toHaveJSProperty('open', false);
   await spell(page, 'spell-3').hover();
   await expect(detail(page)).toHaveJSProperty('open', true);
   await expect(detail(page)).toHaveAttribute('data-form', 'hover');
@@ -417,7 +422,7 @@ test('where a mouse hovers, resting on a face shows the same detail without the 
   await expect(page.locator('#spell-detail-close')).toBeHidden();
   await expect(detail(page).locator('.spell-card-source')).toHaveText('Learned from Brute');
   // Hoverable: the pointer moves onto it and it stays. Persistent: it is still there after a while.
-  await detail(page).locator('.spell-card-note').hover(); await page.waitForTimeout(500);
+  await detail(page).locator('.spell-card-note').hover(); await page.clock.runFor(500);
   await expect(detail(page)).toHaveJSProperty('open', true);
   // Dismissable: Escape closes it and leaves the choice open.
   await page.keyboard.press('Escape'); await expect(detail(page)).toHaveJSProperty('open', false);
@@ -437,7 +442,7 @@ test('where a mouse hovers, resting on a face shows the same detail without the 
   // Dismissed, it stays dismissed while the pointer stays where it is, whatever moves under it.
   await expect(detail(page)).toHaveJSProperty('open', false);
   await page.locator('#combat-browser').evaluate(node => { node.scrollTop = 40; }); await page.locator('#combat-browser').evaluate(node => { node.scrollTop = 0; });
-  await page.waitForTimeout(700); await expect(detail(page)).toHaveJSProperty('open', false);
+  await page.clock.runFor(700); await expect(detail(page)).toHaveJSProperty('open', false);
   await page.locator('#combat-heading').hover(); await spell(page, 'spell-3').hover(); await expect(detail(page)).toHaveJSProperty('open', true);
   await spell(page, 'spell-3').click({ position: { x: 20, y: 12 } });
   await expect(detail(page)).toHaveJSProperty('open', false); await expect(spell(page, 'spell-3')).toHaveAttribute('aria-pressed', 'true');
@@ -445,8 +450,8 @@ test('where a mouse hovers, resting on a face shows the same detail without the 
 });
 test('a finger never opens the detail by resting on a face', async ({ page }, info_) => {
   test.skip(info_.project.name === 'desktop', 'Touch');
-  const h = await mount(page);
+  await page.clock.install(); const h = await mount(page);
   await spell(page, 'spell-3').dispatchEvent('pointerenter', { pointerType: 'touch' });
-  await page.waitForTimeout(600); await expect(detail(page)).toHaveJSProperty('open', false);
+  await page.clock.runFor(600); await expect(detail(page)).toHaveJSProperty('open', false);
   expect(h.errors).toEqual([]);
 });
