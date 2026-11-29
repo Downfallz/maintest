@@ -1,6 +1,6 @@
 import { iconElement } from '../../table/icons.js';
 import { SPELLBOOK_PORTRAIT_SIZES } from '../../table/battle-spellbook.js';
-import { spellCard, type SpellCardOptions } from './spell-card';
+import { spellCard, type CritChip } from './spell-card';
 
 // A spell's details, opened from its face without picking it (F4 of docs/tabletop/first-playtest-plan.md; the brief
 // is docs/art/journeys/windows.md, "A spell's details, opened from its face"). One window of the family
@@ -16,8 +16,8 @@ export interface SpellDetail {
   id: string;
   card: Parameters<typeof spellCard>[0];
   effects: Parameters<typeof spellCard>[2];
-  cost?: SpellCardOptions['cost'];
-  crit?: SpellCardOptions['crit'];
+  cost?: string | number | null;
+  crit?: CritChip;
   sources?: string[];
 }
 type Describe = () => SpellDetail | null;
@@ -128,7 +128,7 @@ function show(key: string, opener: HTMLButtonElement, describe: Describe, hover:
   const node = dialog();
   if (!node) return;
   wire(node);
-  if (current && current.key === key && current.hover === hover) return;
+  if (current?.key === key && current.hover === hover) return;
   if (node.open) { const steady = current; current = null; steady?.opener.setAttribute('aria-expanded', 'false'); if (node.matches(':modal')) node.close(); else node.removeAttribute('open'); }
   const opened: Opened = { key, opener, describe, hover, drawn: '' };
   if (!draw(node, opened)) return;
@@ -215,7 +215,7 @@ export function detailOnHover(face: HTMLElement, button: HTMLButtonElement, desc
   const key = button.dataset.spellDetail!;
   const rest = (event: PointerEvent) => {
     if (event.pointerType !== 'mouse' || !matchMedia(POINTER).matches || !matchMedia(WIDE).matches) return;
-    if (still && still.x === event.clientX && still.y === event.clientY) return;
+    if (still?.x === event.clientX && still.y === event.clientY) return;
     still = null;
     if (current?.key === key || (resting !== null && restingOn === key)) return;
     stop(resting); restingOn = key;
