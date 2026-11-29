@@ -65,8 +65,9 @@ sheet's spell reference and of a mutation's preview, opening the full card witho
 stage, 1280 by 800 (a mouse, no touch), with their measures. The new screen is briefed below as "A spell's details";
 the stage adds it to the walk as `spell-detail` (Pummel's (i) pressed on `spell-choice`, at the three widths), and
 amends `spell-choice`, `tempo-reference` and `mutation-pick`. The walk films no mutation's preview (`mutation-pick` is
-taken before a mutation is chosen) and no hover: both are read in the code and held by the specs (the new screen's
-**Left**). At 1280 the header's one target under 44 px, its 3 overlaps and axe's `label-content-name-mismatch` on
+taken before a mutation is chosen): it is read in the code and held by the specs (the new screen's **Left**). The
+critique's after-film (the same two commands on F4's branch) films the hover once, by chance and in a still: at
+1280 the walk's mouse rests on a face, so `spell-choice` shows Strike's hover form and `spell-choice-foot` Pummel's. At 1280 the header's one target under 44 px, its 3 overlaps and axe's `label-content-name-mismatch` on
 `mutation-pick`, `tempo-reference` and `spell-choice` are the header's, measured before any change: F5's, not this
 stage's.
 
@@ -745,10 +746,11 @@ knows before reading.
     face is a cell: the face's `<button class="combat-spell">` filling it, and the (i) its sibling, laid over the
     face's bottom-right corner, after it in the reading order. Not the head's corner: beside the name it would leave
     "Pummel" about 53 px of a 140 px column at 320, and no room for "Groundbreaker". The face makes room at its foot:
-    the availability line and the effect list end 36 px before the face's right edge at 320 (its padding 8, so the
-    44 px are clear) and 34 px at 390 and wider (padding 10); a longer one wraps. The chips' row ends above the
-    (i): the foot below the chips is 44 px at 320 and more at 390 and 1280 on the film, so the face does not grow
-    unless an availability wraps. The face stays 44 px at the least, and the gap between rows stays 8 px. A face
+    the effects row alone, the face's last, ends before the (i): 36 px before the face's right edge under 620 px
+    wide (its padding 8, so the 44 px are clear) and 34 px wider (padding 10); a longer one wraps. The availability
+    line keeps the column's full width: padded, "Not offered this turn" wrapped at 320 when a poll changed it and
+    moved the cards under the pointer. Its words run over the (i)'s clear top margin, never under its 20 px drawing
+    (`battle-spellbook.spec.js`). The chips' row ends above the (i), so the face does not grow. The face stays 44 px at the least, and the gap between rows stays 8 px. A face
     disabled (not offered this turn) keeps its (i) usable: reading is always allowed. While its detail is open the
     (i) wears its face's `--spell-accent` as a border. The (i) opens the spell's details (the screen "A spell's
     details", below); tapping the face still picks.
@@ -764,7 +766,8 @@ knows before reading.
 
 - **Order**: the creature and "choose a spell"; its place, its tempo, its energy; each group's title; each spell,
   its portrait beside its name, its targeting, its chips, its availability, its effects' icons and numbers.
-- **Budget**: 110 words at 390 px, 98 at 320 and 119 at 1280, F4's film on `b359ddd`, which corrects P6's 108 and 94
+- **Budget**: 110 words at 390 px, 98 at 320 and 119 at 1280, F4's film on `b359ddd`; the (i) left them as they
+  were, and F4's after-film reads 125 at 1280 only because Strike's hover form is open (its 6 words). This corrects P6's 108 and 94
   below; the (i) adds no word (an icon, its name spoken, not shown). P6's count follows. 108 words at 390 px (108 then, at Instinct), 94 at 320 (94 then). The film proves P1's 106 and 92
   wrong for this walk: on `main`, at Instinct, the same screen is 107 and 93 words; P8's grey chip adds its chance
   ("75%", 1 word), which the owner asked for. 131 and 117 before P3. What leaves the faces is 25 words: Pummel's
@@ -824,8 +827,9 @@ None.
 - **Targets**: 27 controls at 390 and 25 at 320 on P6's walk, none under 44 px. A card in a column of 140 px stays
   44 px tall and wide at the least; the gap between two cards of a row is at least 8 px. F4's film before the (i):
   25 at 320, 26 at 390, 28 at 1280; overlaps 0, 0 and 3 (the 3 at 1280 are the header's, F5's). With the (i): 4
-  more controls (29, 30, 32), each "Details of <spell>", 44 by 44 px, and 4 more overlaps (4, 4, 7): each (i) lies
-  over its own face's button, which a rectangle cannot leave a corner of. Accepted, not avoided: a strip of its own
+  more controls (29, 30, 32), each "Details of <spell>", 44 by 44 px, and one overlap per (i) in view (2, 4, 7 on
+  F4's after-film: at 320 only the first row's two are in view): each (i) lies over its own face's button, which a
+  rectangle cannot leave a corner of. Accepted, not avoided: a strip of its own
   under the face would add 44 px to each row, and the foot of a 568 px tall phone holds no more. The critique reads
   one overlap per (i) and no other.
 
@@ -886,7 +890,8 @@ the pictures in.
 
 - **Order**: as the spellbook; the last row's cards, then the foot.
 - **Budget**: 94 words at 320 px (94 today), 108 at 390 (108 today): the spellbook's, the same cards. The
-  pictures add no word.
+  pictures add no word. F4's films read 98, 110 and 119 at 1280 (the spellbook's); the after-film 145 at 1280,
+  Pummel's hover form open (its 26 words: the critique's finding).
 
 ### Pictures
 
@@ -922,7 +927,8 @@ None.
   empty.
 - **Announced**: `#combat-dialog-error` is an alert, said without moving the focus.
 - **Targets**: 25 controls at 320 on P6's walk, none under 44 px; a card with its 24 px portrait, in its column, stays
-  44 px tall and wide at the least.
+  44 px tall and wide at the least. F4: 29, 30 and 32 with the (i), overlaps 4, 4 and 7 (one per (i), and the
+  header's 3 at 1280).
 
 ### Cost
 
@@ -967,28 +973,31 @@ catalogue's; then one line of where the spell was learned. No second rendering, 
 
 | Width | Form | Where | Width of the detail |
 | --- | --- | --- | --- |
-| Under 760 px (320, 390) | A sheet at the screen's foot, over the docked choice, the family's backdrop dimming the rest. | Its foot on the screen's foot, full width; never taller than the docked sheet it covers (`--spell-height` for the spellbook, the planning sheet's own height for the Tempo sheet and the pick), its body scrolling under a pinned head if the card is longer. | 320 px at 320, 390 at 390 |
-| From 760 px (1280) | A popover anchored to the face, inside the docked panel, a backdrop that dims nothing. | Under the face's row, its top 4 px under the face's foot, so it touches its face; flipped above the row when the room under it is shorter than the card; where neither side holds it, on the side with more room, its body scrolling. Placed by script from the face's rectangle, again on a resize; no CSS anchor positioning. | The width of the grid the face is in, both columns: about 458 px in the 512 px panel at 1280, about 300 px at 760 |
+| Under 760 px (320, 390) | A sheet at the screen's foot, over the docked choice, the family's backdrop dimming the rest. | Its foot on the screen's foot, full width; never taller than the docked sheet it covers (`--spell-height` for the spellbook, the planning sheet's own height for the Tempo sheet and the pick), Close pinned top right, the whole card scrolling under it if the card is longer (no separate pinned head). 176 px tall for Pummel on the film, at every width. | 320 px at 320, 390 at 390 |
+| From 760 px (1280) | A popover beside the docked panel, over the field, a backdrop that dims nothing; the modal and the hover forms in the same place. | Its right edge 4 px left of the panel, its top level with the face's (clamped to the screen); where the field leaves under 260 px, under the face's row instead (above it when the room under is short), its body scrolling. Placed by script from the face's and the panel's rectangles, again on a resize; no CSS anchor positioning (`battle/src/spell-detail.ts`). | min(380 px, the room left of the panel); in the fallback, the width of the grid the face is in |
 
-I chose under the row, not beside the face over the field: a popover that touches its face keeps a pointer that
-moves onto it from losing it (WCAG 1.4.13, below), it never meets the panel's or the screen's side edge (it is the
-grid's width), and the face, its row and the field all stay in sight. It covers the rows under it while it is open.
+I first chose under the row, the grid's width. The build refused it: with the detail under the row, a mouse resting
+on a face opened the hover form over the next row's faces, and the first after-film at 1280 could not press a spell
+there; a player would have had to dodge sideways. Beside the panel it covers the field, never a face, and the face's
+row and the rows under it stay in sight and in reach.
 
-**By hover** (only where `(hover: hover) and (pointer: fine)`, a pointer of type `mouse`, never on touch): a pointer
+**By hover** (only from 760 px, where `(hover: hover) and (pointer: fine)`, a pointer of type `mouse`, never on touch): a pointer
 resting on a face of the spell choice (the face and its (i)) shows the same element, in the popover's place, opened
-non-modally (`show()`): no backdrop, the focus not moved, no Close, the face still picks on a click (the click closes
-it). It stays while the pointer is on the face or on the detail, and closes when it is on neither, on Escape, or when
-the choice scrolls. A press on the (i) while it shows makes it the modal form where it stands, with no second entry.
-Hover never opens it over another open window. Hover serves the spell choice's faces only: a compact card already
-shows its words, and the (i) is its one way (**Left**).
+non-modally (`show()`): no backdrop, the focus not moved, no Close; a click on any face picks and closes it. It stays
+while the pointer is on the face, on the detail, or on the way between the two (the rectangle between them, since the
+detail no longer touches its face), and closes `--motion-fast` (120 ms) after the pointer is on none of them, on Escape,
+or when the choice scrolls. A press on the (i) while it shows makes it the modal form where it stands, with no second
+entry. Hover never opens it over another open window. Hover serves the spell choice's faces only: a compact card
+already shows its words, and the (i) is its one way (**Left**).
 
 ### Words
 
-- **Order**: the portrait and the spell's name; the chips; the targeting; the effect lines; the crit note; where it
-  was learned. Close is last for the eye and first for the focus.
-- **Budget**: 32 words for Pummel at every width (new: the walk filmed no detail). Counted: the name 1, the chips
-  about 4 with the crit hint, the targeting 2, its one effect line 2, the crit note 15 (the count the spellbook's
-  **Words** gave it), the learned line 3. A spell with three effect lines and two sources may reach 45.
+- **Order**: the portrait and the spell's name on its own line; the chips under it (beside the name, a long name
+  was left a one-word column at 390); the targeting; the effect lines; the crit note; where it was learned. Close,
+  pinned top right, is last for the eye and first for the focus.
+- **Budget**: 26 words for Pummel at every width, F4's after-film (32 asked before the film). Counted: the name 1,
+  the chips 4 (`1`, `75%`, `at Precision`), the targeting 2, its one effect line 2, the crit note 14, the learned
+  line 3. A spell with three effect lines and two sources may reach about 40.
 - **The learned line**: in `spell-card-source`, the inspection's words (`battle/src/inspection.ts`):
   - the creature in hand, on the spell choice and the Tempo sheet: `Learned from Brute`, several joined by a comma
     (`Learned from Brute, Predator`), from the creature's public `acquiredTiers` and each acquired mutation's spells
@@ -1008,7 +1017,9 @@ shows its words, and the (i) is its one way (**Left**).
 | Pummel's portrait, left of its name, in the detail's head. | 40 by 40 px at 390 by 844 and 1280 by 800; 24 by 24 px at 320 by 568 | Is this the spell whose (i) I pressed? | `docs/art/spell-portraits/pummel.webp` |
 
 The size follows the opening's rule of 660 px tall (`SPELLBOOK_PORTRAIT_SIZES`), never the form: the detail opened on
-a short phone draws 24 px, the file the face already loaded.
+a short phone draws 24 px, the file the face already loaded. F4's after-film disagrees at 320 by 568: the detail's
+portrait is drawn about 40 px, beside a 24 px face, and the measure counts it undersized (1; 0 at 390 and 1280): the
+48 px file stretched. The build is asked to draw 24 there (the critique).
 
 ### States
 
@@ -1032,8 +1043,8 @@ a short phone draws 24 px, the file the face already loaded.
 | --- | --- | --- | --- | --- |
 | The detail enters | A press on an (i); the page calls `showModal()`. | `transform`, `opacity` | [A window that enters and leaves](../ux-craft.md#a-window-that-enters-and-leaves), [Details on a tap](../ux-craft.md#details-on-a-tap) | `--motion-normal`, `--motion-enter` |
 | The detail leaves | Close, Escape, or a press outside it. | `transform`, `opacity` | [A window that enters and leaves](../ux-craft.md#a-window-that-enters-and-leaves), [Durations](../ux-craft.md#durations) | `--motion-fast`, `--motion-exit` |
-| The hover detail shows | The pointer rests on a face for the rest (a pointer, never a clock of the host's). | `opacity` | [Details on a tap](../ux-craft.md#details-on-a-tap), [A window that enters and leaves](../ux-craft.md#a-window-that-enters-and-leaves) | *Kit*: a rest of 400 ms before it shows, to be named motion-rest; then `--motion-fast`, `--motion-enter` |
-| The hover detail goes | The pointer is on neither the face nor the detail, Escape, or a scroll. | `opacity` | [A window that enters and leaves](../ux-craft.md#a-window-that-enters-and-leaves), [Durations](../ux-craft.md#durations) | `--motion-fast`, `--motion-exit` |
+| The hover detail shows | The pointer rests on a face for the rest (a pointer, never a clock of the host's). | `opacity` | [Details on a tap](../ux-craft.md#details-on-a-tap), [A window that enters and leaves](../ux-craft.md#a-window-that-enters-and-leaves) | `--motion-rest` before it shows; then `--motion-fast`, `--motion-enter` |
+| The hover detail goes | The pointer is on none of the face, the detail and the way between, for `--motion-fast`; Escape; a scroll; a click on a face. | `opacity` | [A window that enters and leaves](../ux-craft.md#a-window-that-enters-and-leaves), [Durations](../ux-craft.md#durations) | `--motion-fast`, `--motion-exit` |
 
 The modal forms are the family's: a fade and, under full motion, the last 8 px of rise, the sheet from below as the
 popover. The hover form fades only: it is seen often and passes by, so it is the shortest and does not travel
@@ -1062,9 +1073,11 @@ crossing the panel opens nothing; the script reads it from the token, never a nu
   is empty. The chips speak as on the face ("75% crit at Precision").
 - **Announced**: nothing: the modal detail is read where the focus is. The hover form announces nothing; a reader
   reaches the same words by the (i).
-- **Targets**: two controls in the modal detail, Close and the scroller when it scrolls; Close 44 by 44 px. No
-  overlap inside the detail. WCAG 1.4.13 for the hover form: dismissable (Escape), hoverable (it touches its face, so
-  the pointer can move onto it), persistent (it stays until the pointer leaves both). axe is run on the open detail
+- **Targets**: two controls in the modal detail, Close and the scroller when it scrolls; Close 44 by 44 px. F4's
+  after-film: 1 control (Pummel does not scroll), none under 44 px, 0 overlaps, axe nothing, at all three widths.
+  WCAG 1.4.13 for the hover form: dismissable (Escape, and it stays dismissed while the pointer stays where it was),
+  hoverable (the way between face and detail keeps it, so the pointer can move onto it), persistent (it stays until
+  the pointer leaves all three). axe is run on the open detail
   (the plan's test).
 
 ### Cost
@@ -1077,26 +1090,25 @@ crossing the panel opens nothing; the script reads it from the token, never a nu
 
 ### Left
 
-- **The pattern's line the book lacks**: [Details on a tap](../ux-craft.md#details-on-a-tap) says a tooltip is
-  started by a hover and gives the tap form; it gives no rest before a hover shows, nor WCAG 1.4.13's three
-  conditions. The entry gains them, with their source, in their own change before the build: the rest of 400 ms is
-  *house* until a source is read.
-- **The kit's token**: `--motion-rest`, 400 ms, the rest of a pointer before a detail shows, added to
-  `docs/art/branding.css` and to `DURATIONS` in `table/motion.test.js` by the pass that builds it (ADR 0197).
-- **The icon**: `info` joins `table/icons.js` (the 21st drawing); `design-reviewer` reads it in the set's line.
-- **The walk**: `spell-detail` joins `scripts/ux/journeys.mjs` (after `spell-choice`, before
-  `spell-choice-foot`: press Pummel's (i), film, Escape) and its line joins `baseline.md`. No second screen: the
-  Tempo sheet's (i) is seen on `tempo-reference` (its detail is the same element, held by `battle-tempo.spec.js`),
-  and the preview's on no sheet (`battle-mutations.spec.js` holds it). Hover is not filmed: the 1280 walk's mouse
-  could rest, but a strip at one width alone is not in the walk; `battle-spellbook.spec.js` holds it. What a
-  critique cannot read: the hover at full speed, the rest's feel.
+- Done by F4: [Details on a tap](../ux-craft.md#details-on-a-tap) gained the hover's conditions (WCAG 1.4.13)
+  and the rest of 400 ms (*house* until a source is read); `--motion-rest` is in `docs/art/branding.css` and
+  `table/motion.test.js`; `info` is in `table/icons.js`; `spell-detail` is in `scripts/ux/journeys.mjs` (after
+  `spell-choice`: press Pummel's (i), film, Escape) and in `baseline.md`.
+- No second screen: the Tempo sheet's (i) is seen on `tempo-reference` (its detail is the same element, held by
+  `battle-tempo.spec.js`), and the preview's on no sheet (`battle-mutations.spec.js` holds it). The hover is filmed
+  only as a still at 1280, where the walk's mouse rests (`spell-choice`, `spell-choice-foot`);
+  `battle-spellbook.spec.js` holds it. What a critique cannot read: the hover at full speed, the rest's feel, the
+  way between face and detail under a real hand.
 - **A choice the owner may refuse**: modal at every width. From 760 px a reader must close the detail (Escape, or a
   click outside, which the backdrop takes) before the click that picks: two clicks. The other choice is a non-modal
   popover there, the click outside passing through to the face it lands on: one contract less held, and Tab not kept.
 - **A choice the owner may refuse**: no Choose in the detail. A phone reads, closes, taps the face: one tap more,
   but one way to pick, and the detail stays a reading.
-- **A choice the owner may refuse**: the popover under the face's row, the grid's width, covering the rows below,
-  rather than beside the face over the field (1.4.13, above).
+- **A choice the owner may refuse**: from 760 px the detail beside the docked panel, over the field, at most 380 px
+  wide, its top level with the face. Refused while building: under the face's row, the grid's width (the brief's
+  first choice), because the hover form then covered the next row's faces and a resting mouse blocked the pick.
+  The cost of the place kept: the detail no longer touches its face, so the way between the two keeps it open, and
+  it covers the field's creatures on that side while it shows.
 - **A choice the owner may refuse**: hover on the spell choice's faces only, not on the compact cards, which already
   show their words.
 - **A choice the owner may refuse**: `Learned from Brute` on a mutation's preview repeats the preview's title; I kept

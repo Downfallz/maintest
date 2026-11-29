@@ -217,6 +217,8 @@
 .tempo-spells .spell-card { margin: 0; }
 .tempo-spells .spell-card-head { flex-wrap: wrap; align-items: flex-start; row-gap: 4px; }
 .tempo-spells .spell-card-name { flex: 1 1 8ch; min-width: 0; }
+/* A chip with its hint ("Precision · current") wraps under the other rather than run under the card's (i). */
+.tempo-spells .spell-card-chips { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
 /* A spell's portrait at 24 px beside its name, from its own files (UX12 P7); one that fails to load leaves no gap. */
 .tempo-spells .spell-card > .spell-portrait { width: 24px; height: 24px; grid-row: 1; align-self: center; }
 .tempo-spells .spell-card:has(> .spell-portrait) > .spell-card-target { grid-column: 1 / -1; }

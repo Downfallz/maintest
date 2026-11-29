@@ -434,6 +434,10 @@ test('where a mouse hovers, resting on a face shows the same detail without the 
   await spell(page, 'spell-3').hover(); await expect(detail(page)).toHaveJSProperty('open', true);
   await info(page, 'spell-3').click(); expect(await detail(page).evaluate(node => node.matches(':modal'))).toBe(true);
   await expect(page.locator('#spell-detail-close')).toBeFocused(); await page.keyboard.press('Escape');
+  // Dismissed, it stays dismissed while the pointer stays where it is, whatever moves under it.
+  await expect(detail(page)).toHaveJSProperty('open', false);
+  await page.locator('#combat-browser').evaluate(node => { node.scrollTop = 40; }); await page.locator('#combat-browser').evaluate(node => { node.scrollTop = 0; });
+  await page.waitForTimeout(700); await expect(detail(page)).toHaveJSProperty('open', false);
   await page.locator('#combat-heading').hover(); await spell(page, 'spell-3').hover(); await expect(detail(page)).toHaveJSProperty('open', true);
   await spell(page, 'spell-3').click({ position: { x: 20, y: 12 } });
   await expect(detail(page)).toHaveJSProperty('open', false); await expect(spell(page, 'spell-3')).toHaveAttribute('aria-pressed', 'true');
