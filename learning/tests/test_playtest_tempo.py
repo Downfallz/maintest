@@ -22,10 +22,12 @@ WAIT = "spell:wait:v1"
 MK = "human:mk"
 
 
-def step(kind: str, action: str, round_: int = 1, slot: str = "Player1", by: str | None = MK) -> dict:
+def step(
+    kind: str, action: str, round_: int = 1, slot: str = "Player1", by: str | None = MK, match: str = "m"
+) -> dict:
     """A step as the host writes it, without the observation the reading never opens."""
     return {
-        "matchId": "m",
+        "matchId": match,
         "slot": slot,
         "round": round_,
         "subPhase": "Speed" if kind == "Speed" else "Activation",
@@ -133,8 +135,37 @@ def test_what_a_bot_decided_is_not_read(tmp_path: Path) -> None:
     assert [seat["decidedBy"] for seat in reading["seats"]] == [MK]
 
 
-def test_a_cast_on_a_tempo_the_person_did_not_choose_is_set_aside_and_said(tmp_path: Path) -> None:
-    """A seat handed over between the tempos and the slot: the bot took the tempo, the person the spell."""
+def test_a_tempo_belongs_to_its_match(tmp_path: Path) -> None:
+    """A directory can hold several matches, and creature 0 of one is not creature 0 of the next."""
+    steps = [tempo(0, "Quick", match="a"), cast(0, match="b")]
+
+    reading = read_tempo([load_session(session(tmp_path, "a", steps))])
+
+    assert (reading["critCapableCasts"], reading["castsWithoutATempo"]) == (0, 1)
+
+
+def test_a_person_who_only_picked_is_a_seat_with_no_tempo(tmp_path: Path) -> None:
+    steps = [step("Evolve", "evolve:0:tier:brute:v1")]
+
+    reading = read_tempo([load_session(session(tmp_path, "a", steps))])
+
+    assert reading["leftOut"] == []
+    assert [(seat["decidedBy"], seat["instinctShare"]) for seat in reading["seats"]] == [(MK, None)]
+
+
+def test_each_seat_carries_its_own_rounds(tmp_path: Path) -> None:
+    steps = [tempo(0, "Quick"), tempo(0, "Standard", round_=2)]
+
+    reading = read_tempo([load_session(session(tmp_path, "a", steps))])
+
+    assert [(row["round"], row["instinctShare"]) for row in reading["seats"][0]["rounds"]] == [
+        (1, 1.0),
+        (2, 0.0),
+    ]
+
+
+def test_a_cast_with_no_tempo_a_person_chose_is_set_aside_and_said(tmp_path: Path) -> None:
+    """The trade read is one person's tempo and then their spell; a tempo a bot took is not theirs."""
     steps = [tempo(0, "Quick", by="Greedy"), cast(0)]
 
     reading = read_tempo([load_session(session(tmp_path, "a", steps))])

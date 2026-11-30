@@ -12,8 +12,9 @@ seats of a hotseat table is two seats, and a round's row can rest on one seat. S
 the sum, and no interval is given: a share of a few seats is a description of those seats.
 
 **Only what a person decided is counted.** A step a bot decided, or one that does not say who decided it, is
-left out, and so is a cast whose creature had its tempo chosen by someone else that round (a seat handed over
-between the tempos and the slot): the trade read here is one person choosing a tempo and then a spell.
+left out. So is a cast whose creature has no tempo a person chose that round, in that match: the trade read
+here is one person choosing a tempo and then a spell. A seat changes hands only where a round begins, so
+this is a session that starts mid-round or a step lost to a cut line, and it is counted and said.
 
 **A session nobody finished has no steps** (the host holds them in memory until the match closes), so it is
 listed as left out rather than read from its trace, which does not say who decided.
@@ -31,7 +32,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from downfall_learning.artifacts import PERSON
+from downfall_learning.artifacts import decided_by_a_person
 
 STEPS = "steps.jsonl"
 CATALOGUE = "catalogue.json"
@@ -83,6 +84,7 @@ class Seat:
             "critCapableCasts": self.crit_capable_casts,
             "critCapableAtInstinct": self.crit_capable_at_instinct,
             "critCapableAtInstinctShare": share(self.crit_capable_at_instinct, self.crit_capable_casts),
+            "rounds": rounds_of(self.rounds),
         }
 
 
@@ -96,6 +98,19 @@ class Session:
     unreadable: int = 0
     #: Steps that do not say who decided them, in a session where others do: left out, and counted.
     nobody_said: int = 0
+
+
+def rounds_of(rounds: dict[int, list[int]]) -> list[dict]:
+    """The tempos taken round by round, in round order, as an evaluation writes them, with the share."""
+    return [
+        {
+            "round": number,
+            "instinct": rounds[number][0],
+            "precision": rounds[number][1],
+            "instinctShare": share(rounds[number][0], sum(rounds[number])),
+        }
+        for number in sorted(rounds)
+    ]
 
 
 def share(part: int, whole: int) -> float | None:
@@ -152,13 +167,14 @@ def load_session(directory: Path) -> Session:
             continue
         read += 1
         said += decided_by is not None
-        if decided_by is None or str(decided_by).split(":", 1)[0] != PERSON or not (is_tempo or cast):
+        if decided_by is None or not decided_by_a_person(str(decided_by)):
             continue
+        # A person's pick or pass seats them too: a seat with no tempo taken is a seat, not a bot's.
         seat = seats.setdefault((slot, str(decided_by)), Seat(session.name, slot, str(decided_by)))
         if is_tempo:
             tempos[(match, slot, round_, where)] = what
             seat.rounds[round_][0 if what == INSTINCT else 1] += 1
-        elif what in crits:
+        elif cast and what in crits:
             taken = tempos.get((match, slot, round_, where))
             if taken is None:
                 seat.casts_without_a_tempo += 1
@@ -195,15 +211,7 @@ def read_tempo(sessions: Iterable[Session]) -> dict:
         "instinct": instinct,
         "precision": precision,
         "instinctShare": share(instinct, instinct + precision),
-        "rounds": [
-            {
-                "round": number,
-                "instinct": rounds[number][0],
-                "precision": rounds[number][1],
-                "instinctShare": share(rounds[number][0], sum(rounds[number])),
-            }
-            for number in sorted(rounds)
-        ],
+        "rounds": rounds_of(rounds),
         "critCapableCasts": capable,
         "critCapableAtInstinct": at_instinct,
         "critCapableAtInstinctShare": share(at_instinct, capable),
@@ -247,7 +255,7 @@ def format_tempo(reading: dict) -> str:
     if reading["castsWithoutATempo"]:
         lines.append(
             f"{reading['castsWithoutATempo']} cast(s) that could crit are not counted: "
-            "someone else chose that creature's tempo."
+            "no tempo a person chose is recorded for that creature in that round."
         )
     if reading["rounds"]:
         lines += ["", "| Round | At Instinct |", "| --- | --- |"]

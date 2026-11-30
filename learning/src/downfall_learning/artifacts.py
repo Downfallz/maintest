@@ -131,7 +131,7 @@ class Step:
     @property
     def by_a_person(self) -> bool:
         """Whether a person decided this step, which only a run that says so can answer."""
-        return self.decided_by is not None and self.decided_by.split(":", 1)[0] == PERSON
+        return decided_by_a_person(self.decided_by)
 
     @property
     def chosen_terms(self) -> np.ndarray | None:
@@ -139,6 +139,11 @@ class Step:
         if self.candidate_terms is None:
             return None
         return self.candidate_terms[self.candidates.index(self.action)]
+
+
+def decided_by_a_person(decided_by: str | None) -> bool:
+    """Whether a decider's name is a person's: ``human`` or ``human:<initials>``; nobody said is not."""
+    return decided_by is not None and decided_by.split(":", 1)[0] == PERSON
 
 
 def _decided_by(value: Any) -> str | None:
