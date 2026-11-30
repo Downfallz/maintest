@@ -27,7 +27,7 @@ public static class PlayerBoardStateProjection
     private static PlayerBoardState WithRound(PlayerBoardState state, Round round, PlayerSlot slot, RuleSet rules)
     {
         var ownCreatures = state.Allies.Select(creature => creature.Id).ToHashSet();
-        var next = rules.NextEvolutionRound(round.Number);
+        var (next, following) = MutationRounds(rules, round.Number);
         return state with
         {
             RoundNumber = round.Number,
@@ -35,8 +35,8 @@ public static class PlayerBoardStateProjection
             SubPhase = round.SubPhase,
             EvolutionChoices = [.. round.EvolutionChoicesOf(slot)],
             HasPassedEvolution = round.HasPassedEvolution(slot),
-            NextEvolutionRound = Played(rules, next),
-            FollowingEvolutionRound = Played(rules, rules.NextEvolutionRound(next + 1)),
+            NextEvolutionRound = next,
+            FollowingEvolutionRound = following,
             SpeedChoices = [.. round.SpeedChoices.Where(choice => ownCreatures.Contains(choice.Creature))],
             Intents = [.. round.IntentsOf(slot)],
             Timeline = round.Timeline.Slots,
@@ -44,6 +44,17 @@ public static class PlayerBoardStateProjection
             RevealedActions = [.. round.Timeline.Slots.Take(round.ActivationCursor.Index).Select(activation => round.ActionOf(activation.Creature)).OfType<CombatAction>()],
             ActivationCursor = round.ActivationCursor.Index,
         };
+    }
+
+    /// <summary>
+    /// The mutation round at or after <paramref name="round" /> and the one after it, each only when the match still
+    /// plays it. One place says it, for the board a seat is shown and for the board an agent imagines.
+    /// </summary>
+    public static (int? Next, int? Following) MutationRounds(RuleSet rules, int round)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        var next = rules.NextEvolutionRound(round);
+        return (Played(rules, next), Played(rules, rules.NextEvolutionRound(next + 1)));
     }
 
     /// <summary>A scheduled round, when the match still plays it: the schedule runs on past the round cap.</summary>

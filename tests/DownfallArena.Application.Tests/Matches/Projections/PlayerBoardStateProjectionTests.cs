@@ -95,6 +95,17 @@ public sealed class PlayerBoardStateProjectionTests
         board.FollowingEvolutionRound.ShouldBeNull();
     }
 
+    /// <summary>The schedule an agent's imagined board carries is this one: asked of any round, capped the same way.</summary>
+    [Fact]
+    public void The_mutation_rounds_of_a_round_are_named_only_while_the_match_plays_them()
+    {
+        var rules = MatchStore.TwoOnTwo(roundCap: 4);
+
+        PlayerBoardStateProjection.MutationRounds(rules, 1).ShouldBe((1, 3));
+        PlayerBoardStateProjection.MutationRounds(rules, 2).ShouldBe((3, null));
+        PlayerBoardStateProjection.MutationRounds(rules, 4).ShouldBe((null, null));
+    }
+
     /// <summary>The dice behind the order are public, like the order: both seats see the same rolls (ADR 0063).</summary>
     [Fact]
     public void The_rolls_behind_the_timeline_are_public()

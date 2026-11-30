@@ -192,6 +192,10 @@ test('the arguments name journeys, a width, a strip of one journey, or the paint
   assert.throws(() => parseArguments(['doors', '--all']), /not both/);
   assert.throws(() => parseArguments(['doors', '--width', '1440']), /--width is 320 or 390/);
   assert.throws(() => parseArguments(['doors', '--strip', 'nothing']), /no strip named nothing/);
+  assert.throws(() => parseArguments(['--all', '--strip', 'menu']), /one interaction of one journey/);
+  assert.throws(() => parseArguments(['doors', '--frames', '0']), /positive whole number/);
+  assert.throws(() => parseArguments(['doors', '--out']), /needs a value/);
+  assert.throws(() => parseArguments(['doors', '--fast']), /Unknown option/);
 });
 
 // F4 of docs/tabletop/first-playtest-plan.md: the match's windows are filmed wide when the width is named. A walk
@@ -210,10 +214,6 @@ test('a journey that says so is walked at 1280 by 800 when the width is named, a
   // Every journey named must take it, and a strip keeps the sizes it names.
   assert.throws(() => parseArguments(['windows', 'lobby', '--width', '1280']), /--width is 320 or 390/);
   assert.throws(() => parseArguments(['windows', '--strip', 'history-window', '--width', '1280']), /--width is 320 or 390/);
-  assert.throws(() => parseArguments(['--all', '--strip', 'menu']), /one interaction of one journey/);
-  assert.throws(() => parseArguments(['doors', '--frames', '0']), /positive whole number/);
-  assert.throws(() => parseArguments(['doors', '--out']), /needs a value/);
-  assert.throws(() => parseArguments(['doors', '--fast']), /Unknown option/);
 });
 
 // An option the chosen mode ignores is refused, not taken in silence (#1093, 7).

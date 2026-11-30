@@ -39,11 +39,21 @@ public sealed record ScenarioCheckpoint(int Round, string Player1, string Player
         return Round == rebuilt.Round && Within(JsonNode.Parse(Player1), JsonNode.Parse(rebuilt.Player1)) && Within(JsonNode.Parse(Player2), JsonNode.Parse(rebuilt.Player2));
     }
 
-    /// <summary>Whether everything in <paramref name="recorded" /> is in <paramref name="rebuilt" />, as it is.</summary>
+    /// <summary>
+    /// The mutation rounds a board names. They follow from the round and the rules, which a scenario holds apart, so
+    /// they say nothing of where a match stands: a schedule the host words differently since the cut (none named
+    /// past the round cap, where round 21 of 20 was) refuses no scenario.
+    /// </summary>
+    private static readonly HashSet<string> Schedule = ["nextEvolutionRound", "followingEvolutionRound"];
+
+    /// <summary>
+    /// Whether everything in <paramref name="recorded" /> is in <paramref name="rebuilt" />, as it is, the
+    /// <see cref="Schedule" /> aside.
+    /// </summary>
     private static bool Within(JsonNode? recorded, JsonNode? rebuilt) => (recorded, rebuilt) switch
     {
         (null, null) => true,
-        (JsonObject expected, JsonObject actual) => expected.All(pair => actual.TryGetPropertyValue(pair.Key, out var value) && Within(pair.Value, value)),
+        (JsonObject expected, JsonObject actual) => expected.All(pair => Schedule.Contains(pair.Key) || (actual.TryGetPropertyValue(pair.Key, out var value) && Within(pair.Value, value))),
         (JsonArray expected, JsonArray actual) => expected.Count == actual.Count && expected.Zip(actual).All(pair => Within(pair.First, pair.Second)),
         (JsonValue expected, JsonValue actual) => JsonNode.DeepEquals(expected, actual),
         _ => false,

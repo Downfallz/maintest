@@ -47,4 +47,17 @@ public sealed class ScenarioCheckpointTests
     {
         Recorded.StandsIn(Recorded with { Round = 5 }).ShouldBeFalse();
     }
+
+    /// <summary>
+    /// The mutation rounds a board names follow from its round and the rules, which a scenario holds apart: a host
+    /// that words the schedule differently (none named past the round cap, since F3) refuses no scenario for it.
+    /// </summary>
+    [Fact]
+    public void A_schedule_named_differently_since_the_cut_still_stands_where_the_source_stood()
+    {
+        var cut = new ScenarioCheckpoint(20, """{"roundNumber":20,"nextEvolutionRound":21,"allies":[{"id":1,"health":20}]}""", """{"roundNumber":20,"nextEvolutionRound":21,"followingEvolutionRound":23}""");
+        var rebuilt = new ScenarioCheckpoint(20, """{"roundNumber":20,"nextEvolutionRound":null,"followingEvolutionRound":null,"allies":[{"id":1,"health":20}]}""", """{"roundNumber":20,"nextEvolutionRound":null,"followingEvolutionRound":null}""");
+
+        cut.StandsIn(rebuilt).ShouldBeTrue();
+    }
 }

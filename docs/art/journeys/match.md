@@ -614,8 +614,8 @@ is a served one.
 | The bar's small word (`#round-phase`), the round before a mutation round (`soon`), while it names a phase | `COMMAND`, `COMBAT`: unchanged, the countdown not drawn | `COMMAND · MUTATION NEXT ROUND`, `COMBAT · MUTATION NEXT ROUND` | The round button (`#recap-open`), at every width: "Round 02 Command, mutation next round, where you are"; from 760 px its visible words, "Round 02 Command · Mutation next round, where you are" |
 | The bar's small word, the round before, at its start and its end | The start's and the end's words above, unchanged | The same | Unchanged: the receipt and the reading card say the moment |
 | The bar's small word, a mutation round and every other round | The phase word, unchanged | The same | Unchanged |
-| The new round's announcement (`#round-toast`), a mutation round (`now`, when the board reaches it) | Not drawn (#1000) | Eyebrow `MUTATION ROUND` in place of `NEW ROUND`, over `Round 3` | Its status: "Round 3, mutation round" (the eyebrow hidden from it, the rest in unseen text after the number) |
-| The new round's announcement, any other round | Not drawn | `NEW ROUND` over `Round 2`, unchanged | "Round 2", unchanged |
+| The new round's announcement (`#round-toast`), a mutation round (`now`, when the board reaches it) | Not drawn under 620 px (#1000); from 620 px as the next column | From 620 px, not 760: eyebrow `MUTATION ROUND` in place of `NEW ROUND`, over `Round 3` | Its status: "Round 3, mutation round" (the eyebrow hidden from it, the rest in unseen text after the number) |
+| The new round's announcement, any other round | Not drawn under 620 px | From 620 px: `NEW ROUND` over `Round 2`, unchanged | "Round 2", unchanged |
 | The round's start receipt (`#upkeep-dialog`), a line under `#upkeep-intro`, on a mutation round | `This is a mutation round.` | The same | Part of the sheet's description (`aria-describedby` names both lines) |
 | The round's start receipt, the round before one | `Next round is a mutation round.` | The same | The same |
 | The round's start receipt, any other round | No line | No line | Nothing |
@@ -733,10 +733,9 @@ records), only its eyebrow's word changing.
   form from 760 px, and the round past the last mutation round are read in the code; `battle-mutations.spec.js` and
   `battle-growth.spec.js` hold the strings. The `lessons` walk films lesson 3, where the same lines show if its rule
   set makes the round a mutation round.
-- **F3, a word to add**: `docs/domain/player-terminology.md` gains the row **Mutation round** (French **Round de
-  mutation**), the round whose Command opens with the Evolution step (`NextEvolutionRound`), replacing "mutation
-  opportunity" and "evolution round"; `table/terminology.test.js` may refuse "mutation opportunity" (my
-  recommendation). The session adds both.
+- **F3, a word added**: `docs/domain/player-terminology.md` names the **mutation round** (French **round de
+  mutation**), the round whose Command opens with the Evolution step (`NextEvolutionRound`), and
+  `table/terminology.test.js` refuses "mutation opportunity" and "evolution round".
 
 ## A round's end read (`round-end`)
 

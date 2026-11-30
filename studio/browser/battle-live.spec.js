@@ -5,6 +5,14 @@ import { test, expect } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { returningBattlePlayer } from './battle-help-fixture.js';
 import { fitsViewport, fitsBattlefield } from './fit.js';
+import { createRequire } from 'node:module';
+// #1321: the opponent's card speaks the words it shows, in their order (axe's label-content-name-mismatch).
+const axeScript = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+const mismatched = async (page, id) => {
+  if (!await page.evaluate(() => 'axe' in window)) await page.addScriptTag({ path: axeScript });
+  return page.evaluate(async scope => (await window.axe.run(document.getElementById(scope), { runOnly: ['label-content-name-mismatch'] }))
+    .violations.flatMap(one => one.nodes.map(node => node.target.join(' '))), id);
+};
 test.beforeEach(returningBattlePlayer);
 
 // The packages as the host serves them: the authored level and the mutation art the builder publishes.
@@ -143,6 +151,7 @@ test('the header names the opponent with its rank and friendship, and its card a
   await expect(chip).toBeVisible(); await expect(page.locator('#opponent-name')).toHaveText('bastien');
   await expect(page.locator('#opponent-badge')).toHaveText('#3'); await expect(page.locator('#opponent-friend-tag')).toBeHidden();
   await expect(page.locator('#enemy-label')).toHaveText('OPPONENT · BASTIEN'); await expect(page.locator('#enemy-label')).toBeVisible();
+  await expect(chip).toHaveAccessibleName('VS bastien, #3. Opponent: open details.'); expect(await mismatched(page, 'opponent-open')).toEqual([]);
   // On the round's line, never over the field, where it hid a creature in landscape.
   const [chipBox, roundBox, field] = await Promise.all(['#opponent-open', '#battle .round', '#battle-zone'].map(one => page.locator(one).boundingBox()));
   expect(chipBox.y + chipBox.height).toBeLessThanOrEqual(field.y); expect(Math.abs((chipBox.y + chipBox.height / 2) - (roundBox.y + roundBox.height / 2))).toBeLessThan(6);
@@ -164,6 +173,7 @@ test('the header names the opponent with its rank and friendship, and its card a
   // The word, not a heart (#1000): the set's heart is health, and health is not friendship.
   await page.keyboard.press('Escape'); await expect(page.locator('#opponent-friend-tag')).toBeVisible();
   await expect(page.locator('#opponent-friend-tag')).toHaveText('Friend');
+  await expect(chip).toHaveAccessibleName('VS bastien, #3, Friend. Opponent: open details.'); expect(await mismatched(page, 'opponent-open')).toEqual([]);
   await fitsViewport(page, '#opponent-open, #help-open, #settings');
   const word = await page.locator('#opponent-friend-tag').boundingBox();
   expect(word.x).toBeGreaterThanOrEqual(0); expect(word.y).toBeGreaterThanOrEqual(0); expect(word.x + word.width).toBeLessThanOrEqual(page.viewportSize().width);
@@ -175,6 +185,7 @@ test('a bot opponent is named as a bot, with no rank and no friend action', asyn
     seats: [{ seat: 'player1', kind: 'person', name: 'MarkF', account: 'acct_mark' }, { seat: 'player2', kind: 'bot', name: 'Lookahead' }] }, seats: [{ seat: 'player1', token: 'first' }] }] } }));
   await page.reload(); await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
   await expect(page.locator('#opponent-name')).toHaveText('Lookahead'); await expect(page.locator('#opponent-badge')).toHaveText('BOT');
+  await expect(page.locator('#opponent-open')).toHaveAccessibleName('VS Lookahead, BOT. Opponent: open details.'); expect(await mismatched(page, 'opponent-open')).toEqual([]);
   await page.locator('#opponent-open').click();
   await expect(page.locator('#opponent-kind')).toHaveText('OPPONENT · BOT'); await expect(page.locator('#opponent-rank')).toHaveText('A bot · bots are not ranked');
   await expect(page.locator('#opponent-friend')).toBeHidden();

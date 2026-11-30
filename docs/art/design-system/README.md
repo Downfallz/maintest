@@ -65,7 +65,7 @@ Two wishes of the system are answered once, at the foot of `table/identity.css` 
 
 ## Motion
 
-- The pages move by a small vocabulary ([ADR 0197](../../adr/0197-hold-the-pages-to-wcag-aa-a-vocabulary-of-motion-and-a-budget.md)): four durations, three curves, a breath. A rule names a `motion-*` token, never a number, and moves only `transform` (`translate`, `scale`, `rotate`) and `opacity`.
+- The pages move by a small vocabulary ([ADR 0197](../../adr/0197-hold-the-pages-to-wcag-aa-a-vocabulary-of-motion-and-a-budget.md)): four durations, three curves, a breath, and the rest of a pointer before a hover shows (`motion-rest`). A rule names a `motion-*` token, never a number, and moves only `transform` (`translate`, `scale`, `rotate`) and `opacity`.
 - Four uses, each with one form, in `components/bundle.css` (a page still changes at once):
   - **A press** answers on the control: a lighter shade, and the control sinks to 98% in `motion-fast`.
   - **A window** fades in over `motion-normal` from 8px below, and leaves in `motion-fast`.
