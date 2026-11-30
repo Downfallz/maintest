@@ -1698,15 +1698,18 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
    COMMAND under 760 px, so nothing beside the round moves; from 760 px the plan's words, in a cell that keeps the
    width of its longest all match long (battle-upkeep.test.js holds the sizer to roundBar's words). The longest is
    the countdown to a mutation round beside a phase (F3), which a phone says in the button's name alone. The bar
-   is asked, not the screen (F5): 560 px between its paddings is a screen of 760, and a bar a docked sheet left
-   less room says the short form, as a phone does. */
+   is asked as well as the screen (F5): 560 px between its paddings is a signed-in screen of 760, and a bar a
+   docked sheet left less room says the short form, as a phone does. The screen's 760 px stays the floor: a guest's
+   bar has smaller paddings and would say the long form from about 620 px (battle-pacing.spec.js). */
 #battle #round-phase .round-full { display: none; }
 #battle #round-phase .round-short { display: inline-flex; align-items: center; gap: 2px; }
 #battle #round-phase .cue-icon { width: 11px; height: 11px; }
-@container hud (min-width: 560px) {
-  #battle #round-phase .round-short { display: none; }
-  #battle #round-phase .round-full { display: inline; }
-  #battle #round-phase::after { content: 'COMMAND · MUTATION NEXT ROUND'; display: block; height: 0; overflow: hidden; visibility: hidden; }
+@media (min-width: 760px) {
+  @container hud (min-width: 560px) {
+    #battle #round-phase .round-short { display: none; }
+    #battle #round-phase .round-full { display: inline; }
+    #battle #round-phase::after { content: 'COMMAND · MUTATION NEXT ROUND'; display: block; height: 0; overflow: hidden; visibility: hidden; }
+  }
 }
 #battle .round { flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1; }
 #battle .round small, #battle .round:has(~ #opponent-open:not([hidden])) small { display: block; margin: 0; color: #c9b88f; font-size: 9px; letter-spacing: 1.5px; }

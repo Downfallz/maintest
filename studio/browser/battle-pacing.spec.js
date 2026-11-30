@@ -26,10 +26,9 @@ async function finishCast(page, sequence = 10) {
 
 // The round's word at a round's start or end (docs/art/journeys/match.md, second-round): both forms are written,
 // each with what a screen reader hears after it, and the width shows one.
-async function roundWord(page, short, full) {
+async function roundWord(page, short, full, wide = page.viewportSize().width >= 760) {
   await expect(page.locator('#round-phase .round-short')).toHaveText(short);
   await expect(page.locator('#round-phase .round-full')).toHaveText(full);
-  const wide = page.viewportSize().width >= 760;
   await expect(page.locator(`#round-phase .round-${wide ? 'full' : 'short'}`)).toBeVisible();
   await expect(page.locator(`#round-phase .round-${wide ? 'short' : 'full'}`)).toBeHidden();
 }
@@ -56,9 +55,17 @@ for (const [phase, subPhase, word] of [['Planning', 'Speed', 'COMMAND'], ['Comba
 test('the countdown switches form at 760 px exactly', async ({ page }) => {
   const h = await mount(page);
   await h.publish([], ahead(h, { roundNumber: 2, nextEvolutionRound: 3, phase: 'Planning', subPhase: 'Speed' }));
+  const words = ['COMMAND, mutation next round', 'COMMAND · MUTATION NEXT ROUND'];
+  // Beside the spell choice docked at its side, a 760 px screen leaves the bar 430 px: it says the short form, as a
+  // phone does, where the long one pushed the opponent's card under History (F5 of first-playtest-plan.md).
+  await page.setViewportSize({ width: 760, height: 900 });
+  await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', true);
+  await roundWord(page, ...words, false);
+  await page.locator('#combat-dialog-close').click();
+  await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', false);
   for (const width of [759, 760]) {
     await page.setViewportSize({ width, height: 900 });
-    await roundWord(page, 'COMMAND, mutation next round', 'COMMAND · MUTATION NEXT ROUND');
+    await roundWord(page, ...words);
   }
   expect(h.errors).toEqual([]);
 });
