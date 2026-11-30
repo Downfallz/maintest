@@ -25,6 +25,11 @@ Critiqued on the build of UX11 (`00e5951`): the same walk, both sheets, and the 
 widths were compared with the film before it, on the same machine. "Today" below means `main` before UX11, and
 "built" means the build above.
 
+F5 of `docs/tabletop/first-playtest-plan.md` walked the journey wide, `node scripts/ux/journey.mjs match windows
+--width 1280 --out <folder>` on `main` at `df32bfb`: 1280 by 800, a mouse and no touch, each screen read with its
+measures, before and after. What it found and what was changed is under "The match at 1280 px", before the first
+screen below. The session read the film; the `ux-designer` did not.
+
 The windows are UX12's, and are named here only for what of the frame shows behind them: `upkeep` and
 `phase-tip` (the bar and the order row above a window, the captions behind it), `mutation-tree` and `tempo-sheet`
 (a docked sheet: the bar, and the field's compact captions above it, which the rule **Docked captions** below
@@ -157,6 +162,46 @@ What holds for every screen of the journey:
 - The set lacks a help drawing and Instinct and Precision drawings: `?` stays a character, the tempos their words.
 - `#order-why` and the order window explain the rules of the order in the page's own sentences; they belong in
   the rulebook and should link it (UX12, `rulebook-writer`).
+
+**The match at 1280 px.** F5 of `docs/tabletop/first-playtest-plan.md`: a pass, not a layout. The match stays a phone's design; a wide screen
+gets the same frame with its wraps, its clipped labels and its repeats fixed. Read on the walk at 1280 by 800 and
+held from 760 to 1280 px by `studio/browser/battle-density.spec.js`.
+
+What the film found, and what the stage changed:
+
+- **The round's bar beside a docked sheet.** A sheet docked at the field's side leaves the bar 768 or 800 px of a
+  1280 px screen. Since F3 the round's cell holds 246 px, and the opponent's card, squeezed to 44 px, drew `VS`, the
+  name and `BOT` out of its box, under History. The card now folds to its medallion wherever the bar has less than
+  760 px between its paddings, a docked sheet or a screen under about 960 px; History says its last line only from
+  900 px of that room. The team label over the field still names the opponent.
+- **The round's long form is the bar's, not the screen's.** `COMMAND · MUTATION NEXT ROUND`, `+2 ENERGY EACH` and
+  `2 CONDITIONS ENDED` are said where the bar has 560 px between its paddings (a screen of 760 px at rest). A bar a
+  sheet left less says the short form, as a phone does: at 800 px with the spell choice docked the bar is 470 px.
+  The film reads the long forms at 1280: they fit, at rest and beside a sheet.
+- **The site's menu, the bell and the account.** A docked side sheet lay over them while the bar kept their 172 px
+  empty beside it. From 1200 px they stand in that room, at the sheet's edge. Under 1200 px they stay behind the
+  sheet, as before, and the bar takes their room.
+- **The mark.** The way back to the lobby was 22 by 34 px from 620 px; it holds 44 by 44, its drawing unmoved.
+- **The Tempo sheet's spell reference.** On a panel 800 px tall the choices were held to 48 % of the screen, so the
+  reference was cut through `Damage 2` over an empty half. The Tempo sheet has nothing under its choices: they take
+  the panel's height. A reference card whose chips wrap keeps its portrait beside its name.
+
+Measures at 1280, before and after: targets under 44 px, 1 on every screen of the frame, then 0; overlaps on
+`mutation-tree` 6 then 2, on `spell-choice` 7 then 6, the rest unchanged (what is left is one creature's button over
+its neighbour's on the field, the canvas's own). The walk at 390 measures the same before and after.
+
+Left at 1280 px:
+
+- The order of play scrolls sideways, and its scrollbar is hidden: at 1280 px a sixth card is cut by 36 px when three
+  ties are marked, and beside a docked sheet half the cards are out of a mouse's reach. A way to scroll it with a
+  mouse is a layout: an issue.
+- On `targets` the dock names the spell twice on one row from 760 px (`Brace` on the estimate, `Creature 2 · Brace`
+  beside it). The estimate's title is what a phone needs where the two stack: an issue, with the frame.
+- axe's `label-content-name-mismatch` wherever the opponent's card is in full: it shows `VS Medium BOT` and is named
+  "Opponent: Medium, a bot. Open details." An issue.
+- Under 1200 px the site's menu is behind a docked side sheet; Close brings it back.
+- Nobody read the film but the session: no `ux-designer`, no person on a real desktop, no screen reader. The walk
+  takes 1280 by 800 alone; 1440 and wider are held by the specs' desktop profile, not filmed.
 
 ## The order of play revealed (`order-of-play`)
 
@@ -692,4 +737,3 @@ None: there is no beat of the frame's to reduce.
   cut. The film shows it; nothing was changed here. It is the canvas's, for a pass of the battle craft.
 - The `ux-designer` did not read this screen's sheet: the session wrote this section from the film.
 - From 760 px the long form (`2 CONDITIONS ENDED`) is still read in the code: F5 walks the match at 1280 px.
-

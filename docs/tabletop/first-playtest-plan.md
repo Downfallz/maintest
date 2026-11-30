@@ -1,6 +1,6 @@
 # Plan: the first outside playtest, answered
 
-Status: accepted, 2026-11-27 (the owner settled the questions at the end). F1 to F4 are built; F5 and F6 are not. Each
+Status: accepted, 2026-11-27 (the owner settled the questions at the end). F1 to F5 are built; F6 is not. Each
 stage below is one pull request.
 
 ## What the owner asked for
@@ -294,6 +294,26 @@ Each stage is one pull request that leaves the gate green.
 5. **F5, the match at 1280 px.** The journey walked wide, its sheet, the fixes that are a wrap or a repeat, an
    issue for each finding that is a layout. Tests: the walk's measures at the new width, the specs of each part
    fixed.
+
+   *Built (2026-11-30)*: the `match` journey is walked at 1280 by 800 when the width is named
+   (`node scripts/ux/journey.mjs match windows --width 1280`), as `windows` has been since F4; a walk without
+   `--width` stays the two phones the gates and the baseline read. The film was read screen by screen with its
+   measures, and what it found is in `docs/art/journeys/match.md`, "The match at 1280 px". Fixed here: beside a
+   docked side sheet the opponent's card drew its words out of its box and under History (the round's cell has held
+   246 px since F3), so the card folds to its medallion and History drops its preview where the bar is short, and the
+   round's long form (`COMMAND · MUTATION NEXT ROUND`) is asked of the bar's own room, not the screen's; from
+   1200 px the site's menu, the bell and the account stand beside a docked sheet instead of under it; the mark holds
+   44 px; the Tempo sheet's spell reference is no longer cut at 48 % of the screen over an empty half.
+   `battle-density.spec.js` holds the bar from 760 to 1280 px, at rest and with the spell choice docked. At 1280 the
+   frame's one target under 44 px is gone and the header's overlaps with it; the walk at 390 measures the same as
+   before. No ADR: no rule, no contract and nothing the host sends changes.
+   Left, each an issue: the order of play cannot be scrolled with a mouse, and its sixth card is cut at 1280 px
+   when three ties are marked; the dock names the spell twice on one row while a target is chosen; the opponent's
+   card in full fails axe's `label-content-name-mismatch` (F4 took it for the header's; it is the card's name).
+   The header's "three overlaps" F4 left here were the card's words under History, fixed; what the measure still
+   counts is one creature's button over its neighbour's on the field. The `ux-designer` wrote no brief and read no
+   film, `/reviewers` was not run and no page of sheets was published: the session ran out of budget. F3's
+   leftovers were read on this film only at 1280: the long forms fit; 620 to 759 px is held by the spec, not filmed.
 6. **F6, the tempo trade read.** The held-tempo agent, the batches, the journal entry, the `stats-reviewer`. Tests:
    the agent's unit tests; the entry's numbers come with their three seeds.
 

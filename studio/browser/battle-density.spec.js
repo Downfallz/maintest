@@ -30,7 +30,7 @@ const acting = { seat: 'player1', waitingFor: 'Action', waitingAsked: 11, feedNe
     enemies: [fighter(4, 'Ember Hound'), fighter(5, 'Rift Seer'), fighter(6, 'Bone Herald')],
     timeline: [1, 2, 3, 4, 5, 6].map(id => ({ creature: id, owner: id < 4 ? 'Player1' : 'Player2', speed: id < 4 ? 'Quick' : 'Standard' })) } };
 
-async function signedInSeat(page) {
+async function signedInSeat(page, state = acting) {
   await page.addInitScript(() => {
     localStorage.setItem('downfall.table.seats', JSON.stringify({ player1: 'first' }));
     localStorage.setItem('downfall.arena.help.v1', JSON.stringify({ version: 1, muted: true, seen: [] }));
@@ -45,7 +45,7 @@ async function signedInSeat(page) {
     if (url.pathname === '/api/lobby/invitations') return route.fulfill({ json: { invitations: [] } });
     if (url.pathname === '/api/catalogue') return route.fulfill({ json: { cards: [{ id: 'spell:host:v1', name: 'Strike' }], packages: [] } });
     if (url.pathname.endsWith('/events')) return route.fulfill({ status: 200, contentType: 'text/event-stream', body: 'event: ready\ndata: 0\n\n' });
-    if (url.pathname === '/api/seat/player1') return route.fulfill({ json: acting });
+    if (url.pathname === '/api/seat/player1') return route.fulfill({ json: state });
     return route.fulfill({ status: 204 });
   });
   await page.goto('/table/battle.html');
@@ -123,6 +123,51 @@ test('the match frame is written at 11 px at least and no two of its controls sh
   await page.locator('#home-menu-toggle').click();
   await expect(page.locator('#inbox-open-menu')).toBeVisible({ visible: narrow });
   if (narrow) { await page.locator('#inbox-open-menu').click(); await expect(page.locator('#inbox-dialog')).toBeVisible(); }
+});
+
+// The match on a wide screen (F5 of docs/tabletop/first-playtest-plan.md). The round's bar is read from 760 to
+// 1280 px, at rest and with the spell choice docked at the field's side, which leaves the bar 768 px of a 1280 px
+// screen and 470 of an 800 px one. At its longest word and against a person (the reactions in the bar), nothing lies
+// on anything, the opponent's card keeps its words inside its box or folds to its medallion, every control holds
+// 44 px and none is under the panel. From 1200 px the site's menu, the bell and the account stand beside the panel;
+// under it they stay behind it, as they did, and the bar takes their room.
+test('the round\'s bar holds on a wide screen, at rest and with the spell choice docked beside the field', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The wide frame is read on the desktop profile.');
+  test.slow();
+  for (const width of [1280, 1200, 1024, 900, 800, 760]) {
+    for (const docked of [false, true]) {
+      await page.setViewportSize({ width, height: 800 });
+      await signedInSeat(page, docked ? acting : { ...acting, waitingFor: null });
+      await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', docked);
+      await page.locator('#reactions-open').evaluate(node => { node.hidden = false; });
+      await sayInBar(page, ['COMMAND', 'COMMAND · MUTATION NEXT ROUND']);
+      const bar = () => page.evaluate(docked => {
+        const box = node => node.getBoundingClientRect();
+        const shown = node => node.checkVisibility() && box(node).width > 1;
+        const named = node => node.id || node.className;
+        const site = [...document.querySelectorAll('.home-header :is(#home-menu-toggle, #inbox-open, .account-chip)')].filter(shown);
+        const controls = [...document.querySelectorAll('#battle .hud-top :is(a[href], button)')].filter(shown);
+        const chip = document.getElementById('opponent-open'), edge = docked ? box(document.getElementById('combat-dialog')).left : innerWidth;
+        const word = document.querySelector('#round-phase > :is(.round-short, .round-full):not(:empty)');
+        return {
+          small: [...controls, ...site].filter(node => box(node).width < 44 || box(node).height < 44).map(named),
+          // A word of the card drawn past the card's own edge lies on its neighbour without the two boxes meeting.
+          spilled: [...chip.querySelectorAll('*')].filter(node => shown(node) && box(node).right > box(chip).right + 1).map(named),
+          covered: [...controls, ...(innerWidth >= 1200 ? site : [])].filter(node => box(node).right > edge + 1).map(named),
+          cut: [...document.querySelectorAll('#recap-open, #history-open')].filter(node => node.scrollWidth > node.clientWidth + 1).map(named),
+          site: site.length,
+          form: [...document.querySelectorAll('#round-phase > span')].filter(shown).map(named).join(),
+        };
+      }, docked);
+      const read = { small: [], spilled: [], covered: [], cut: [], site: 3 };
+      await expect.poll(bar, { message: `at ${width} px, ${docked ? 'docked' : 'at rest'}`, timeout: 10000 }).toMatchObject(read);
+      // The long form is said wherever the bar has its room: at rest from 760 px, and beside a sheet at 1280; a bar a
+      // sheet left 470 px says the short one, as a phone does.
+      if (!docked || width === 1280) expect((await bar()).form, `at ${width} px`).toBe('round-full');
+      if (docked && width <= 900) expect((await bar()).form, `at ${width} px`).toBe('round-short');
+      await expect.poll(() => frameReading(page), { message: `at ${width} px, ${docked ? 'docked' : 'at rest'}`, timeout: 10000 }).toMatchObject({ overlaps: [] });
+    }
+  }
 });
 
 // Every word the round's bar can say under 760 px (docs/art/journeys/match.md, `second-round`): a phase, plain, or
