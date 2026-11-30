@@ -308,8 +308,9 @@ Each stage is one pull request that leaves the gate green.
    frame's one target under 44 px is gone and the header's overlaps with it; the walk at 390 measures the same as
    before. No ADR: no rule, no contract and nothing the host sends changes.
    Left, each an issue: the order of play cannot be scrolled with a mouse, and its sixth card is cut at 1280 px
-   when three ties are marked; the dock names the spell twice on one row while a target is chosen; the opponent's
-   card in full fails axe's `label-content-name-mismatch` (F4 took it for the header's; it is the card's name).
+   when three ties are marked (#1319); the dock names the spell twice on one row while a target is chosen (#1320);
+   the opponent's card in full fails axe's `label-content-name-mismatch` (#1321; F4 took it for the header's, it is
+   the card's name).
    The header's "three overlaps" F4 left here were the card's words under History, fixed; what the measure still
    counts is one creature's button over its neighbour's on the field. The `ux-designer` wrote no brief and read no
    film, `/reviewers` was not run and no page of sheets was published: the session ran out of budget. F3's

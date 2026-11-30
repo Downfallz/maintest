@@ -194,11 +194,11 @@ Left at 1280 px:
 
 - The order of play scrolls sideways, and its scrollbar is hidden: at 1280 px a sixth card is cut by 36 px when three
   ties are marked, and beside a docked sheet half the cards are out of a mouse's reach. A way to scroll it with a
-  mouse is a layout: an issue.
+  mouse is a layout: #1319.
 - On `targets` the dock names the spell twice on one row from 760 px (`Brace` on the estimate, `Creature 2 · Brace`
-  beside it). The estimate's title is what a phone needs where the two stack: an issue, with the frame.
+  beside it). The estimate's title is what a phone needs where the two stack: #1320.
 - axe's `label-content-name-mismatch` wherever the opponent's card is in full: it shows `VS Medium BOT` and is named
-  "Opponent: Medium, a bot. Open details." An issue.
+  "Opponent: Medium, a bot. Open details." #1321.
 - Under 1200 px the site's menu is behind a docked side sheet; Close brings it back.
 - Nobody read the film but the session: no `ux-designer`, no person on a real desktop, no screen reader. The walk
   takes 1280 by 800 alone; 1440 and wider are held by the specs' desktop profile, not filmed.
