@@ -39,9 +39,26 @@ internal static class EvaluationConsole
             writer.WriteLine($"Both agents are {evaluation.AgentA.Agent}: an agent is seeded from the match seed and the slot, so the mirrored pass replays the same matches. Each side above is the total of both players and the even split is arithmetic, not a result. The spell table below is still meaningful — it is about the content — and counts the replay once, so its sides are independent.");
         }
 
+        writer.WriteLine($"Tempo of {evaluation.AgentA.Agent}: {Tempo(evaluation.AgentA.Tempo)}");
+        writer.WriteLine($"Tempo of {evaluation.AgentB.Agent}: {Tempo(evaluation.AgentB.Tempo)}");
         writer.WriteLine($"Spells of {evaluation.AgentA.Agent}: {Usage(evaluation.AgentA)}");
         writer.WriteLine($"Spells of {evaluation.AgentB.Agent}: {Usage(evaluation.AgentB)}");
         PrintSpellOutcomes(evaluation, writer);
+    }
+
+    /// <summary>
+    /// The share of Instinct over the match and round by round, then the casts that could crit made at Instinct
+    /// (F6 of docs/tabletop/first-playtest-plan.md).
+    /// </summary>
+    private static string Tempo(TempoReading tempo)
+    {
+        if (tempo.Instinct + tempo.Precision == 0)
+        {
+            return "no tempo taken";
+        }
+
+        var rounds = string.Join(' ', tempo.Rounds.Select(round => $"r{round.Round.ToString(CultureInfo.InvariantCulture)} {Percent(round.Instinct + round.Precision == 0 ? 0 : (double)round.Instinct / (round.Instinct + round.Precision))}"));
+        return $"Instinct {Percent(tempo.InstinctShare)} ({rounds}); casts that could crit made at Instinct {tempo.CritCapableAtInstinct} of {tempo.CritCapableCasts} ({Percent(tempo.CritCapableAtInstinctShare)})";
     }
 
     /// <summary>

@@ -197,7 +197,7 @@ What the stage changed, read on the film:
   `second-round`, `mutation-pick`, `spell-detail`, `order-revealed`). After, the card is its medallion wherever the
   bar has under 760 px between its paddings, and History drops its last line under 900 px of that room. Seen:
   medallion and History clear of each other on every docked screen; `OPPONENT · MEDIUM` over the field.
-- **The round's long form is the bar's.** `COMMAND · MUTATION NEXT ROUND`, `+2 ENERGY EACH` and `2 CONDITIONS ENDED`
+- **The round's long form is the bar's.** `COMMAND · MUTATION NEXT ROUND`, `ROUND START` and `ROUND END`
   from 560 px of the bar's room (a 760 px screen at rest). Seen at 1280: whole at rest (`upkeep`, `round-end`) and
   beside the Tempo sheet (`second-round`). A bar of 470 px (an 800 px screen, the spell choice docked) saying the
   short form is read in the code, not filmed.
@@ -238,10 +238,10 @@ The critique, the film against this brief, most serious first:
   room. Where a creature's head is is the canvas's: a layout, #1323, for the `battle-designer` and the frame.
 - **The round's end shifts the frame at 1280**: 0.24 before, 0.26 after, against the aim of 0.1 met on a phone. The
   stills agree frame for frame; the shift is between them. #1323, with a strip of the round's end at 1280.
-- **Said three times on one screen.** At 1280 the bar's long form repeats the receipt or the dock word for word:
+- **Said three times on one screen.** At 1280 the bar's long form repeated the receipt or the dock word for word:
   `+2 ENERGY EACH` over `+2 energy each` (`upkeep`), `2 CONDITIONS ENDED` over `2 conditions ended` (`round-end`), with
-  the chips over the field. The long form is F2's choice (the screen `second-round` below), not F5's: a question for
-  the owner, not a fix.
+  the chips over the field. The owner settled it on 2026-11-30: the bar names the moment alone (`ROUND START`,
+  `ROUND END`), and the count is the receipt's and the card's (`second-round` below).
 - **The opponent unnamed on `spell-choice`.** With the card folded, the team label names the opponent; the walk's
   mouse rests on Strike, and its hover card (F4, `docs/art/journeys/windows.md`) lies over `OPPONENT · MEDIUM`. On a
   hover only, and the medallion opens the details: fine, named here.
@@ -572,35 +572,26 @@ on a phone (filmed on `upkeep` for round 1, a mutation round); a new mutation ro
 - **Order**: the bar's `02` and `Command`; the order row's empty line; the docked captions; the sheet.
 - **Budget**: 110 words at 320 px (104 in the film of `97aea83`; 114 at UX11, 133 before), 115 at 390 (114; 116,
   135 before): the `TEMPO ?` tags that stay make the difference. The `NEW ROUND` toast is not drawn under 620 px
-  (#1000): it covered the upper captions. The bar's small word stays at most two words under 760 px (`2 ENDED`), as
-  `COMMAND` and `UPKEEP` were one, and three from 760 (`2 CONDITIONS ENDED`); this screen, at `COMMAND`, does not
+  (#1000): it covered the upper captions. The bar's small word stays one word under 760 px (`START`, `END`), as
+  `COMMAND` and `UPKEEP` were one, and two from 760 (`ROUND START`, `ROUND END`); this screen, at `COMMAND`, does not
   change. `upkeep`'s measure counts its window alone (11 words), so the bar's word there is read on the sheet.
 
 The small word under the round's number (`#round-phase`), in capitals as `COMMAND` is. The number above it is the
-round's (`01`), so the word never repeats "Round". The page writes what the host recorded and computes nothing:
-the start's grant is `upkeepDisplay`'s `bar` (`table/battle-upkeep.js`), the end's count the end's `bar`
-(`table/battle-playback.js`).
+round's (`01`), so the word never repeats "Round" under 760 px. At a round's start and end it names the moment alone:
+what the start gave and what the end ended is said once, by the round's start receipt, the reading card and the
+plaques, never again in the bar (the owner, 2026-11-30, after F5 found it said three times at 1280 px).
 
 | The moment | Under 760 px (320, 390) | From 760 px |
 | --- | --- | --- |
-| Round start, every creature the same grant | the plaques' energy mark (the `energy-gain` cue), then `+2` | `+2 ENERGY EACH` |
-| Round start, grants that differ | `ENERGY` | `ROUND ENERGY` |
-| Round start, no grant recorded | `START` | `ROUND START` |
-| Round end, conditions ended | `2 ENDED` (`1 ENDED`) | `2 CONDITIONS ENDED` (`1 CONDITION ENDED`) |
-| Round end, none ended, some immune to stun | `1 IMMUNE` | `1 IMMUNE TO STUN` |
-| Round end, nothing ended | `END` | `ROUND END` |
+| Round start | `START` | `ROUND START` |
+| Round end | `END` | `ROUND END` |
 | Then | the next round's number over `COMMAND`, when the host's board reaches it | the same |
 
-- **Room**: under 760 px the cell neither widens nor wraps: every short form is no wider than `COMMAND` at 11 px,
-  so the opponent and the tools do not move (#999) and the bar keeps its 44 px. `1 IMMUNE` is the widest, a few
-  pixels narrower than `COMMAND` by my reckoning (its `I`s are narrow), and a count of ten or more (`12 ENDED`) is
-  too; the film's overlaps (0) and the bar's shift say whether it holds. From 760 px the bar has room: the cell
-  holds the width of `00 CONDITIONS ENDED` at every moment (a count of ten or more does not widen it), so the round's start and end move nothing beside it.
-- **The drawing**: not `EN`. On the start the field's plaques draw the same mark, their blue `energy-gain` cue, and `+2` over every
-  creature, so the bar reads as they do; `EN` is an abbreviation the player is never taught. It is 11 px, the
-  caption's size, in the word's colour.
-- **Both at the end**: when conditions ended and a creature became immune, the bar says what ended, as the end's `bar` already picks; the immunity is in the
-  dock's card and the plaques.
+- **Room**: under 760 px the cell neither widens nor wraps: `START` and `END` are narrower than `COMMAND` at 11 px,
+  so the opponent and the tools do not move (#999) and the bar keeps its 44 px. From 760 px the cell holds the
+  width of the widest word it says (`COMMAND · MUTATION NEXT ROUND`, F3), so the round's start and end move nothing.
+- **Before 2026-11-30** the bar said the count (`+2` behind the energy drawing, `2 ENDED`; `+2 ENERGY EACH`,
+  `2 CONDITIONS ENDED` from 760 px), as F2 built it: the same words as the receipt beside it.
 
 **The mutation round, announced (F3).** The page's two facts, read from the host: `now`, the board's
 `nextEvolutionRound` is the board's round; `soon`, it is the board's round plus one. "Revealed" is the board's step past
@@ -625,7 +616,7 @@ is a served one.
 
 - **Room**: under 760 px the cell holds `COMMAND` and nothing more (#999); `MUTATION NEXT ROUND` at 11 px is about
   three times its width, and the bar at 390 still holds History. From 760 px the cell's held width becomes that of
-  `COMMAND · MUTATION NEXT ROUND`, the widest it says, in place of `00 CONDITIONS ENDED`, so the countdown moves
+  `COMMAND · MUTATION NEXT ROUND`, the widest it says, in place of the end's longest word then, so the countdown moves
   nothing as it comes and goes. My reckoning: about 240 px at 11 px with the bar's letter spacing, and a bar of 760
   px holds the round, the opponent and five tools of 44 px beside it. F5's film at 1280 px shows it.
 - **On a phone**: the countdown is read at the round's start, in the receipt every live round opens with before its
@@ -651,7 +642,7 @@ None: the field is the canvas.
 - **Empty**: the order row's `Set once both teams have picked their tempos`. A round's start or end with nothing
   recorded says `START` or `END` (from 760 px `ROUND START`, `ROUND END`), never an empty cell.
 - **Loaded**: docked captions, the tag on the creature in hand; the bar at `COMMAND`. Before it, while the end's
-  reading plays, the bar's word is the end's (`2 ENDED`); while the start's receipt is read, the start's (`+2`), and
+  reading plays, the bar's word is the end's (`END`); while the start's receipt is read, the start's (`START`), and
   the receipt says `Next round is a mutation round.` (F3). From 760 px the bar reads `COMMAND · MUTATION NEXT ROUND`
   (read in the code, not seen). Past the last mutation round the bar says no countdown and Help `No more mutation
   rounds.`
@@ -684,11 +675,9 @@ records), only its eyebrow's word changing.
 
 - **Focus**: the sheet's, UX12's.
 - **Names**: the round button speaks "Round 2, Command". It speaks its visible words first, then in unseen text
-  the moment and, where the visible words are short, the plan's words: under 760 px "Round 01 +2, Round start: +2
-  energy each, where you are", "Round 01 Energy, Round start: round energy, where you are", "Round 01 2 ended,
-  Round end: 2 conditions ended, where you are", "Round 01 1 immune, Round end: 1 immune to stun, where you are";
-  from 760 px "Round 01 +2 energy each, round start, where you are". `START` and `END` add nothing ("Round 01 Start,
-  where you are"). The `energy` drawing is hidden from it (`aria-hidden`). On the round before a mutation round
+  what a short form leaves out. At a round's start and end the word is the moment alone and adds nothing
+  ("Round 01 Start, where you are", "Round 03 End, where you are"): the count is the receipt's and the card's (the
+  owner, 2026-11-30). On the round before a mutation round
   (F3) it adds ", mutation next round" after the phase: "Round 02 Command, mutation next round, where you are".
 - **Announced**: "Round 2", once, in `#round-toast`'s status; on a mutation round "Round 3, mutation round" (F3),
   at every width, since the status is spoken where the toast is not drawn.
@@ -706,7 +695,8 @@ records), only its eyebrow's word changing.
 ### Left
 
 - The toast drawn on a wide screen only: built (#1000).
-- The bar's word at a round's start and end, for the owner. Short forms under 760 px rather than a wider cell or a
+- The bar's word at a round's start and end: settled by the owner on 2026-11-30, the moment alone (`START`, `END`;
+  `ROUND START`, `ROUND END`), so what follows is the history of the choice. Short forms under 760 px rather than a wider cell or a
   second line: a wider cell moves the opponent and the tools twice a round (#999), and at 390 the bar still holds
   History, so its slack is small; a second line does not fit the bar's 44 px under the number at 11 px. The start's `+2` drawn with the
   `energy` drawing rather than `+2 EN`, which is my recommendation; `+2 EN` is the plaques' text form and fits too,
@@ -752,7 +742,7 @@ they are seen.
 
 ### Words
 
-- **Order**: the bar's `03` over `2 ENDED`; the order row, every place played; the plaques (`Defense Buff ends`);
+- **Order**: the bar's `03` over `END`; the order row, every place played; the plaques (`Defense Buff ends`);
   the dock's card: `ROUND SUMMARY · 1 MORE`, `Round end`, `2 conditions ended`.
 - **Budget**: 79 words at 320 px and 95 at 390, as filmed on 2026-11-28; nothing is added here.
 
@@ -780,7 +770,7 @@ None: there is no beat of the frame's to reduce.
 ### Accessibility
 
 - **Focus**: stays where it was; Next is reached in the dock.
-- **Names**: the round button speaks "Round 03 2 ended, Round end: 2 conditions ended, where you are".
+- **Names**: the round button speaks "Round 03 End, where you are"; the card says "2 conditions ended".
 - **Announced**: the reading's summary, once, in `#playback-announcement`.
 - **Targets**: 44 px (0 under, of 22 at 320 and 23 at 390).
 
@@ -796,5 +786,5 @@ None: there is no beat of the frame's to reduce.
 - At 320 px a plaque over the leftmost creature of a row (`Defense Buff ends`) crosses the screen's left edge and is
   cut. The film shows it; nothing was changed here. It is the canvas's, for a pass of the battle craft.
 - The `ux-designer` did not read this screen's sheet: the session wrote this section from the film.
-- From 760 px the long form (`2 CONDITIONS ENDED`) is seen at 1280 px on `round-end` (F5); between 760 and 1279 px
+- From 760 px the long form (`ROUND END`; `2 CONDITIONS ENDED` before 2026-11-30) is seen at 1280 px on `round-end` (F5); between 760 and 1279 px
   it is held by `battle-density.spec.js`, not filmed.

@@ -77,6 +77,46 @@ public sealed class EvaluationRunnerTests
         evaluation.SpellOutcomes.ShouldNotBeEmpty();
     }
 
+    /// <summary>
+    /// F6 of docs/tabletop/first-playtest-plan.md: a side held to Instinct takes it every round and makes every cast
+    /// that could crit at Instinct; a side held to Precision never does; the free agent's reading adds up to its
+    /// own tempos. The test content gives every creature a chance of its own, so every cast could crit.
+    /// </summary>
+    [Theory]
+    [InlineData("tempo:instinct")]
+    [InlineData("tempo:precision")]
+    public async Task The_tempo_reading_counts_each_round_and_the_casts_that_could_crit_made_at_instinct(string held)
+    {
+        var store = new MatchStore();
+        var resources = TestContent.Resources;
+        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory()), resources: resources);
+        var scenario = new EvaluationScenario { RuleSet = Rules, Roster = MatchStore.Roster(Rules), AgentA = AgentSpec.Parse(held), AgentB = AgentSpec.Greedy, Seeds = [1, 2, 3] };
+
+        var evaluation = await runner.RunAsync(scenario, Stamp, TestContext.Current.CancellationToken);
+
+        var tempo = evaluation.AgentA.Tempo;
+        var instinct = held.EndsWith("instinct", StringComparison.Ordinal);
+        tempo.Rounds.ShouldNotBeEmpty();
+        tempo.Rounds.Select(round => round.Round).ShouldBe(tempo.Rounds.Select(round => round.Round).Order());
+        (instinct ? tempo.Precision : tempo.Instinct).ShouldBe(0);
+        tempo.CritCapableCasts.ShouldBe(evaluation.AgentA.SpellUsage.Values.Sum());
+        tempo.CritCapableAtInstinct.ShouldBe(instinct ? tempo.CritCapableCasts : 0);
+        tempo.InstinctShare.ShouldBe(instinct ? 1 : 0);
+        var free = evaluation.AgentB.Tempo;
+        (free.Instinct + free.Precision).ShouldBeGreaterThan(0);
+        free.CritCapableAtInstinct.ShouldBeLessThanOrEqualTo(free.CritCapableCasts);
+    }
+
+    /// <summary>Without the content, nothing says what could crit: the tempos are counted, the casts are not.</summary>
+    [Fact]
+    public async Task Without_the_content_the_tempo_reading_counts_no_cast()
+    {
+        var evaluation = await EvaluateAsync([1, 2], withCombat: false);
+
+        (evaluation.AgentA.Tempo.Instinct + evaluation.AgentA.Tempo.Precision).ShouldBeGreaterThan(0);
+        evaluation.AgentA.Tempo.CritCapableCasts.ShouldBe(0);
+    }
+
     [Fact]
     public async Task Without_a_combat_listener_the_rates_read_zero()
     {

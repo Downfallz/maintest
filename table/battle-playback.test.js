@@ -541,8 +541,8 @@ test('an aftermath reads only the creatures still standing', () => {
 
   const model = h.queue.model();
   assert.deepEqual(model.paced.markers.map(marker => marker.id), ['1']); assert.equal(model.paced.summary, '1 condition ended');
-  // What the round's bar says of this end: the count the reading already gives, for the bar to word.
-  assert.deepEqual(model.paced.bar, { moment: 'end', ended: 1, immune: 0 });
+  // The count is the reading's alone: the round's bar says the moment, not the count a second time (F2, 2026-11-30).
+  assert.equal('bar' in model.paced, false);
   assert.equal(model.receipt.sections[0].items.length, 1);
 });
 test('an aftermath only on fallen creatures is not read at all', () => {

@@ -182,17 +182,16 @@ test.describe('the round\'s bar on a wide screen', () => {
 
 // Every word the round's bar can say under 760 px (docs/art/journeys/match.md, `second-round`): a phase, plain, or
 // the short form of a round's start or end with the plan's words a wide screen shows in its place.
-const BAR_WORDS = [['COMMAND'], ['COMBAT'], ['WAITING'], ['+12', '+12 ENERGY EACH'], ['ENERGY', 'ROUND ENERGY'], ['START', 'ROUND START'],
-  ['12 ENDED', '12 CONDITIONS ENDED'], ['6 IMMUNE', '6 IMMUNE TO STUN'], ['END', 'ROUND END']];
+const BAR_WORDS = [['COMMAND'], ['COMBAT'], ['WAITING'], ['START', 'ROUND START'], ['END', 'ROUND END']];
 
 // The word written as the page writes it (roundWord in battle/src/live.ts): a phase as plain text; a start or an end
-// as its two forms, each followed by what a screen reader hears, the start's grant behind its 11 px mark. Round 12:
+// as its two forms, each followed by what a screen reader hears. Round 12:
 // the number at its widest. Returns the cell's width, and the room left between the bar's tools and the site menu.
 const sayInBar = (page, [short, full]) => page.evaluate(([short, full]) => {
   const word = document.getElementById('round-phase');
   if (full) {
-    const form = (name, text, mark) => `<span class="${name}">${mark}${text}<span class="unseen">, said after it</span></span>`;
-    word.innerHTML = form('round-short', short, short.startsWith('+') ? '<svg class="cue-icon" viewBox="0 0 16 16" aria-hidden="true"></svg>' : '') + form('round-full', full, '');
+    const form = (name, text) => `<span class="${name}">${text}<span class="unseen">, said after it</span></span>`;
+    word.innerHTML = form('round-short', short) + form('round-full', full);
   } else word.textContent = short;
   document.getElementById('round-number').textContent = '12';
   document.getElementById('recap-open').disabled = false;

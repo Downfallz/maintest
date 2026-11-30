@@ -68,17 +68,12 @@ test('the match films a round\'s end after the second round, and before the wind
 // The walk knows the end is read by the bar's own words (roundBar, table/battle-upkeep.js), in the short form of a
 // phone and in the plan's words of a wide screen: a word the page changes is changed here, or the walk misses its screen.
 test('the walk reads a round\'s end in every word the bar says of one, and in no other word of the bar', () => {
-  const ends = [{ ended: 1, immune: 0 }, { ended: 2, immune: 0 }, { ended: 12, immune: 3 }, { ended: 0, immune: 1 }, { ended: 0, immune: 6 }, { ended: 0, immune: 0 }, null];
-  for (const moment of ends) {
-    const bar = roundBar({ phase: 'EndOfRound', moment: moment && { moment: 'end', ...moment } });
-    for (const word of [bar.short, bar.full]) assert.match(word, END_WORD, JSON.stringify(moment));
-  }
-  assert.equal(roundBar({ phase: 'EndOfRound', moment: { moment: 'end', ended: 2, immune: 0 } }).short, '2 ENDED');
-  const others = [{ phase: 'Planning' }, { phase: 'Combat' }, { waiting: true }, { phase: 'Planning', soon: true }, { phase: 'StartOfRound' },
-    { phase: 'StartOfRound', moment: { moment: 'start', each: 2, given: true } }, { phase: 'StartOfRound', moment: { moment: 'start', each: null, given: true } }];
+  const bar = roundBar({ phase: 'EndOfRound' });
+  for (const word of [bar.short, bar.full]) assert.match(word, END_WORD);
+  const others = [{ phase: 'Planning' }, { phase: 'Combat' }, { waiting: true }, { phase: 'Planning', soon: true }, { phase: 'StartOfRound' }];
   for (const state of others) {
-    const bar = roundBar(state);
-    for (const word of [bar.short, bar.full]) assert.doesNotMatch(word, END_WORD, JSON.stringify(state));
+    const words = roundBar(state);
+    for (const word of [words.short, words.full]) assert.doesNotMatch(word, END_WORD, JSON.stringify(state));
   }
 });
 

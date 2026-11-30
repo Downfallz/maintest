@@ -3,6 +3,7 @@ using System.Globalization;
 using DownfallArena.Application.Agents.Ports;
 using DownfallArena.Application.Learning;
 using DownfallArena.Domain.Matches;
+using DownfallArena.Domain.Matches.Rounds;
 using DownfallArena.Domain.Resources;
 using DownfallArena.SharedKernel.Identifiers;
 using DownfallArena.SharedKernel.Randomness;
@@ -30,7 +31,7 @@ public sealed class AgentFactory(IGameResources resources, IScoringWeightsSource
             // An exploring agent that names an inner agent is as much that agent as a heuristic or policy
             // agent is, so the stamp fingerprints what the inner one reads: two runs on different weights,
             // or on different policies, at one path have to stamp apart.
-            AgentKind.Explore or AgentKind.Opening when Inner(spec) is { } inner => spec with { Version = Resolve(inner).Version },
+            AgentKind.Explore or AgentKind.Opening or AgentKind.Tempo when Inner(spec) is { } inner => spec with { Version = Resolve(inner).Version },
             _ => spec,
         };
     }
@@ -49,6 +50,7 @@ public sealed class AgentFactory(IGameResources resources, IScoringWeightsSource
             AgentKind.Policy => Trained(spec, rules),
             AgentKind.Explore => new ExploringAgent(Rate(spec), Explored(spec, rules, random), random),
             AgentKind.Opening => new OpeningAgent(Packages(spec), Explored(spec, rules, random)),
+            AgentKind.Tempo => new HeldTempoAgent(Held(spec), Explored(spec, rules, random)),
             AgentKind.Lookahead => Searching(spec, rules, random, adversarial: false),
             AgentKind.Minimax => Searching(spec, rules, random, adversarial: true),
             _ => throw new InvalidOperationException($"Agent kind '{spec.Kind}' has no implementation."),
@@ -158,6 +160,19 @@ public sealed class AgentFactory(IGameResources resources, IScoringWeightsSource
 
         return [.. names.Select(name => Package(name, spec))];
     }
+
+    /// <summary>
+    /// The tempo a held spec names, in the player's word (docs/domain/player-terminology.md): <c>instinct</c>
+    /// or <c>precision</c>, whatever the case. Not the engine's <c>quick</c> and <c>standard</c>: a reading
+    /// names what a player chooses.
+    /// </summary>
+    private static Speed Held(AgentSpec spec) =>
+        Split(spec).Rate.ToUpperInvariant() switch
+        {
+            "INSTINCT" => Speed.Quick,
+            "PRECISION" => Speed.Standard,
+            _ => throw new ArgumentException($"A held tempo is 'tempo:instinct' or 'tempo:precision', not '{spec}'.", nameof(spec)),
+        };
 
     private TierId Package(string name, AgentSpec spec)
     {

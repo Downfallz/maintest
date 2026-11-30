@@ -96,10 +96,10 @@ test("a round's start keeps the start's words on the round before a mutation rou
     options: { evolution: { remaining: 2, choices: [] } } });
   await finishCast(page);
   await page.locator('#playback-next').click();
-  await roundWord(page, '1 ENDED, Round end: 1 condition ended', '1 CONDITION ENDED, Round end');
+  await roundWord(page, 'END', 'ROUND END');
   await page.locator('#playback-next').click();
   await expect(page.locator('#round-number')).toHaveText('03');
-  await roundWord(page, '+2, Round start: +2 energy each', '+2 ENERGY EACH, Round start');
+  await roundWord(page, 'START', 'ROUND START');
   await expect(page.locator('#recap-open')).not.toHaveAccessibleName(/mutation/i);
   expect(h.errors).toEqual([]);
 });
@@ -124,16 +124,17 @@ test('Step reads the closing attack, aftermath and upkeep before showing the nex
   await page.getByRole('button', { name: 'Close inspection' }).click(); await fits(page);
   await page.locator('#playback-next').click();
   // The aftermath reads on the field (ADR 0143): the round's last frame, a plaque on what ended, one line in the card.
-  // The bar names no phase at a round's end: it says what ended, short on a phone and in the plan's words from 760 px.
-  await roundWord(page, '1 ENDED, Round end: 1 condition ended', '1 CONDITION ENDED, Round end');
+  // The bar names the moment alone at a round's end, short on a phone and in the plan's words from 760 px; what ended
+  // is the card's, said once (F2, the owner, 2026-11-30).
+  await roundWord(page, 'END', 'ROUND END');
   await expect(page.locator('#reading-title')).toHaveText('Round end'); await expect(page.locator('#reading-detail')).toHaveText('1 condition ended');
   await expect(page.locator('#result-text')).toContainText('DefenseBuff ends');
   await expect(page.locator('#actor-layer .creature')).toHaveCount(6);
   await page.locator('#playback-next').click();
   await expect(page.locator('#round-number')).toHaveText('03');
-  // Nor at the next round's start: what the start gave, the plaques' energy drawing before the short form.
-  await roundWord(page, '+2, Round start: +2 energy each', '+2 ENERGY EACH, Round start');
-  await expect(page.locator('#round-phase .round-short .cue-icon')).toHaveCount(1);
+  // Nor at the next round's start: the moment alone, and what it gave in the card beside it.
+  await roundWord(page, 'START', 'ROUND START');
+  await expect(page.locator('#round-phase .cue-icon')).toHaveCount(0);
   await expect(page.locator('#recap-open')).not.toContainText(/upkeep|aftermath/i);
   await expect(page.locator('#reading-title')).toHaveText('Round start'); await expect(page.locator('#reading-detail')).toContainText('+2 energy');
   await expect(page.locator('#result-text')).toContainText('Ongoing damage −2 HP');

@@ -1,7 +1,7 @@
 # Plan: the first outside playtest, answered
 
-Status: accepted, 2026-11-27 (the owner settled the questions at the end). F1 to F5 are built; F6 is not. Each
-stage below is one pull request.
+Status: built, 2026-11-30 (the owner settled the questions at the end). F1 to F6 are built. Each stage below was
+one pull request.
 
 ## What the owner asked for
 
@@ -325,6 +325,23 @@ Each stage is one pull request that leaves the gate green.
    leftovers were read on this film only at 1280: the long forms fit; 620 to 759 px is held by the specs, not filmed.
 6. **F6, the tempo trade read.** The held-tempo agent, the batches, the journal entry, the `stats-reviewer`. Tests:
    the agent's unit tests; the entry's numbers come with their three seeds.
+
+   *Built (2026-11-30)*: `tempo:instinct` and `tempo:precision` (`HeldTempoAgent`, `AgentKind.Tempo`) hold every
+   creature of a side to one tempo, every round, and leave the rest to Greedy or to the agent a third segment names.
+   Every evaluation now reads each side's tempos (`AgentReport.Tempo`, printed and written under `tempo`): the share
+   of Instinct round by round, and the casts that could have crit at Precision made at Instinct. The reading is the
+   [journal's entry of 2026-11-30](../learning/journal/2026-11-30-01-the-tempo-trade-read-greedy-held-to-one-tempo-scores-a-third.md),
+   on three disjoint seed sets (the benchmark seeds, the confirmation seeds, seeds 1 to 200), since Greedy draws from
+   the match seed: held to Instinct, Greedy scores 0.306 at worst against itself free, held to Precision 0.286, and
+   Instinct against Precision covers zero on every set. The trade decides something, and neither side of it
+   dominates; Greedy free takes Instinct for two creatures in five and gives up about one critical in six. No rule,
+   content or digest changes.
+   In the same pull request, the owner's question left by F2 and F5 ("said three times on one screen"): at a round's
+   start and end the round's bar names the moment alone (`START`, `END`; `ROUND START`, `ROUND END` from 760 px), and
+   what the start gave or the end ended is said once, by the receipt, the reading card and the plaques (`roundBar`,
+   `docs/art/journeys/match.md`, `second-round`).
+   Left: only Greedy was held; the lookahead the table seats, and the shares of recorded human games, are not read.
+   The bar's new words were not filmed.
 
 F1 to F3 are words and one line of projection: a session each. F4 and F5 are a pass each. F6 can run beside them,
 since it touches no page.

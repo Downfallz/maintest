@@ -618,10 +618,9 @@ function render() {
   const schedule = mutationSchedule(replay.active ? null : view, catalogue);
   announceRound(view && !replay.active ? board.round : null, holdsTheNextRound(view), schedule.now && schedule.round === board.round);
   // Before both players are seated there is no phase yet: the header says the table is waiting.
-  // A phase while a player decides or watches a cast; at a round's start or end, what the reading being played says
-  // the moment gave or ended. A recorded replay has no reading of its own: the moment's word alone.
-  roundWord(roundBar({ waiting: Boolean(view?.waiting && !view.over), phase: board.phase, moment: replay.active ? null : playbackState.paced?.bar ?? null,
-    soon: schedule.soon && schedule.round === board.round }));
+  // A phase while a player decides or watches a cast; at a round's start or end, the moment's word alone: what it
+  // gave or ended is the receipt's and the reading card's to say.
+  roundWord(roundBar({ waiting: Boolean(view?.waiting && !view.over), phase: board.phase, soon: schedule.soon && schedule.round === board.round }));
   text('ally-label', view ? 'YOUR TEAM' : ''); text('enemy-label', view ? opponentLabel() : '');
   const order = battleOrder(view?.waiting && !view.over ? null : board, catalogue);
   orderUI.render(order, Boolean(view) && !view?.waiting && !rendererFailed, false, view?.waiting && !view.over ? null : board);
@@ -700,7 +699,7 @@ function render() {
   upkeepUI.render(canAuto() && !roundHeld, schedule);
   const liveMarkers = upkeepUI.markers(board.round);
   // The start's receipt is read over the board that already asks for the round's first choice: the bar says the start.
-  if (liveMarkers) roundWord(roundBar({ phase: 'StartOfRound', moment: upkeepUI.bar(board.round) }));
+  if (liveMarkers) roundWord(roundBar({ phase: 'StartOfRound' }));
   const markers = replay.active ? undefined : playbackState.paced?.markers ?? liveMarkers;
   // Every effect on a creature is a chip above it: a spell's outcomes at impact, an upkeep tick, a condition
   // ending. Only a turnover with no recorded board to stand on keeps its plaques in the scene, by name.
