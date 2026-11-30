@@ -125,8 +125,8 @@ test('the match frame is written at 11 px at least and no two of its controls sh
   if (narrow) { await page.locator('#inbox-open-menu').click(); await expect(page.locator('#inbox-dialog')).toBeVisible(); }
 });
 
-// The match on a wide screen (F5 of docs/tabletop/first-playtest-plan.md). The round's bar is read from 760 to
-// 1280 px, at rest and with the spell choice docked at the field's side, which leaves the bar 768 px of a 1280 px
+// The match on a wide screen (F5 of docs/tabletop/first-playtest-plan.md). The round's bar is read from 620 to
+// 1440 px, at rest and with the spell choice docked at the field's side, which leaves the bar 768 px of a 1280 px
 // screen and 470 of an 800 px one. At its longest word and against a person (the reactions in the bar), nothing lies
 // on anything, the opponent's card keeps its words inside its box or folds to its medallion, every control holds
 // 44 px and none is under the panel. From 1200 px the site's menu, the bell and the account stand beside the panel;
@@ -134,9 +134,12 @@ test('the match frame is written at 11 px at least and no two of its controls sh
 test('the round\'s bar holds on a wide screen, at rest and with the spell choice docked beside the field', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'The wide frame is read on the desktop profile.');
   test.slow();
-  for (const width of [1280, 1200, 1024, 900, 800, 760]) {
-    for (const docked of [false, true]) {
-      await page.setViewportSize({ width, height: 800 });
+  // 1280 by 480 is a short landscape window, whose header is the landscape rule's; 620 and 700 px are read at rest,
+  // where a sheet docks under the field and not beside it.
+  for (const [width, height = 800] of [[1440], [1280], [1280, 480], [1200], [1024], [900], [800], [760], [700], [620]]) {
+    // The short window is read docked alone: at rest its menu lies on Help and Settings, as it did before (#1324).
+    for (const docked of width < 760 ? [false] : height < 500 ? [true] : [false, true]) {
+      await page.setViewportSize({ width, height });
       await signedInSeat(page, docked ? acting : { ...acting, waitingFor: null });
       await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', docked);
       await page.locator('#reactions-open').evaluate(node => { node.hidden = false; });
@@ -150,10 +153,12 @@ test('the round\'s bar holds on a wide screen, at rest and with the spell choice
         const chip = document.getElementById('opponent-open'), edge = docked ? box(document.getElementById('combat-dialog')).left : innerWidth;
         const word = document.querySelector('#round-phase > :is(.round-short, .round-full):not(:empty)');
         return {
-          small: [...controls, ...site].filter(node => box(node).width < 44 || box(node).height < 44).map(named),
+          // A window 500 px tall at most takes the short landscape header, whose account button was under 44 px
+          // before this stage: the bar's own controls are read there, the site's are not.
+          small: [...controls, ...(innerHeight > 500 ? site : [])].filter(node => box(node).width < 44 || box(node).height < 44).map(named),
           // A word of the card drawn past the card's own edge lies on its neighbour without the two boxes meeting.
           spilled: [...chip.querySelectorAll('*')].filter(node => shown(node) && box(node).right > box(chip).right + 1).map(named),
-          covered: [...controls, ...(innerWidth >= 1200 ? site : [])].filter(node => box(node).right > edge + 1).map(named),
+          covered: [...controls, ...(innerWidth >= 1200 && innerHeight > 500 ? site : [])].filter(node => box(node).right > edge + 1).map(named),
           cut: [...document.querySelectorAll('#recap-open, #history-open')].filter(node => node.scrollWidth > node.clientWidth + 1).map(named),
           site: site.length,
           form: [...document.querySelectorAll('#round-phase > span')].filter(shown).map(named).join(),
@@ -161,9 +166,12 @@ test('the round\'s bar holds on a wide screen, at rest and with the spell choice
       }, docked);
       const read = { small: [], spilled: [], covered: [], cut: [], site: 3 };
       await expect.poll(bar, { message: `at ${width} px, ${docked ? 'docked' : 'at rest'}`, timeout: 10000 }).toMatchObject(read);
-      // The long form is said wherever the bar has its room: at rest from 760 px, and beside a sheet at 1280; a bar a
-      // sheet left 470 px says the short one, as a phone does.
-      if (!docked || width === 1280) expect((await bar()).form, `at ${width} px`).toBe('round-full');
+      // The long form is said wherever the bar has its room: at rest from 760 px, and beside a sheet on a wide
+      // screen; a bar a sheet left 470 px says the short one, as a phone does.
+      // Beside a sheet the long form is asked at 1440 px, not at 1280, where the bar has its room by 8 px only: a
+      // change to a padding there is not a change to the round.
+      if (width >= 760 && (!docked || width === 1440)) expect((await bar()).form, `at ${width} px`).toBe('round-full');
+      if (width < 760) expect((await bar()).form, `at ${width} px`).toBe('round-short');
       if (docked && width <= 900) expect((await bar()).form, `at ${width} px`).toBe('round-short');
       await expect.poll(() => frameReading(page), { message: `at ${width} px, ${docked ? 'docked' : 'at rest'}`, timeout: 10000 }).toMatchObject({ overlaps: [] });
     }

@@ -17,7 +17,7 @@ F3's additions (the mutation round announced) were written from the same walk on
 `node scripts/ux/journey.mjs match --out <folder>` and `node scripts/ux/journey.mjs windows --out <folder>`, both
 sheets read at 320 by 568 and 390 by 844 with their measures. No strip, no `--paint`, and no wide film: the walk films
 320 and 390 only, so every word this brief gives from 620 or 760 px is read in the code and in my reckoning of the
-room, not seen (stage F5 walks the match at 1280 px). Round 1 is a mutation round and round 2 the round before
+room, not seen (F5 walked it at 1280 px since: "The match at 1280 px", below). Round 1 is a mutation round and round 2 the round before
 one, so `upkeep` films the mutation round's start receipt and `second-round` the round before.
 
 Critiqued on the build of UX11 (`00e5951`): the same walk, both sheets, and the strip
@@ -202,9 +202,9 @@ What the stage changed, read on the film:
   beside the Tempo sheet (`second-round`). A bar of 470 px (an 800 px screen, the spell choice docked) saying the
   short form is read in the code, not filmed.
 - **The site's menu, the bell and the account.** Before, a docked side sheet lay over them and the bar kept their
-  172 px empty. After, from 1200 px they stand at the sheet's edge, in the bar (seen on every docked screen); under
+  172 px empty. After, from 1200 px in a window over 500 px tall they stand at the sheet's edge, in the bar (seen on every docked screen); under
   1200 px they stay behind the sheet and the bar takes their room (read in the code, not filmed).
-- **The mark** holds 44 by 44 px from 620 px (22 by 34 before); its drawing does not move between the films.
+- **The mark**, in a member's header, holds 44 by 44 px from 620 px (22 by 34 before); its drawing does not move between the films.
 - **The Tempo sheet's spell reference.** Before, cut through Pummel's `Damage 2` and Brace's second line at 48 % of
   the screen, over an empty half (`tempo-sheet`, `second-round`, `tempo-reference`). After, all four cards whole.
   Pummel's portrait stands beside its name, its crit chip under it.
@@ -627,7 +627,7 @@ is a served one.
   three times its width, and the bar at 390 still holds History. From 760 px the cell's held width becomes that of
   `COMMAND · MUTATION NEXT ROUND`, the widest it says, in place of `00 CONDITIONS ENDED`, so the countdown moves
   nothing as it comes and goes. My reckoning: about 240 px at 11 px with the bar's letter spacing, and a bar of 760
-  px holds the round, the opponent and five tools of 44 px beside it. No film says it: F5's walk at 1280 px reads it.
+  px holds the round, the opponent and five tools of 44 px beside it. F5's film at 1280 px shows it.
 - **On a phone**: the countdown is read at the round's start, in the receipt every live round opens with before its
   first choice (filmed on `upkeep`; it opens before the Mutation Tree, `canAuto` in `battle/src/live.ts`), and in
   Help's next line, one tap away all round; it is heard in the round button's name. A receipt shows its line only
@@ -796,4 +796,5 @@ None: there is no beat of the frame's to reduce.
 - At 320 px a plaque over the leftmost creature of a row (`Defense Buff ends`) crosses the screen's left edge and is
   cut. The film shows it; nothing was changed here. It is the canvas's, for a pass of the battle craft.
 - The `ux-designer` did not read this screen's sheet: the session wrote this section from the film.
-- From 760 px the long form (`2 CONDITIONS ENDED`) is still read in the code: F5 walks the match at 1280 px.
+- From 760 px the long form (`2 CONDITIONS ENDED`) is seen at 1280 px on `round-end` (F5); between 760 and 1279 px
+  it is held by `battle-density.spec.js`, not filmed.

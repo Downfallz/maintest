@@ -302,9 +302,10 @@ Each stage is one pull request that leaves the gate green.
    docked side sheet the opponent's card drew its words out of its box and under History (the round's cell has held
    246 px since F3), so the card folds to its medallion and History drops its preview where the bar is short, and the
    round's long form (`COMMAND · MUTATION NEXT ROUND`) is asked of the bar's own room, not the screen's; from
-   1200 px the site's menu, the bell and the account stand beside a docked sheet instead of under it; the mark holds
+   1200 px, in a window over 500 px tall, the site's menu, the bell and the account stand beside a docked sheet
+   instead of under it; the mark holds
    44 px; the Tempo sheet's spell reference is no longer cut at 48 % of the screen over an empty half.
-   `battle-density.spec.js` holds the bar from 760 to 1280 px, at rest and with the spell choice docked. At 1280 the
+   `battle-density.spec.js` holds the bar from 620 to 1440 px, at rest and, from 760 px, with the spell choice docked. At 1280 the
    frame's one target under 44 px is gone and the header's overlaps with it; the walk at 390 measures the same as
    before. No ADR: no rule, no contract and nothing the host sends changes.
    Left, each an issue: the order of play cannot be scrolled with a mouse, and its sixth card is cut at 1280 px
@@ -313,12 +314,15 @@ Each stage is one pull request that leaves the gate green.
    the card's name).
    The header's "three overlaps" F4 left here were the card's words under History, fixed; what the measure still
    counts is one creature's button over its neighbour's on the field. The `ux-designer` wrote its brief after the build,
-   not before, and read the two films against it: it asked two changes. The Mutation Tree's two tools, wrapped on
-   three and two lines, say their words on one line from 1200 px. The acting creature's card out of the order row
+   not before, and read the two films against it: it asked one change and one issue: the Mutation Tree's two tools, wrapped on
+   three and two lines, say their words on one line from 1200 px; the acting creature's card out of the order row
    beside a docked sheet joined #1319. It also found the field's result labels far over their creature and a shift
-   of 0.26 at the round's end, both there before, both #1323. `/reviewers` was not run and no page of sheets was
-   published: the session ran out of budget. F3's
-   leftovers were read on this film only at 1280: the long forms fit; 620 to 759 px is held by the spec, not filmed.
+   of 0.26 at the round's end, both there before, both #1323. `/reviewers` ran after the pull request was opened, not before it
+   (`code-reviewer`, `pages-reviewer`, `design-reviewer`, `copy-editor`): the Tempo sheet's reference and the
+   Mutation Tree's tools got the specs they lacked, the bar is read from 620 to 1440 px, and the site's menu stays
+   behind a docked sheet in a window 500 px tall at most, where beside it it lay on Settings (that window at rest
+   is #1324, older than the stage). No page of sheets was published. F3's
+   leftovers were read on this film only at 1280: the long forms fit; 620 to 759 px is held by the specs, not filmed.
 6. **F6, the tempo trade read.** The held-tempo agent, the batches, the journal entry, the `stats-reviewer`. Tests:
    the agent's unit tests; the entry's numbers come with their three seeds.
 

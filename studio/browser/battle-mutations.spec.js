@@ -758,3 +758,26 @@ test('a previewed spell\'s (i) opens its card in full, learned from the mutation
   await expect(detail).toHaveJSProperty('open', false);
   expect(h.state.writes).toEqual([]); expect(h.state.errors).toEqual([]);
 });
+
+// F5 of docs/tabletop/first-playtest-plan.md: from 1200 px the panel has the room for the head's two tools beside
+// its title, and each says its words on one line. Neither leaves the panel, and neither lies on the title.
+test('from 1200 px the Mutation Tree\'s two tools say their words on one line, inside the panel', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The side panel is read on the desktop profile.');
+  for (const width of [1200, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await mount(page);
+    await expect(page.locator('#planning-dialog')).toHaveAttribute('data-kind', 'Evolution');
+    const head = await page.evaluate(() => {
+      const box = node => node.getBoundingClientRect();
+      const panel = box(document.getElementById('planning-dialog')), title = box(document.getElementById('planning-heading'));
+      const range = document.createRange(); range.selectNodeContents(document.getElementById('planning-heading'));
+      const words = range.getBoundingClientRect();
+      return ['mutation-atlas-open', 'planning-pass'].map(id => {
+        const node = document.getElementById(id), at = box(node), lines = new Range(); lines.selectNodeContents(node);
+        return { id, lines: new Set([...lines.getClientRects()].map(rect => Math.round(rect.top))).size, inside: at.right <= panel.right - 1 && at.left >= panel.left,
+          clear: at.left >= words.right - 1 || at.top >= title.bottom - 1 };
+      });
+    });
+    expect(head, `at ${width} px`).toEqual(['mutation-atlas-open', 'planning-pass'].map(id => ({ id, lines: 1, inside: true, clear: true })));
+  }
+});

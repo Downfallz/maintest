@@ -1,0 +1,2 @@
+- A bar's long form asked by `@container hud (min-width: 560px)` holds at 1280 docked by 8 px (568 px of room beside a 512 px sheet): a threshold the spec pins at one width is a cliff, probe the room with a page script before trusting "at 1280" (#1322, caa7664).
+- A CSS pass that lists six fixes often specs two: map each fix of the PR's text to an assertion (#1322: the Tempo reference's cap and the Mutation Tree's one-line tools had none).

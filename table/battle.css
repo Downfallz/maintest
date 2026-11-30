@@ -1360,7 +1360,8 @@ body:has(dialog:modal:not(.docked-sheet, #order-dialog)) #round-toast { animatio
 /* The card in full needs the bar's room between its paddings: the mark, the round's cell at its held width (246 px
    with the long form, F3), the card, the reactions, History with its preview, Help and Settings, about 880 px with
    a long name. Short of it the card pushed its words out of its own box, under History (F5 of
-   docs/tabletop/first-playtest-plan.md). History's preview gives way first (below), then the card folds. */
+   docs/tabletop/first-playtest-plan.md). History's preview gives way first, under 900 px of that room (below);
+   the card folds under 760 px of it, where its words no longer fit beside History's name and count. */
 @container hud (max-width: 760px) {
   /* The medallion alone, the rank pinned under it and Friend over it. */
   .opponent-chip { justify-content: center; gap: 0; min-width: 44px; min-height: 44px; margin-left: 6px; padding: 0; border: 0; background: none; }
@@ -1700,7 +1701,8 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
    the countdown to a mutation round beside a phase (F3), which a phone says in the button's name alone. The bar
    is asked as well as the screen (F5): 560 px between its paddings is a signed-in screen of 760, and a bar a
    docked sheet left less room says the short form, as a phone does. The screen's 760 px stays the floor: a guest's
-   bar has smaller paddings and would say the long form from about 620 px (battle-pacing.spec.js). */
+   bar has smaller paddings and would say the long form from about 620 px (battle-pacing.spec.js reads the short form at 759 px on a guest's
+   seat, battle-density.spec.js at 620 and 700 px on a member's). */
 #battle #round-phase .round-full { display: none; }
 #battle #round-phase .round-short { display: inline-flex; align-items: center; gap: 2px; }
 #battle #round-phase .cue-icon { width: 11px; height: 11px; }
@@ -2321,7 +2323,9 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
   /* A reference card whose chips wrap under its name keeps its portrait beside the name, not between the rows. */
   .tempo-spells .spell-card > .spell-portrait { align-self: start; margin-top: 2px; }
 }
-@media (min-width: 1200px) {
+/* Not in a window 500 px tall at most: its header is the short landscape one, wider than this room, and stays
+   behind the sheet as it does under 1200 px. */
+@media (min-width: 1200px) and (min-height: 501px) {
   .battle-page[data-home="member"]:has(#combat-dialog[open]) #battle .hud-top,
   .battle-page[data-home="member"]:has(#planning-dialog:is([data-kind="Evolution"],[data-kind="Speed"],[data-kind="TieOrder"])[open]) #battle .hud-top { padding-right: 172px; }
   .battle-page[data-home="member"]:has(#combat-dialog[open]) .home-header { right: calc(var(--spell-width) + 12px); }

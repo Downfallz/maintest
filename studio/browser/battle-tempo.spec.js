@@ -278,3 +278,17 @@ test('a reference spell\'s (i) opens its card in full with the reference\'s chip
   await expect(page.locator('#planning-dialog')).toHaveJSProperty('open', true);
   expect(h.writes).toEqual([]); expect(h.errors).toEqual([]);
 });
+
+// F5 of docs/tabletop/first-playtest-plan.md: the Tempo sheet has nothing under its choices but its foot, so on a
+// wide, tall panel they take its height. Held to 48 % of the screen, the spell reference was cut over an empty half.
+test('on a wide screen the tempo choices take the docked panel\'s height down to its foot', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The side panel is read on the desktop profile.');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await mount(page);
+  await expect(page.locator('#planning-dialog')).toHaveAttribute('data-kind', 'Speed');
+  await expect.poll(() => page.evaluate(() => {
+    const choices = document.getElementById('planning-choices').getBoundingClientRect();
+    const foot = document.querySelector('#planning-dialog .planning-footer').getBoundingClientRect();
+    return { capped: choices.height <= innerHeight * 0.48 + 1, gap: Math.round(foot.top - choices.bottom) };
+  })).toEqual({ capped: false, gap: 0 });
+});
