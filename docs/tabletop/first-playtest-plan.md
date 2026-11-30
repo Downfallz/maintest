@@ -342,7 +342,8 @@ Each stage is one pull request that leaves the gate green.
    count of what the start gave or the end ended is in the receipt, the reading card and the plaques, and no longer
    in the bar (`roundBar`, `docs/art/journeys/match.md`, `second-round`).
    Left: only Greedy was held; the lookahead the table seats, and the shares of recorded human games, are not read.
-   The bar's new words were not filmed.
+   The bar's new words were not filmed: `battle-pacing`, `battle-density`, `battle-upkeep` and `battle-playback` hold
+   them on the four browser profiles, and the rest of the battle specs were left to CI.
 
 F1 to F3 are words and one line of projection: a session each. F4 and F5 are a pass each. F6 can run beside them,
 since it touches no page.
