@@ -875,7 +875,8 @@ function drawOpponent() {
   $('opponent-badge').hidden = !card.badge; text('opponent-badge', card.badge);
   $('opponent-friend-tag').hidden = card.friend !== 'friend';
   // The name holds the words the card shows in full, in their order (#1321): a player who speaks to their browser says what they read.
-  chip.setAttribute('aria-label', `VS ${card.name}${card.badge ? `, ${card.badge}` : ''}${card.friend === 'friend' ? ', Friend' : ''}. Opponent: open details.`);
+  const shown = [`VS ${card.name}`, card.badge, card.friend === 'friend' ? 'Friend' : ''].filter(Boolean).join(', ');
+  chip.setAttribute('aria-label', `${shown}. Opponent: open details.`);
   text('enemy-label', view ? opponentLabel() : '');
   // The card, open or not, says the same.
   $('opponent-dialog').dataset.kind = card.kind;
