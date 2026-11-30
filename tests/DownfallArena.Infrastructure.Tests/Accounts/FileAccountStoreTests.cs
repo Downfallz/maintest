@@ -9,6 +9,13 @@ public sealed class FileAccountStoreTests : AccountStoreContract, IDisposable
 
     protected override Task<IAccountStore> StoreAsync() => Task.FromResult<IAccountStore>(new FileAccountStore(_root));
 
+    protected override async Task WriteRawAsync(string path, string text)
+    {
+        var file = Path.Combine(_root, path);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        await File.WriteAllTextAsync(file, text, Cancel);
+    }
+
     [Fact]
     public async Task Nothing_but_the_records_is_left_in_the_directory()
     {

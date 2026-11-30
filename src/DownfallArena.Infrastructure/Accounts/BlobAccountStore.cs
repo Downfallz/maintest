@@ -54,6 +54,20 @@ public sealed class BlobAccountStore : IAccountStore
         return accounts;
     }
 
+    public async Task<IReadOnlyList<AccountId>> ListIdsAsync(CancellationToken cancellationToken = default)
+    {
+        var ids = new List<AccountId>();
+        await foreach (var item in _container.GetBlobsAsync(BlobTraits.None, BlobStates.None, AccountDocuments.AccountsPrefix, cancellationToken))
+        {
+            if (AccountDocuments.AccountOf(item.Name) is { } id)
+            {
+                ids.Add(id);
+            }
+        }
+
+        return ids;
+    }
+
     public async Task SaveAsync(Account account, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(account);

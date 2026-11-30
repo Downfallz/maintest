@@ -158,6 +158,7 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
     button.className = 'secondary';
     button.textContent = pending ? 'Finish removing' : 'Remove';
     button.setAttribute('aria-label', `${pending ? 'Finish removing' : 'Remove'} ${wayName(provider)}`);
+    const removedLine = pending ? `${wayName(provider)} removed.` : `${wayName(provider)} removed. Other devices are signed out.`;
     button.addEventListener('click', async () => {
       quiet();
       const recent = recentOrAsk();
@@ -171,11 +172,20 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
         if (asking !== account?.id) return;
         draw(answer.identities);
         // The row and its button are gone: the line saying what happened takes the focus.
-        say('ways-note', pending ? `${wayName(provider)} removed.` : `${wayName(provider)} removed. Other devices are signed out.`);
+        say('ways-note', removedLine);
         el('ways-note').focus?.();
       } catch (error) {
         button.disabled = false;
-        refused(error);
+        if (error.code !== 'Account.IdentityNotLinked') { refused(error); return; }
+        // The way went already, by an earlier try whose answer was lost or from another device (#1289): the list
+        // is read again, and the line says what the player asked for is so.
+        const held = await refresh();
+        if (asking !== account?.id) return;
+        // Said only once the host's own list no longer holds it. A read that failed has said so itself.
+        if (!held) return;
+        if (held.some(way => way?.provider === provider)) { say('ways-problem', `${wayName(provider)} could not be removed. Try again.`); return; }
+        say('ways-note', `${wayName(provider)} removed.`);
+        el('ways-note').focus?.();
       }
     });
     return button;
@@ -221,14 +231,16 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
   }
 
   async function refresh() {
-    if (!account) { list.replaceChildren(); return; }
+    if (!account) { list.replaceChildren(); return null; }
     const asking = account.id, before = drawn;
     try {
       const answer = await request(WAYS_ROUTE);
       // Another account signed in on this tab meanwhile, or a later answer drew the list already.
       if (asking === account?.id && before === drawn) draw(answer.identities);
+      return Array.isArray(answer.identities) ? answer.identities : [];
     } catch (error) {
       if (asking === account?.id) say('ways-problem', error.message);
+      return null;
     }
   }
 

@@ -82,7 +82,7 @@ public sealed class IdleGuestsTests : IDisposable
     public async Task Accounts_that_cannot_be_listed_remove_no_guest_and_say_so_rather_than_stop_the_pass()
     {
         var failing = Substitute.For<Application.Accounts.Ports.IAccountStore>();
-        failing.ListAsync(Arg.Any<CancellationToken>()).Returns<Task<IReadOnlyList<Account>>>(_ => throw new IOException("out of service (a test)"));
+        failing.ListIdsAsync(Arg.Any<CancellationToken>()).Returns<Task<IReadOnlyList<AccountId>>>(_ => throw new IOException("out of service (a test)"));
         var said = new List<string>();
 
         var removed = await new IdleGuests(failing, _activity, _preferences, _clock) { Said = said.Add }.RemoveAsync(_clock.GetUtcNow());
@@ -187,6 +187,70 @@ public sealed class IdleGuestsTests : IDisposable
     }
 
     [Fact]
+    public async Task An_account_document_that_cannot_be_read_is_named_and_the_idle_guests_still_go()
+    {
+        var guest = await GuestAsync();
+        var broken = AccountId.New();
+        var document = Path.Combine(_root, "accounts", $"{broken.Value}.json");
+        await File.WriteAllTextAsync(document, "{ not an account", Cancel);
+        await _preferences.SaveTutorialsAsync(broken, TutorialProgress.None.WithDone("sc-repo-tutorial-your-first-combat"), Cancel);
+        await _activity.SaveAsync(new AccountActivity(broken, _clock.GetUtcNow(), null), Cancel);
+        var gone = AccountId.New();
+        await _activity.SaveAsync(new AccountActivity(gone, _clock.GetUtcNow(), null), Cancel);
+        _clock.Advance(IdleGuests.KeptFor);
+        var said = new List<string>();
+
+        var removed = await new IdleGuests(_accounts, _activity, _preferences, _clock) { Said = said.Add }.RemoveAsync(_clock.GetUtcNow());
+
+        removed.ShouldBe(1);
+        (await _accounts.FindAsync(guest.Id, Cancel)).ShouldBeNull();
+        said.ShouldHaveSingleItem().ShouldStartWith($"  Account {broken}: its document could not be read");
+        // The account is not gone, only unreadable: what is kept for it stays, and what a removed one left still goes.
+        File.Exists(document).ShouldBeTrue();
+        (await _preferences.GetTutorialsAsync(broken, Cancel)).Done.ShouldBe(["sc-repo-tutorial-your-first-combat"]);
+        (await _activity.FindAsync(broken, Cancel)).ShouldNotBeNull();
+        (await _activity.FindAsync(gone, Cancel)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_store_that_stops_answering_after_the_listing_is_said_once_and_nothing_is_removed_or_forgotten()
+    {
+        var first = await GuestAsync();
+        var second = await GuestAsync();
+        var gone = AccountId.New();
+        await _activity.SaveAsync(new AccountActivity(gone, _clock.GetUtcNow(), null), Cancel);
+        _clock.Advance(IdleGuests.KeptFor);
+        var failing = Substitute.For<Application.Accounts.Ports.IAccountStore>();
+        failing.ListIdsAsync(Arg.Any<CancellationToken>()).Returns([first.Id, second.Id]);
+        failing.FindAsync(Arg.Any<AccountId>(), Arg.Any<CancellationToken>()).Returns<Task<Account?>>(_ => throw new IOException("out of service (a test)"));
+        var said = new List<string>();
+
+        var removed = await new IdleGuests(failing, _activity, _preferences, _clock) { Said = said.Add }.RemoveAsync(_clock.GetUtcNow());
+
+        removed.ShouldBe(0);
+        said.ShouldHaveSingleItem().ShouldStartWith("  Guests: the accounts could not be read, so none was removed");
+        (await _accounts.FindAsync(first.Id, Cancel)).ShouldNotBeNull();
+        (await _activity.FindAsync(gone, Cancel)).ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task One_account_the_store_refuses_to_read_is_named_and_the_idle_guests_still_go()
+    {
+        var guest = await GuestAsync();
+        var kept = await GuestAsync();
+        _clock.Advance(IdleGuests.KeptFor);
+        var refusing = new ListedBeforeStore(_accounts, AccountId.New(), refused: kept.Id);
+        var said = new List<string>();
+
+        var removed = await new IdleGuests(refusing, _activity, _preferences, _clock) { Said = said.Add }.RemoveAsync(_clock.GetUtcNow());
+
+        removed.ShouldBe(1);
+        (await _accounts.FindAsync(guest.Id, Cancel)).ShouldBeNull();
+        (await _accounts.FindAsync(kept.Id, Cancel)).ShouldNotBeNull();
+        said.ShouldHaveSingleItem().ShouldStartWith($"  Account {kept.Id}: its document could not be read");
+    }
+
+    [Fact]
     public async Task Settings_that_cannot_be_listed_still_let_the_idle_guests_go_and_say_so()
     {
         var guest = await GuestAsync();
@@ -233,6 +297,8 @@ public sealed class IdleGuestsTests : IDisposable
 
         public Task<IReadOnlyList<Account>> ListAsync(CancellationToken cancellationToken = default) => inner.ListAsync(cancellationToken);
 
+        public Task<IReadOnlyList<AccountId>> ListIdsAsync(CancellationToken cancellationToken = default) => inner.ListIdsAsync(cancellationToken);
+
         public Task SaveAsync(Account account, CancellationToken cancellationToken = default) => inner.SaveAsync(account, cancellationToken);
 
         public Task<bool> SaveIfUnchangedAsync(Account account, string version, CancellationToken cancellationToken = default) =>
@@ -266,15 +332,22 @@ public sealed class IdleGuestsTests : IDisposable
         public Task<byte[]> SessionKeyAsync(CancellationToken cancellationToken = default) => inner.SessionKeyAsync(cancellationToken);
     }
 
-    /// <summary>The accounts on disk, listed as they were before <paramref name="later" /> was made: an account made since the listing.</summary>
-    private sealed class ListedBeforeStore(IAccountStore inner, AccountId later) : IAccountStore
+    /// <summary>
+    /// The accounts on disk, listed as they were before <paramref name="later" /> was made: an account made since the listing.
+    /// With <paramref name="refused" />, the store refuses to read that one account.
+    /// </summary>
+    private sealed class ListedBeforeStore(IAccountStore inner, AccountId later, AccountId? refused = null) : IAccountStore
     {
         public async Task<IReadOnlyList<Account>> ListAsync(CancellationToken cancellationToken = default) =>
             [.. (await inner.ListAsync(cancellationToken)).Where(account => account.Id != later)];
 
+        public async Task<IReadOnlyList<AccountId>> ListIdsAsync(CancellationToken cancellationToken = default) =>
+            [.. (await inner.ListIdsAsync(cancellationToken)).Where(id => id != later)];
+
         public Task<AccountRead?> ReadAsync(AccountId id, CancellationToken cancellationToken = default) => inner.ReadAsync(id, cancellationToken);
 
-        public Task<Account?> FindAsync(AccountId id, CancellationToken cancellationToken = default) => inner.FindAsync(id, cancellationToken);
+        public Task<Account?> FindAsync(AccountId id, CancellationToken cancellationToken = default) =>
+            id == refused ? throw new UnauthorizedAccessException("refused (a test)") : inner.FindAsync(id, cancellationToken);
 
         public Task SaveAsync(Account account, CancellationToken cancellationToken = default) => inner.SaveAsync(account, cancellationToken);
 

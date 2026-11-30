@@ -698,8 +698,8 @@ test('the account menu holds Settings, Report or suggest and Sign out; the accou
 });
 
 // Settings' ways to sign in (sign-in methods plan, P4), shaped as AccountIdentitiesApiTests answers them.
-async function waysHost(page, { recent = true } = {}) {
-  const ways = { identities: [{ provider: 'google', removable: true }, { provider: 'discord', removable: true }], removals: [], reads: 0 };
+async function waysHost(page, { recent = true, identities = [{ provider: 'google', removable: true }, { provider: 'discord', removable: true }] } = {}) {
+  const ways = { identities, removals: [], reads: 0 };
   if (recent) await page.addInitScript(() => sessionStorage.setItem('downfall.recentSignIn', JSON.stringify({ value: 'r1.proof', at: Date.now() })));
   ways.answer = (route, path) => {
     if (path === '/api/account/identities') { ways.reads += 1; return route.fulfill({ json: { identities: ways.identities } }); }
@@ -742,6 +742,30 @@ test('at 320 px Settings, Account lists the ways to sign in, and removing one as
   await expect(dialog.getByRole('button', { name: 'Add Discord' })).toBeVisible();
   expect(ways.removals).toEqual([['/api/account/identities/discord', 'application/json', { recent: 'r1.proof' }]]);
   expect(ways.reads).toBe(1);
+});
+
+// Shaped as AccountIdentitiesApiTests.A_removal_stopped_before_its_binding_went_is_listed_as_pending_so_the_page_can_finish_it.
+test('at 320 px a way whose removal stopped is drawn to finish removing, and finishing it says it is removed', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const ways = await waysHost(page, { identities: [{ provider: 'google', removable: false, pending: false }, { provider: 'discord', removable: true, pending: true }] });
+  await home(page, { mode: 'google', signIn: offered, ways });
+
+  const dialog = await openAccountSettings(page, 'Account');
+  const rows = dialog.locator('#ways-list > li');
+  await expect(rows.locator('strong')).toHaveText(['Google', 'Discord']);
+  await expect(rows.nth(1)).toContainText('Its removal did not finish. You no longer sign in with it.');
+  const finish = dialog.getByRole('button', { name: 'Finish removing Discord' });
+  expect((await finish.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await expect(dialog.getByRole('button', { name: 'Add Discord' })).toHaveCount(0);
+  await noOverflow(page);
+
+  await finish.click();
+  await expect(page.locator('#action-title')).toHaveText('Finish removing Discord?');
+  await page.locator('#action-confirm').click();
+
+  await expect(page.locator('#ways-note')).toHaveText('Discord removed.');
+  await expect(dialog.getByRole('button', { name: 'Finish removing Discord' })).toHaveCount(0);
+  expect(ways.removals).toEqual([['/api/account/identities/discord', 'application/json', { recent: 'r1.proof' }]]);
 });
 
 test('without a recent sign-in in the tab, removing a way asks to sign in again and asks the host nothing', async ({ page }) => {

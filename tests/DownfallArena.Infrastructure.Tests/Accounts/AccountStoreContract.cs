@@ -14,6 +14,9 @@ public abstract class AccountStoreContract
 
     protected abstract Task<IAccountStore> StoreAsync();
 
+    /// <summary>Writes <paramref name="text" /> where the store opened last keeps the document at <paramref name="path" />, as a hand or a broken write would.</summary>
+    protected abstract Task WriteRawAsync(string path, string text);
+
     private static Account AnAccount(string name = "MarkF") =>
         new(AccountId.New(), AccountIdentities.Of(Mark), Username.Create(name).Value, Now, Generation: 1);
 
@@ -172,6 +175,34 @@ public abstract class AccountStoreContract
         var store = await StoreAsync();
 
         (await store.ListAsync(Cancel)).ShouldBeEmpty();
+        (await store.ListIdsAsync(Cancel)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_ids_listed_are_those_of_the_accounts_kept_and_of_nothing_else_the_store_holds()
+    {
+        var store = await StoreAsync();
+        var mark = AnAccount("MarkF");
+        var gone = AnAccount("Gone");
+        await store.SaveAsync(mark, Cancel);
+        await store.SaveAsync(gone, Cancel);
+        await store.DeleteAsync(gone.Id, Cancel);
+        await store.TryReserveUsernameAsync(new UsernameReservation(mark.Username, mark.Id, Now), Cancel);
+        await store.TryBindSubjectAsync(Mark, mark.Id, Cancel);
+        await store.SessionKeyAsync(Cancel);
+
+        (await store.ListIdsAsync(Cancel)).ShouldBe([mark.Id]);
+    }
+
+    [Fact]
+    public async Task An_account_whose_document_does_not_read_is_still_listed_by_its_id_and_a_stray_document_is_not()
+    {
+        var store = await StoreAsync();
+        var id = AccountId.New();
+        await WriteRawAsync($"accounts/{id.Value}.json", "{ not an account");
+        await WriteRawAsync("accounts/notes.json", "{}");
+
+        (await store.ListIdsAsync(Cancel)).ShouldBe([id]);
     }
 
     [Fact]

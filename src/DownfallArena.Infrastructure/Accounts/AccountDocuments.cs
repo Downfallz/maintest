@@ -33,6 +33,14 @@ internal static class AccountDocuments
 
     public static string AccountPath(AccountId id) => $"{AccountsPrefix}{id.Value}.json";
 
+    /// <summary>The account a document's path names, or null when the path is not an account's.</summary>
+    public static AccountId? AccountOf(string path) =>
+        path.StartsWith(AccountsPrefix, StringComparison.Ordinal)
+        && path.EndsWith(".json", StringComparison.Ordinal)
+        && AccountId.TryParse(path[AccountsPrefix.Length..^".json".Length], out var id)
+            ? id
+            : null;
+
     public static string SubjectPath(ExternalIdentity identity) =>
         $"by-subject/{identity.Provider}/{Convert.ToBase64String(Encoding.UTF8.GetBytes(identity.Subject)).TrimEnd('=').Replace('+', '-').Replace('/', '_')}.json";
 

@@ -1,0 +1,6 @@
+# code-reviewer lessons (branch claude/fix-issues-1285-1289-1218-1286-yajcu4)
+
+- A "retry after the answer was lost" route test that sends the retry with the cookie the first answer set models an answer that arrived: a removal that raises the generation answers the real retry (old cookie) 401 before any new branch runs. Retry with the session from before the first call (#1289, A_removal_asked_again..., b48c2ce).
+- A sweep fixed to read one document at a time leaves its sibling pass on the same store listing whole documents (`SuspendedSeats.ReleaseAsync` on `ListAsync` beside `IdleGuests`): grep every caller of the old list call (#1285, b48c2ce).
+- An "already so, answered 200" branch judged on the host's cached account (30 s `CacheFor`) answers a removal as done while the store still holds the way: a probe with two `AccountApi`s (one caches, the other links) got 200 and the way stayed. Read fresh before a no-op answers a security action as done, and check the fresh account no longer holds the provider (#1289, RemoveWayAsync and GoneMeanwhileAsync, c9b7dd9).
+- A "store outage, say it once" catch placed before the "bad document" catch takes `UnauthorizedAccessException`/`RequestFailedException` of one document as the store's: read each type `StoreFails` holds against a per-document cause before accepting the order (#1285, IdleGuests, c9b7dd9).

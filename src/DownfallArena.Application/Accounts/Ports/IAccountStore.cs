@@ -17,6 +17,12 @@ public interface IAccountStore
     /// </summary>
     Task<IReadOnlyList<Account>> ListAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The id of every account kept, read from where each is kept and not from its document: one whose document no
+    /// longer reads is named too, so a pass over the accounts reads them one at a time and loses only that one (#1285).
+    /// </summary>
+    Task<IReadOnlyList<AccountId>> ListIdsAsync(CancellationToken cancellationToken = default);
+
     /// <summary>The account and the version of what was read, or null when there is none.</summary>
     Task<AccountRead?> ReadAsync(AccountId id, CancellationToken cancellationToken = default);
 
