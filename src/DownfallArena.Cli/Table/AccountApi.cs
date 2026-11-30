@@ -783,34 +783,13 @@ internal sealed class AccountApi
         // A removal that stopped before its binding went keeps the identity apart (#1216): removing it again finishes it.
         if (WayIn(who.Account, name) is not { } identity)
         {
-            // The account this process remembers does not hold it, and another process may have linked it since: the
-            // store is asked before a removal is answered as done already.
-            Account? fresh;
-            try
+            var (linked, answer) = await NotRememberedAsync(who, name);
+            if (linked is not { } found)
             {
-                fresh = await FreshAsync(who.Account.Id);
-            }
-            catch (Exception failure) when (TableRegistry.StoreFails(failure))
-            {
-                Said($"  Way in not removed ({name}) from account {who.Account.Id}: {failure.GetType().Name}.");
-                return WaysUnavailable();
+                return answer!;
             }
 
-            if (fresh is null || fresh.Generation != who.Account.Generation)
-            {
-                return WayRefused(AccountErrors.SessionEnded);
-            }
-
-            if (WayIn(fresh, name) is not { } linked)
-            {
-                // Already so: asked again by a session that still holds, as after a removal finished from another
-                // device, or one whose devices could not be forgotten (#1289). Nothing is written, no session ends,
-                // and the devices are left as they are. A session the removal ended is answered 401 before this.
-                Said($"  Way in already gone ({name}) from account {fresh.Id}.");
-                return Answer(Ways(fresh), who.Renewed);
-            }
-
-            identity = linked;
+            identity = found;
         }
 
         Result<Account> unlinked;
@@ -858,6 +837,38 @@ internal sealed class AccountApi
 
         Said($"  Way in removed ({name}) from account {account.Id}.");
         return Answer(Ways(account), cookie);
+    }
+
+    // The account this process remembers does not hold the way, and another process may have linked it since: the
+    // store is asked before a removal is answered as done already. The identity to remove, or the answer to give.
+    private async Task<(ExternalIdentity? Linked, StudioResponse? Answer)> NotRememberedAsync(SignedIn who, string name)
+    {
+        Account? fresh;
+        try
+        {
+            fresh = await FreshAsync(who.Account.Id);
+        }
+        catch (Exception failure) when (TableRegistry.StoreFails(failure))
+        {
+            Said($"  Way in not removed ({name}) from account {who.Account.Id}: {failure.GetType().Name}.");
+            return (null, WaysUnavailable());
+        }
+
+        if (fresh is null || fresh.Generation != who.Account.Generation)
+        {
+            return (null, WayRefused(AccountErrors.SessionEnded));
+        }
+
+        if (WayIn(fresh, name) is { } linked)
+        {
+            return (linked, null);
+        }
+
+        // Already so: asked again by a session that still holds, as after a removal finished from another device, or
+        // one whose devices could not be forgotten (#1289). Nothing is written, no session ends, and the devices are
+        // left as they are. A session the removal ended is answered 401 before this.
+        Said($"  Way in already gone ({name}) from account {fresh.Id}.");
+        return (null, Answer(Ways(fresh), who.Renewed));
     }
 
     // The identity a removal of the provider takes from the account: the one it signs in with, or the one a removal
