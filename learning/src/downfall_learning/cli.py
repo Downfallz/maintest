@@ -33,6 +33,8 @@ from downfall_learning.knobs import (
 )
 from downfall_learning.mean_policy import mean_policy
 from downfall_learning.paired import format_paired, paired_difference
+from downfall_learning.playtest_tempo import TempoError, format_tempo, read_tempo
+from downfall_learning.playtest_tempo import load_session as load_tempo_session
 from downfall_learning.playtest_timing import TimingError, format_timing, load_session, read_timing
 from downfall_learning.policy import POLICY_FILE, Policy
 from downfall_learning.progress import Progress
@@ -371,6 +373,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_jackknife(commands)
     _add_paired(commands)
     _add_playtest_timing(commands)
+    _add_playtest_tempo(commands)
 
     csv = commands.add_parser("export-csv", help="the wide CSV projection of a dataset")
     csv.add_argument("runs", nargs="+", type=Path, help=RUNS_HELP)
@@ -445,6 +448,19 @@ def _add_playtest_timing(commands: argparse._SubParsersAction) -> None:
     )
     timing.add_argument("-o", "--output", type=Path, help="write the summaries here as well as printing them")
     timing.set_defaults(handler=_playtest_timing)
+
+
+def _add_playtest_tempo(commands: argparse._SubParsersAction) -> None:
+    tempo = commands.add_parser(
+        "playtest-tempo",
+        help="the tempos people took in recorded playtests: the share at Instinct, round by round, and the "
+        "casts that could crit made at Instinct (first-playtest-plan.md, F6)",
+    )
+    tempo.add_argument(
+        "sessions", nargs="+", type=Path, help="recorded session directories (runs/playtest/<id>/)"
+    )
+    tempo.add_argument("-o", "--output", type=Path, help="write the reading here as well as printing it")
+    tempo.set_defaults(handler=_playtest_tempo)
 
 
 def _add_quiet(parser: argparse.ArgumentParser) -> None:
@@ -633,6 +649,25 @@ def _playtest_timing(arguments: argparse.Namespace) -> int:
     print(format_timing(summaries))
     if arguments.output is not None:
         arguments.output.write_text(json.dumps(summaries, indent=2) + "\n", encoding="utf-8")
+        print(f"\nWritten to '{arguments.output}'.")
+    return 0
+
+
+def _playtest_tempo(arguments: argparse.Namespace) -> int:
+    try:
+        sessions = [load_tempo_session(directory) for directory in arguments.sessions]
+    except TempoError as error:
+        print(error, file=sys.stderr)
+        return 1
+    for session in sessions:
+        if session.unreadable:
+            print(
+                f"{session.name}: {session.unreadable} unreadable line(s) of steps skipped.", file=sys.stderr
+            )
+    reading = read_tempo(sessions)
+    print(format_tempo(reading))
+    if arguments.output is not None:
+        arguments.output.write_text(json.dumps(reading, indent=2) + "\n", encoding="utf-8")
         print(f"\nWritten to '{arguments.output}'.")
     return 0
 
@@ -918,6 +953,10 @@ def paired_command() -> int:
 
 def playtest_timing_command() -> int:
     return _run("playtest-timing")
+
+
+def playtest_tempo_command() -> int:
+    return _run("playtest-tempo")
 
 
 def compare_stamps_command() -> int:

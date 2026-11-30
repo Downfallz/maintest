@@ -1,0 +1,248 @@
+"""The tempos people took in recorded playtests, and the criticals they gave up for acting first.
+
+F6 of docs/tabletop/first-playtest-plan.md reads the tempo trade on the bots: every evaluation writes each
+agent's share of creatures at Instinct, round by round, and its casts that could crit made at Instinct
+(``tempo`` in ``evaluation.json``). A person may weigh the trade otherwise, and the bots cannot say how. This
+reads the same two numbers from the sessions people played, from each session's ``steps.jsonl``, whose steps
+name who decided them (docs/learning/artifacts.md), and its ``catalogue.json``, the cards the match was played
+with.
+
+**Only what a person decided is counted.** A step a bot decided, or one that does not say who decided it, is
+left out, and so is a cast whose creature had its tempo chosen by someone else that round (a seat handed over
+between the tempos and the slot): the trade read here is one person choosing a tempo and then a spell.
+
+**A session nobody finished has no steps** (the host holds them in memory until the match closes), so it is
+listed as left out rather than read from its trace, which does not say who decided.
+
+**A cast could crit when its card's chance is above zero.** The engine adds the caster's own chance to the
+spell's (``CritCapable``); the catalogue carries the spell's alone. Every creature's own chance is nought in
+the content played so far, so the two agree; a session played on content where it is not would undercount.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from downfall_learning.artifacts import PERSON
+
+STEPS = "steps.jsonl"
+CATALOGUE = "catalogue.json"
+SPEED = "Speed"
+#: The steps that choose a spell: at the slot (ADR 0110), or as a hidden intent before combat. A hidden
+#: intent's targets are a second step of the same cast and are not counted again.
+CASTS = {"Act": "act:", "Intent": "intent:"}
+#: The engine's names of the two tempos (docs/domain/player-terminology.md).
+INSTINCT = "Quick"
+PRECISION = "Standard"
+
+NO_STEPS = "no steps: the match was not played to its end"
+NOBODY_SAID = "its steps do not say who decided them"
+NO_PERSON = "no step was decided by a person"
+
+
+class TempoError(ValueError):
+    """A session directory the reading cannot use."""
+
+
+@dataclass
+class Seat:
+    """One person on one seat of one session: the tempos they took and the casts that could crit."""
+
+    session: str
+    slot: str
+    decided_by: str
+    rounds: dict[int, list[int]] = field(default_factory=lambda: defaultdict(lambda: [0, 0]))
+    crit_capable_casts: int = 0
+    crit_capable_at_instinct: int = 0
+    casts_without_a_tempo: int = 0
+
+    @property
+    def instinct(self) -> int:
+        return sum(instinct for instinct, _ in self.rounds.values())
+
+    @property
+    def precision(self) -> int:
+        return sum(precision for _, precision in self.rounds.values())
+
+    def summary(self) -> dict:
+        return {
+            "session": self.session,
+            "slot": self.slot,
+            "decidedBy": self.decided_by,
+            "instinct": self.instinct,
+            "precision": self.precision,
+            "instinctShare": share(self.instinct, self.instinct + self.precision),
+            "critCapableCasts": self.crit_capable_casts,
+            "critCapableAtInstinct": self.crit_capable_at_instinct,
+            "critCapableAtInstinctShare": share(self.crit_capable_at_instinct, self.crit_capable_casts),
+        }
+
+
+@dataclass
+class Session:
+    """One recorded table: the seats people played, or why nothing of it is read, and its unreadable lines."""
+
+    name: str
+    seats: list[Seat] = field(default_factory=list)
+    left_out: str | None = None
+    unreadable: int = 0
+
+
+def share(part: int, whole: int) -> float | None:
+    """A share, or nothing when there is nothing to take a share of: nought would read as "never"."""
+    return part / whole if whole else None
+
+
+def could_crit(catalogue: Path) -> frozenset[str]:
+    """The spells of a session's catalogue whose card prints a critical chance above zero."""
+    try:
+        cards = json.loads(catalogue.read_text(encoding="utf-8"))["cards"]
+        return frozenset(str(card["id"]) for card in cards if float(str(card["critical"]).rstrip("%")) > 0)
+    except (json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
+        raise TempoError(f"{catalogue}: not a catalogue of cards with a critical chance ({error}).") from None
+
+
+def acting(action: str, prefix: str) -> tuple[int, str]:
+    """The acting slot and the spell of a cast's key: ``act:1:spell:pummel:v1:3`` is slot 1 and Pummel.
+
+    A spell id is three segments (``spell:<name>:v<n>``); what follows it at the slot is the targets.
+    """
+    slot, *rest = action.removeprefix(prefix).split(":")
+    return int(slot), ":".join(rest[:3])
+
+
+def load_session(directory: Path) -> Session:
+    """A session directory as the host recorded it, or as an export unzipped under ``runs/``."""
+    steps, catalogue = directory / STEPS, directory / CATALOGUE
+    if not steps.is_file() or not catalogue.is_file():
+        raise TempoError(f"{directory}: no {STEPS} and {CATALOGUE} here; is it a recorded session?")
+    crits = could_crit(catalogue)
+    session = Session(directory.name)
+    seats: dict[tuple[str, str], Seat] = {}
+    # The tempo a person chose, by match, seat, round and the creature's slot on that seat's board.
+    tempos: dict[tuple[str, str, int, int], str] = {}
+    read = said = 0
+    for line in steps.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            step = json.loads(line)
+            kind, action, slot = str(step["kind"]), str(step["action"]), str(step["slot"])
+            match, round_ = str(step["matchId"]), int(step["round"])
+            decided_by = step.get("decidedBy")
+            is_tempo, cast = kind == SPEED, CASTS.get(kind)
+            if is_tempo:
+                _, creature, tempo = action.split(":")
+                where, what = int(creature), tempo
+            elif cast is not None:
+                where, what = acting(action, cast)
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError):
+            # A host stopped mid-write leaves its last line cut; the lines before it are still the session.
+            session.unreadable += 1
+            continue
+        read += 1
+        said += decided_by is not None
+        if decided_by is None or str(decided_by).split(":", 1)[0] != PERSON or not (is_tempo or cast):
+            continue
+        seat = seats.setdefault((slot, str(decided_by)), Seat(session.name, slot, str(decided_by)))
+        if is_tempo:
+            tempos[(match, slot, round_, where)] = what
+            seat.rounds[round_][0 if what == INSTINCT else 1] += 1
+        elif what in crits:
+            taken = tempos.get((match, slot, round_, where))
+            if taken is None:
+                seat.casts_without_a_tempo += 1
+            else:
+                seat.crit_capable_casts += 1
+                seat.crit_capable_at_instinct += taken == INSTINCT
+    session.seats = [seats[key] for key in sorted(seats)]
+    if not session.seats:
+        session.left_out = NO_STEPS if not read else NOBODY_SAID if not said else NO_PERSON
+    return session
+
+
+def read_tempo(sessions: Iterable[Session]) -> dict:
+    """Every seat a person played, summed as an evaluation sums a side, and each seat beside the sum."""
+    sessions = list(sessions)
+    seats = [seat for session in sessions for seat in session.seats]
+    rounds: dict[int, list[int]] = defaultdict(lambda: [0, 0])
+    for seat in seats:
+        for number, (instinct, precision) in seat.rounds.items():
+            rounds[number][0] += instinct
+            rounds[number][1] += precision
+    instinct = sum(seat.instinct for seat in seats)
+    precision = sum(seat.precision for seat in seats)
+    capable = sum(seat.crit_capable_casts for seat in seats)
+    at_instinct = sum(seat.crit_capable_at_instinct for seat in seats)
+    return {
+        "sessions": sum(1 for session in sessions if session.seats),
+        "leftOut": [
+            {"session": session.name, "reason": session.left_out}
+            for session in sessions
+            if session.left_out is not None
+        ],
+        "instinct": instinct,
+        "precision": precision,
+        "instinctShare": share(instinct, instinct + precision),
+        "rounds": [
+            {
+                "round": number,
+                "instinct": rounds[number][0],
+                "precision": rounds[number][1],
+                "instinctShare": share(rounds[number][0], sum(rounds[number])),
+            }
+            for number in sorted(rounds)
+        ],
+        "critCapableCasts": capable,
+        "critCapableAtInstinct": at_instinct,
+        "critCapableAtInstinctShare": share(at_instinct, capable),
+        "castsWithoutATempo": sum(seat.casts_without_a_tempo for seat in seats),
+        "seats": [seat.summary() for seat in seats],
+    }
+
+
+def format_tempo(reading: dict) -> str:
+    """The sum, then the rounds, then each seat: a few people are not one player, so none hides in the sum."""
+
+    def percent(value: float | None) -> str:
+        return "-" if value is None else f"{value:.0%}"
+
+    def tempos(row: dict) -> str:
+        return f"{percent(row['instinctShare'])} ({row['instinct']} of {row['instinct'] + row['precision']})"
+
+    def crits(row: dict) -> str:
+        return (
+            f"{percent(row['critCapableAtInstinctShare'])} "
+            f"({row['critCapableAtInstinct']} of {row['critCapableCasts']})"
+        )
+
+    lines = [
+        f"{reading['sessions']} session(s), {len(reading['seats'])} seat(s) played by a person.",
+        *(f"Left out: {left['session']} ({left['reason']})." for left in reading["leftOut"]),
+        "",
+        f"Creatures at Instinct: {tempos(reading)}.",
+        f"Casts that could crit, made at Instinct: {crits(reading)}.",
+    ]
+    if reading["castsWithoutATempo"]:
+        lines.append(
+            f"{reading['castsWithoutATempo']} cast(s) that could crit are not counted: "
+            "the person did not choose that creature's tempo."
+        )
+    if reading["rounds"]:
+        lines += ["", "| Round | At Instinct |", "| --- | --- |"]
+        lines += [f"| {row['round']} | {tempos(row)} |" for row in reading["rounds"]]
+    if reading["seats"]:
+        lines += [
+            "",
+            "| Session | Seat | Who | At Instinct | Could crit, at Instinct |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        lines += [
+            f"| {seat['session']} | {seat['slot']} | {seat['decidedBy']} | {tempos(seat)} | {crits(seat)} |"
+            for seat in reading["seats"]
+        ]
+    return "\n".join(lines)

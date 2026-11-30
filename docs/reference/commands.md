@@ -1053,6 +1053,17 @@ Recorded sessions read for the time per decision, by combat declaration; `--two-
 by two people on two devices and times their rounds too, which nothing a session records can tell from hotseat
 (docs/tabletop/free-activation-playtest.md).
 
+### playtest-tempo
+
+```bash
+uv run --project learning playtest-tempo runs/playtest/<id>/ ...
+```
+
+Recorded sessions read for the tempos people took: the share of their creatures at Instinct, round by round, and
+their casts that could crit made at Instinct, the two numbers `evaluate` writes of a bot under `tempo`. Only steps
+a person decided are counted; each seat is printed beside the sum; a session nobody finished has no steps and is
+listed as left out. `-o` writes the reading (F6 of docs/tabletop/first-playtest-plan.md).
+
 ### declaration-reading.py
 
 ```bash

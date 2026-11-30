@@ -362,6 +362,11 @@ Each stage is one pull request that leaves the gate green.
    the match's Settings button no longer overlaps the menu's button on `round-end`: they sit 1 px apart at 320 and
    390 px. Three walks on the fix's branch and `main`'s two runs since F6 agree. The access list's two lines for the
    overlap are cut. The overlap was not unsteady: the walks that reported it ran on trees without F6.
+   *The lookahead and the pool (2026-11-30, #1328)*: read in the
+   [journal's second entry of 2026-11-30](../learning/journal/2026-11-30-02-the-lookahead-held-to-instinct-holds-level-held-to-precision-scores-a-quarter.md).
+   *The reader of human games (2026-11-30, #1328)*: `playtest-tempo` reads the same two numbers from recorded
+   sessions (`docs/reference/commands.md`), from the steps a person decided, each seat beside the sum. On 20 recorded
+   Greedy matches it counts what the traces count. No human game is read yet: the host holds none.
 
 F1 to F3 are words and one line of projection: a session each. F4 and F5 are a pass each. F6 can run beside them,
 since it touches no page.
