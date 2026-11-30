@@ -432,7 +432,7 @@ function announceRound(round: number | null, quiet = false, mutation = false) {
 }
 let matchShown = '', lastMutationReveal: number | null = null, mutationOpened = '', spellOpened = '', orderShown = false;
 // `dockMoved`: a docked choice or the targets' dock changed the field's room, and the field is not resized for it yet.
-// Its size observer tells it a frame later, and a host on a near network answers a cast sooner than that (#1295).
+// The field's size observer reports it a frame later, and a host on a near network can answer a cast sooner (#1295).
 let dockShape = '', dockMoved = false;
 function fieldOwesResize() {
   const mount = $('phaser-mount');
@@ -505,8 +505,10 @@ function render() {
   const spellsHeld = playbackState.active || replay.active || upkeep.model().pending || orderUI.isReading() || orderUI.isOpening();
   controls.render(action, catalogue, growth.highlights(action, visible() && !playbackState.active && !replay.active), spellsHeld);
   const shape = `${$('battle').dataset.combat}|${$<HTMLDialogElement>('planning-dialog').open && ['Evolution', 'Speed', 'TieOrder'].includes($('planning-dialog').dataset.kind ?? '')}`;
-  // Read where the dock changes, at rest too: the results of a cast can start before the field hears its dock left.
+  // Read where the dock changes, at rest too: a cast's results can start before the field hears that its dock left.
+  // A room given back before any resize came owes nothing: the next resize would be forgiven as the dock's otherwise.
   if (shape !== dockShape) { dockShape = shape; dockMoved = fieldOwesResize(); }
+  else if (dockMoved && !playbackState.active && !fieldOwesResize()) dockMoved = false;
   planningUI.render(planning.model(), catalogue); atlasUI.refresh(catalogue); matchUI.render(); servicesUI.render(); reactionsUI.render(); historyUI.render(history.model());
   // No command is offered while results are still to be read: the next choice appears once the player has
   // seen what led to it (ADR 0139). Skip all remains the deliberate way out, except past an opponent's action.

@@ -94,8 +94,8 @@ public sealed class DiscordSignInTests : IDisposable
         _discord.RevokeHeld = new TaskCompletionSource();
         var signing = Discord(patience: Hour).SignInAsync(Proof(), Cancel);
 
-        // The player is known once the revocation is asked: the host's patience then passes on the clock, never on a
-        // loaded machine's own time, which the exchange and the user's read could spend first (#1284).
+        // The player is already known once the revocation is asked. Only then does the test move the clock past the
+        // host's patience, so a loaded machine cannot spend it before the exchange and the user's read are done (#1284).
         await _discord.RevokeAsked.Task.WaitAsync(Cancel);
         _clock.Advance(Hour);
 

@@ -71,7 +71,7 @@ export class BattleScene extends Phaser.Scene implements Restful {
   private drawnAt = '';
   onLayout: (positions: Placement[]) => void = () => {};
   onReady: () => void = () => {};
-  /** The field resized while an action plays, and while none does: a real change of its size, each said once. */
+  /** Called once per real change of the field's size: `onResizeDuringPlayback` while an action plays, `onResizeAtRest` when none does. */
   onResizeDuringPlayback: () => void = () => {};
   onResizeAtRest: () => void = () => {};
   onImpact: () => void = () => {};
@@ -163,9 +163,9 @@ export class BattleScene extends Phaser.Scene implements Restful {
     this.drawnAt = `${this.scale.width}x${this.scale.height}`;
     this.scale.on('resize', () => {
       this.fitCamera();
-      // The renderer says `resize` twice for a mount that changed: once when it notices the mount's box, its own size
-      // untouched (it looks twice a second), and once when the page resizes it (boot.ts). Only the second is the field
-      // resized; the first, taken for it, passed over a cast whose dock had just left (#1295).
+      // The renderer says `resize` twice for a mount that changed. Once when it notices the mount's box, its own size
+      // untouched (it looks twice a second). Once when the page resizes it (boot.ts). Only the second is a real
+      // resize. The first was mistaken for one and passed over a cast whose dock had just left (#1295).
       const size = `${this.scale.width}x${this.scale.height}`, resized = size !== this.drawnAt;
       this.drawnAt = size;
       if (resized && this.state && playing(this.state)) this.onResizeDuringPlayback(); else if (resized) this.onResizeAtRest();

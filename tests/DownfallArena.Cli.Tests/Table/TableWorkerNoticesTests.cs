@@ -137,7 +137,7 @@ public sealed class TableWorkerNoticesTests : IDisposable
         var mark = await PlayerAsync("MarkF");
         var gone = AccountId.New();
 
-        // The seat that is gone comes first: once the other's bell is written, the worker has been past it.
+        // The seat that is gone comes first: once the other seat's bell is written, the worker has passed the gone seat.
         await WorkedToItsEndAsync(gone, mark, sender: null, devices: false, told: [mark]);
 
         (await Log.ListAsync(gone, Cancel)).ShouldBeEmpty();

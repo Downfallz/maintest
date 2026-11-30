@@ -884,6 +884,8 @@ internal sealed class TableComposer
             return;
         }
 
+        // One seat after the other, in seat order: `TableWorkerNoticesTests` waits on the last seat's bell to know the
+        // worker has been past the first (#1292).
         for (var index = 0; index < table.Seats.Count; index++)
         {
             if (owners[index] is not { } account)

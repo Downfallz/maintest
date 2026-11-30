@@ -235,7 +235,7 @@ test('a resize that keeps the orientation keeps the held result', async ({ page 
   expect(h.errors).toEqual([]);
 });
 
-// The field's size observer, held: what it saw is told only when the test says so, as on a machine whose frame comes
+// The field's size observer, held: it reports what it saw only when the test says so, as on a machine whose frame comes
 // after the host's answer. `holdResizes` starts the hold and `releaseResizes` tells what was held; `resizesHeld` counts it.
 function heldResizes() {
   const Real = window.ResizeObserver; let held = null;
@@ -267,6 +267,7 @@ test('a cast answered before the field heard its dock leave is played, and what 
   // The resize lands while the cast plays. It is the dock's, so the cast is laid out again and nothing is passed over.
   await page.evaluate(() => window.releaseResizes()); await page.clock.runFor(50);
   await expect(page.locator('#battle')).toHaveAttribute('data-sequence', '10');
+  // The rest of the cast's play: 650 ms of it already ran above.
   await page.clock.runFor(WINDUP_MS + IMPACT_MS + SETTLE_MS - 650);
   await expect(page.locator('#battle')).toHaveAttribute('data-sequence', '11');
   await page.clock.runFor(WINDUP_MS + IMPACT_MS); await expect(page.locator('#playback-next')).toBeEnabled();

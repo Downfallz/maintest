@@ -124,8 +124,8 @@ public abstract class CodeExchangeSignIn : ISignInProvider, IDisposable
         try
         {
             Admit();
-            // Counted on the host's clock, as the minute's exchanges and a hold-back are: a test moves it, and waits
-            // on nothing a loaded machine stretches (#1284).
+            // Counted on the host's clock, as the minute's exchanges and a hold-back are: a test moves it, so no test
+            // waits on real time, which a loaded machine stretches (#1284).
             using var waited = new CancellationTokenSource(_patience, _clock);
             using var patience = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, waited.Token);
             try
