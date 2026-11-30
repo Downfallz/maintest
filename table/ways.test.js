@@ -70,6 +70,31 @@ test('finishing a removal that stopped is a DELETE of that way, and says it is r
   assert.equal(doc.getElementById('action-detail').textContent, finishWords('discord').detail);
 });
 
+// A host of the revision before #1289 still refuses a removal that already went through; the way is gone all the same.
+for (const [pending, said] of [[true, 'Discord removed.'], [false, 'Discord removed. Other devices are signed out.']]) {
+  test(`a ${pending ? 'finish' : 'removal'} the host says went through already reads the list again and says removed, not a refusal`, async () => {
+    const doc = page();
+    const session = tab();
+    session.setItem('downfall.recentSignIn', JSON.stringify({ value: 'R', at: Date.now() }));
+    const held = pending ? stopped : [{ provider: 'google', removable: true, pending: false }, { provider: 'discord', removable: true, pending: false }];
+    const reads = [{ identities: held }, { identities: [{ provider: 'google', removable: false, pending: false }] }];
+    const gone = Object.assign(new Error('This account does not use that way to sign in.'), { status: 404, code: 'Account.IdentityNotLinked' });
+    const ways = mountWays(doc, { request: async (path, body, _, method) => { if (method === 'DELETE') throw gone; return reads.shift(); }, session });
+    ways.setAccount({ id: 'a1', username: 'MarkF' }, me);
+    await ways.shown('account');
+    const dialog = doc.getElementById('action-dialog');
+    dialog.showModal = () => { dialog.returnValue = 'confirm'; dialog.listeners.close(); };
+
+    await doc.getElementById('ways-list').children[1].children.at(-1).listeners.click();
+
+    assert.equal(doc.getElementById('ways-note').textContent, said);
+    assert.equal(doc.getElementById('ways-problem').hidden, true);
+    assert.equal(reads.length, 0);
+    // Discord is offered to add again, or not at all: its row to remove is gone.
+    assert.ok([...doc.getElementById('ways-list').children].every(item => !/Remove|Finish/.test(item.children.at(-1).textContent ?? '')));
+  });
+}
+
 test('finishing a removal asks first in words that say this device stays signed in and pop-ups stop, and no sign-out', () => {
   const words = finishWords('discord');
 

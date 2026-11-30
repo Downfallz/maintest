@@ -158,6 +158,7 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
     button.className = 'secondary';
     button.textContent = pending ? 'Finish removing' : 'Remove';
     button.setAttribute('aria-label', `${pending ? 'Finish removing' : 'Remove'} ${wayName(provider)}`);
+    const removedLine = pending ? `${wayName(provider)} removed.` : `${wayName(provider)} removed. Other devices are signed out.`;
     button.addEventListener('click', async () => {
       quiet();
       const recent = recentOrAsk();
@@ -171,11 +172,17 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
         if (asking !== account?.id) return;
         draw(answer.identities);
         // The row and its button are gone: the line saying what happened takes the focus.
-        say('ways-note', pending ? `${wayName(provider)} removed.` : `${wayName(provider)} removed. Other devices are signed out.`);
+        say('ways-note', removedLine);
         el('ways-note').focus?.();
       } catch (error) {
         button.disabled = false;
-        refused(error);
+        if (error.code !== 'Account.IdentityNotLinked') { refused(error); return; }
+        // The way went already, by an earlier try whose answer was lost or from another device (#1289): the list
+        // is read again, and the line says what the player asked for is so.
+        await refresh();
+        if (asking !== account?.id) return;
+        say('ways-note', removedLine);
+        el('ways-note').focus?.();
       }
     });
     return button;

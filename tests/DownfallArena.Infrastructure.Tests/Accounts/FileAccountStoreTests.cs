@@ -20,6 +20,18 @@ public sealed class FileAccountStoreTests : AccountStoreContract, IDisposable
     }
 
     [Fact]
+    public async Task An_account_whose_document_does_not_read_is_still_listed_by_its_id_and_a_stray_file_is_not()
+    {
+        var store = await StoreAsync();
+        var id = SharedKernel.Identifiers.AccountId.New();
+        Directory.CreateDirectory(Path.Combine(_root, "accounts"));
+        await File.WriteAllTextAsync(Path.Combine(_root, "accounts", $"{id.Value}.json"), "{ not an account", Cancel);
+        await File.WriteAllTextAsync(Path.Combine(_root, "accounts", "notes.json"), "{}", Cancel);
+
+        (await store.ListIdsAsync(Cancel)).ShouldBe([id]);
+    }
+
+    [Fact]
     public async Task An_account_written_before_it_could_hold_several_identities_reads_as_one()
     {
         var store = await StoreAsync();

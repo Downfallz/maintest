@@ -172,6 +172,23 @@ public abstract class AccountStoreContract
         var store = await StoreAsync();
 
         (await store.ListAsync(Cancel)).ShouldBeEmpty();
+        (await store.ListIdsAsync(Cancel)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_ids_listed_are_those_of_the_accounts_kept_and_of_nothing_else_the_store_holds()
+    {
+        var store = await StoreAsync();
+        var mark = AnAccount("MarkF");
+        var gone = AnAccount("Gone");
+        await store.SaveAsync(mark, Cancel);
+        await store.SaveAsync(gone, Cancel);
+        await store.DeleteAsync(gone.Id, Cancel);
+        await store.TryReserveUsernameAsync(new UsernameReservation(mark.Username, mark.Id, Now), Cancel);
+        await store.TryBindSubjectAsync(Mark, mark.Id, Cancel);
+        await store.SessionKeyAsync(Cancel);
+
+        (await store.ListIdsAsync(Cancel)).ShouldBe([mark.Id]);
     }
 
     [Fact]

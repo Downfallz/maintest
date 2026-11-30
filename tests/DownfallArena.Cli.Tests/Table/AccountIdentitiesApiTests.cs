@@ -475,15 +475,58 @@ public sealed class AccountIdentitiesApiTests : IDisposable
     }
 
     [Fact]
-    public async Task A_provider_the_account_does_not_use_cannot_be_removed()
+    public async Task Removing_a_way_the_account_does_not_use_answers_the_ways_as_they_are_and_changes_nothing()
     {
         var api = await ApiAsync();
+        var devices = new AccountDevices(new FileDeviceStore(_root), _clock);
+        api.Devices = devices;
         var session = await MarkSignedInAsync(api);
+        var other = await MarkSignedInAsync(api);
+        var id = (await Registry().FindAsync(Mark, Cancel))!.Id;
+        await devices.AddAsync(id, new PushDevice("https://fcm.googleapis.com/fcm/send/phone", "key", "auth", _clock.GetUtcNow()), Cancel);
 
         var answer = await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(session));
 
-        answer.Status.ShouldBe(404);
-        Error(answer).ShouldBe("Account.IdentityNotLinked");
+        answer.Status.ShouldBe(200);
+        Providers(answer).ShouldBe(["google"]);
+        (await api.HandleAsync("GET", Route, "", Signed(other))).Status.ShouldBe(200);
+        (await devices.ListAsync(id, Cancel)).ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task A_removal_asked_again_after_it_went_through_answers_the_ways_left_and_not_a_refusal()
+    {
+        var api = await ApiAsync();
+        var session = await MarkSignedInAsync(api);
+        await api.HandleAsync("POST", Route + "/discord", Proof(MarkOnDiscord.Subject), Signed(session));
+        var removed = await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(session));
+
+        var again = await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(Session(removed)));
+
+        removed.Status.ShouldBe(200);
+        again.Status.ShouldBe(200);
+        Providers(again).ShouldBe(["google"]);
+        (await api.HandleAsync("GET", Route, "", Signed(Session(removed)))).Status.ShouldBe(200);
+    }
+
+    [Fact]
+    public async Task A_stopped_removal_finished_once_then_asked_again_answers_the_ways_left_and_not_a_refusal()
+    {
+        var api = await ApiAsync();
+        var session = await MarkSignedInAsync(api);
+        await api.HandleAsync("POST", Route + "/discord", Proof(MarkOnDiscord.Subject), Signed(session));
+        _store.FailNextUnbinding = true;
+        await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(session));
+        var phone = await MarkSignedInAsync(api);
+        var laptop = await MarkSignedInAsync(api);
+        var finished = await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(phone));
+
+        var again = await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(laptop));
+
+        finished.Status.ShouldBe(200);
+        again.Status.ShouldBe(200);
+        Providers(again).ShouldBe(["google"]);
+        Json(again).GetProperty("identities").EnumerateArray().ShouldAllBe(way => !way.GetProperty("pending").GetBoolean());
     }
 
     [Fact]
@@ -586,6 +629,8 @@ public sealed class AccountIdentitiesApiTests : IDisposable
         public Task<AccountRead?> ReadAsync(AccountId id, CancellationToken cancellationToken = default) => inner.ReadAsync(id, cancellationToken);
 
         public Task<IReadOnlyList<Account>> ListAsync(CancellationToken cancellationToken = default) => inner.ListAsync(cancellationToken);
+
+        public Task<IReadOnlyList<AccountId>> ListIdsAsync(CancellationToken cancellationToken = default) => inner.ListIdsAsync(cancellationToken);
 
         public Task SaveAsync(Account account, CancellationToken cancellationToken = default) => inner.SaveAsync(account, cancellationToken);
 

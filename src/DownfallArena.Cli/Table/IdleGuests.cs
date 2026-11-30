@@ -23,17 +23,16 @@ internal sealed class IdleGuests(IAccountStore accounts, IAccountActivityStore a
     /// <summary>
     /// Removes every guest last used <see cref="KeptFor" /> or more before <paramref name="now" />, and says how many went;
     /// then forgets the settings, Tutorials and activity left by an account that is gone.
+    /// An account whose document does not read is named, and neither removed nor taken for gone (#1285).
     /// </summary>
     public async Task<int> RemoveAsync(DateTimeOffset now)
     {
-        List<Account> guests;
+        var guests = new List<Account>();
         HashSet<SharedKernel.Identifiers.AccountId> listed;
         Dictionary<SharedKernel.Identifiers.AccountId, AccountActivity> used;
         try
         {
-            var all = await accounts.ListAsync();
-            guests = [.. all.Where(account => account.IsGuest)];
-            listed = [.. all.Select(account => account.Id)];
+            listed = [.. await accounts.ListIdsAsync()];
             used = (await activity.ListAsync()).ToDictionary(one => one.Account);
         }
         catch (Exception failure) when (Unreadable(failure))
@@ -41,6 +40,23 @@ internal sealed class IdleGuests(IAccountStore accounts, IAccountActivityStore a
             // The pass goes on without this stage: the next one removes them.
             Said($"  Guests: the accounts could not be listed, so none was removed: {HttpHost.OneLine(failure)}");
             return 0;
+        }
+
+        // Read one at a time: a document that does not read is named and stays listed, so nothing kept for it is
+        // forgotten, and every other guest still goes (#1285).
+        foreach (var id in listed)
+        {
+            try
+            {
+                if (await accounts.FindAsync(id) is { IsGuest: true } guest)
+                {
+                    guests.Add(guest);
+                }
+            }
+            catch (Exception failure) when (Unreadable(failure))
+            {
+                Said($"  Account {id}: its document could not be read, so it is left as it is: {HttpHost.OneLine(failure)}");
+            }
         }
 
         var removed = 0;

@@ -167,6 +167,14 @@ internal sealed class MemoryAccountStore : IAccountStore
         }
     }
 
+    public Task<IReadOnlyList<AccountId>> ListIdsAsync(CancellationToken cancellationToken = default)
+    {
+        lock (Accounts)
+        {
+            return Task.FromResult<IReadOnlyList<AccountId>>([.. Accounts.Keys]);
+        }
+    }
+
     public async Task SaveAsync(Account account, CancellationToken cancellationToken = default)
     {
         await BeforeWriteAsync(cancellationToken);

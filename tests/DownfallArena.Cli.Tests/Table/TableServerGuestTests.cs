@@ -250,6 +250,8 @@ public sealed class TableServerGuestTests : IAsyncDisposable
 
         public Task<IReadOnlyList<Account>> ListAsync(CancellationToken cancellationToken = default) => inner.ListAsync(cancellationToken);
 
+        public Task<IReadOnlyList<AccountId>> ListIdsAsync(CancellationToken cancellationToken = default) => inner.ListIdsAsync(cancellationToken);
+
         public Task<AccountRead?> ReadAsync(AccountId id, CancellationToken cancellationToken = default) =>
             Failing ? throw new IOException("The account store is out of service (a test).") : inner.ReadAsync(id, cancellationToken);
 

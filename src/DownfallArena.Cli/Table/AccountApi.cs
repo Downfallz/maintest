@@ -762,7 +762,8 @@ internal sealed class AccountApi
     /// Removes a way into the signed-in account (ADR 0204), whether or not the host still offers its provider; never
     /// the last. Every session of the account ends with it, and its devices are forgotten, as with "sign out
     /// everywhere": whoever came in through it is out. The browser that asked is handed a new session, even when
-    /// forgetting the devices fails after the removal. Asks for a recent sign-in.
+    /// forgetting the devices fails after the removal. Asks for a recent sign-in. A way the account does not use, or
+    /// no longer, is answered the ways as they are: asking again after the removal went through is no refusal (#1289).
     /// </summary>
     private async Task<StudioResponse> RemoveWayAsync(string name, string body, AccountRequest request)
     {
@@ -779,7 +780,9 @@ internal sealed class AccountApi
         // A removal that stopped before its binding went keeps the identity apart (#1216): removing it again finishes it.
         if ((who.Account.Identities.ByProvider(name) ?? (who.Account.Unbinding is { } pending && pending.Provider == name ? pending : null)) is not { } identity)
         {
-            return WayRefused(AccountErrors.IdentityNotLinked);
+            // Already so: a removal asked again after it went through, its answer lost or finished from another
+            // device (#1289). Nothing is written, no session ends, and the devices are left as they are.
+            return Answer(Ways(who.Account), who.Renewed);
         }
 
         Result<Account> unlinked;

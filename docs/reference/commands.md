@@ -689,6 +689,7 @@ days, forgotten with the account. `GET /api/account/notices` lists it, newest fi
   identity that provider's proof vouches for, under the same per-address count as a sign-in (one per provider; `409 Account.IdentityTaken` when another account
   uses it), and `DELETE /api/account/identities/<provider>` removes one unless it is the last (`409 Account.LastIdentity`),
   or finishes a removal of that provider that stopped before its entry went (#1216).
+  Asked again once the way is gone, it answers the ways left and changes nothing (#1289).
   Both ask for a sign-in of this account made in the last ten minutes: every sign-in's answer carries `recent`,
   which the page sends back; without it they answer `403 Account.SignInAgain`. A removal ends every other session of
   the account and forgets its devices. The console says

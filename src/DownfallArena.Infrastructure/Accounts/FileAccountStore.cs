@@ -55,6 +55,17 @@ public sealed class FileAccountStore : IAccountStore
         return accounts;
     }
 
+    public Task<IReadOnlyList<AccountId>> ListIdsAsync(CancellationToken cancellationToken = default)
+    {
+        var directory = FullPath(AccountDocuments.AccountsPrefix);
+        IReadOnlyList<AccountId> ids = Directory.Exists(directory)
+            ? [.. Directory.EnumerateFiles(directory, "*.json")
+                .Select(path => AccountDocuments.AccountOf(AccountDocuments.AccountsPrefix + Path.GetFileName(path)))
+                .OfType<AccountId>()]
+            : [];
+        return Task.FromResult(ids);
+    }
+
     public async Task SaveAsync(Account account, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(account);
