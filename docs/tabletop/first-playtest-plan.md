@@ -312,8 +312,12 @@ Each stage is one pull request that leaves the gate green.
    the opponent's card in full fails axe's `label-content-name-mismatch` (#1321; F4 took it for the header's, it is
    the card's name).
    The header's "three overlaps" F4 left here were the card's words under History, fixed; what the measure still
-   counts is one creature's button over its neighbour's on the field. The `ux-designer` wrote no brief and read no
-   film, `/reviewers` was not run and no page of sheets was published: the session ran out of budget. F3's
+   counts is one creature's button over its neighbour's on the field. The `ux-designer` wrote its brief after the build,
+   not before, and read the two films against it: it asked two changes. The Mutation Tree's two tools, wrapped on
+   three and two lines, say their words on one line from 1200 px. The acting creature's card out of the order row
+   beside a docked sheet joined #1319. It also found the field's result labels far over their creature and a shift
+   of 0.26 at the round's end, both there before, both #1323. `/reviewers` was not run and no page of sheets was
+   published: the session ran out of budget. F3's
    leftovers were read on this film only at 1280: the long forms fit; 620 to 759 px is held by the spec, not filmed.
 6. **F6, the tempo trade read.** The held-tempo agent, the batches, the journal entry, the `stats-reviewer`. Tests:
    the agent's unit tests; the entry's numbers come with their three seeds.

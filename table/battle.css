@@ -2324,6 +2324,11 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
   .battle-page[data-home="member"]:has(#combat-dialog[open]) .home-header { right: calc(var(--spell-width) + 12px); }
   .battle-page[data-home="member"]:has(#planning-dialog:is([data-kind="Evolution"],[data-kind="Speed"],[data-kind="TieOrder"])[open]) .home-header { right: calc(var(--mutation-width) + 12px); }
 }
+/* The Mutation Tree's two tools are held to 108 px and wrap, for a phone's sheet. A panel of 456 px and more (a
+   screen from 1200 px) has the room beside the title: each says its words on one line (F5, the designer's read). */
+@media (min-width: 1200px) {
+  #planning-dialog[data-kind="Evolution"] .planning-tools .planning-action { max-width: none; white-space: nowrap; }
+}
 /* The Tempo sheet has nothing under its choices but its foot: on a tall panel the spell reference takes the room
    the Mutation Tree keeps for a mutation's preview, where it was cut at 48 % of the screen over an empty half. */
 @media (min-width: 760px) and (min-height: 600px) {
