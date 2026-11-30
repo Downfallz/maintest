@@ -436,7 +436,7 @@ public sealed class HeuristicAgentTests
     private static async Task<BenchmarkDigest> DigestAsync()
     {
         var store = new MatchStore();
-        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory()));
+        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory()), TestContent.Resources);
         var rules = MatchStore.TwoOnTwo(roundCap: 8);
         var stamp = RunStamp.Create(new EngineVersion("abc123def456", false), TestContent.Resources, rules, FeatureSchema.Build(TestContent.Resources, rules), "Greedy", "Random", 1);
         var scenario = new EvaluationScenario { RuleSet = rules, Roster = MatchStore.Roster(rules), AgentA = AgentSpec.Greedy, AgentB = AgentSpec.Random, Seeds = [3, 4] };

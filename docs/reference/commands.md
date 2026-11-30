@@ -242,10 +242,14 @@ dotnet run --project src/DownfallArena.Cli -- evaluate --p1 explore:0.2:lookahea
 
 Agents: `random`, `greedy`, `lookahead[:<rounds>x<rollouts>][:<weights.json>|:<agent>]`,
 `minimax[:<rounds>x<rollouts>][:<weights.json>|:<agent>]`, `heuristic:<weights.json>`, `policy:<policy.json>`,
-`explore:<rate>[:<agent>]`, `opening:<package>+<package>[:<agent>]`.
+`explore:<rate>[:<agent>]`, `opening:<package>+<package>[:<agent>]`, `tempo:instinct|precision[:<agent>]`.
 
 - `opening` buys those packages with its round-1 picks and plays the rest as greedy or the agent named
   (ADR 0109).
+- `tempo` holds every creature to Instinct or to Precision, every round, and plays the rest as greedy or the agent
+  named (F6 of `docs/tabletop/first-playtest-plan.md`). Every evaluation prints each agent's tempo, the share of its
+  creatures at Instinct round by round and the casts that could crit it made at Instinct, and writes it under `tempo` in the
+  report.
 - `explore` deviates from greedy, or from the agent named: `heuristic:<weights.json>`, `policy:<policy.json>`,
   or a bare path as the weights shorthand.
 - `lookahead` and `minimax` play the seats they guess as the agent named, e.g. `lookahead:policy:<policy.json>`,

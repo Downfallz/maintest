@@ -28,4 +28,7 @@ public enum AgentKind
 
     /// <summary>Another agent whose round-1 picks buy the packages the spec names: <c>opening:brute+occultist</c>, Greedy unless a third segment names another (ADR 0109).</summary>
     Opening,
+
+    /// <summary>Another agent whose creatures all take the tempo the spec names, every round: <c>tempo:instinct</c>, Greedy unless a third segment names another (F6 of docs/tabletop/first-playtest-plan.md).</summary>
+    Tempo,
 }

@@ -28,6 +28,9 @@ public sealed record AgentReport
 
     public required int Criticals { get; init; }
 
+    /// <summary>The tempos it took, round by round, and its casts that could crit made at Instinct (F6).</summary>
+    public TempoReading Tempo { get; init; } = TempoReading.None;
+
     public double FizzleRate => Actions == 0 ? 0 : (double)Fizzles / Actions;
 
     public double CriticalRate => Actions == 0 ? 0 : (double)Criticals / Actions;

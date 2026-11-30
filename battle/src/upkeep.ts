@@ -79,5 +79,5 @@ export function upkeepControls(controller: Controller, inspect: (id: string) => 
     }
   }
   const shown = (round: number | null) => dialog.open && round === renderedRound ? display : null;
-  return { render, markers: (round: number | null) => shown(round)?.markers, bar: (round: number | null) => shown(round)?.bar ?? null };
+  return { render, markers: (round: number | null) => shown(round)?.markers };
 }

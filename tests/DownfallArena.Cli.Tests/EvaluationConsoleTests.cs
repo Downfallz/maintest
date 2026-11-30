@@ -124,6 +124,20 @@ public sealed class EvaluationConsoleTests
         printed.ShouldNotContain("Won-cast reads against");
     }
 
+    /// <summary>F6: each agent's tempo is printed with its share of Instinct, round by round, and the casts that could crit made at Instinct.</summary>
+    [Fact]
+    public void Each_agents_tempo_is_printed_round_by_round_with_the_casts_that_could_crit_made_at_instinct()
+    {
+        var tempo = new TempoReading { Rounds = [new RoundTempo(1, 3, 1), new RoundTempo(2, 0, 4)], CritCapableCasts = 8, CritCapableAtInstinct = 2 };
+        var evaluation = Evaluation([]) with { AgentA = Report("tempo:instinct") with { Tempo = tempo } };
+        var writer = new StringWriter();
+
+        EvaluationConsole.Print(evaluation, writer);
+
+        writer.ToString().ShouldContain("Tempo of tempo:instinct: Instinct 37.5 % (r1 75.0 % r2 0.0 %); casts that could crit made at Instinct 2 of 8 (25.0 %)");
+        writer.ToString().ShouldContain("Tempo of Greedy: no tempo taken");
+    }
+
     [Fact]
     public void An_evaluation_that_recorded_no_cast_prints_the_table_without_a_baseline_it_cannot_compute()
     {

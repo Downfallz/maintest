@@ -1068,7 +1068,7 @@ public sealed class LookaheadAgentTests
     private static async Task<BenchmarkDigest> DigestAsync(string agentA = "lookahead", CombatDeclaration declaration = CombatDeclaration.HiddenIntent)
     {
         var store = new MatchStore();
-        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory()));
+        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory()), TestContent.Resources);
         var rules = MatchStore.TwoOnTwo(roundCap: 8).WithCombatDeclaration(declaration);
         var spec = AgentSpec.Parse(agentA);
         var stamp = RunStamp.Create(new EngineVersion("abc123def456", false), TestContent.Resources, rules, FeatureSchema.Build(TestContent.Resources, rules), spec.ToString(), "Greedy", 1);

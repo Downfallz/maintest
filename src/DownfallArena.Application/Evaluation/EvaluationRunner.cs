@@ -2,15 +2,17 @@ using DownfallArena.Application.Agents;
 using DownfallArena.Application.Learning;
 using DownfallArena.Application.Simulation;
 using DownfallArena.Domain.Matches;
+using DownfallArena.Domain.Resources;
 
 namespace DownfallArena.Application.Evaluation;
 
 /// <summary>
 /// Plays every seed twice with the agents swapped, which cancels the first-mover advantage of player 1, and
 /// reports each agent over the seed pairs. Combat rates come from a <see cref="CombatStatsRecorder"/> when one
-/// listens to the matches; without it they read zero.
+/// listens to the matches; without it they read zero. The content tells apart the casts that could crit, which the
+/// tempo reading counts.
 /// </summary>
-public sealed class EvaluationRunner(BatchRunner batches, CombatStatsRecorder? combat = null)
+public sealed class EvaluationRunner(BatchRunner batches, IGameResources resources, CombatStatsRecorder? combat = null)
 {
     public Task<EvaluationResult> RunAsync(EvaluationScenario scenario, RunStamp stamp, CancellationToken cancellationToken = default) =>
         RunAsync(scenario, stamp, progress: null, cancellationToken);
@@ -27,8 +29,8 @@ public sealed class EvaluationRunner(BatchRunner batches, CombatStatsRecorder? c
         ArgumentNullException.ThrowIfNull(stamp);
         ArgumentOutOfRangeException.ThrowIfZero(scenario.Seeds.Count);
 
-        var aFirst = new IntentCounter();
-        var bFirst = new IntentCounter();
+        var aFirst = new IntentCounter(resources);
+        var bFirst = new IntentCounter(resources);
         var tally = new ProgressTally(scenario.Seeds.Count * 2, progress);
         // One bound for both seatings: two batches each allowed the runner's parallelism would play twice that.
         using var gate = new SemaphoreSlim(batches.MaxParallelism);
@@ -51,8 +53,14 @@ public sealed class EvaluationRunner(BatchRunner batches, CombatStatsRecorder? c
         return new EvaluationResult
         {
             Stamp = stamp,
-            AgentA = Report(scenario.AgentA.ToString(), pairs, pair => pair.WinsOfA, pair => pair.ScoreOfA, pair => pair.RemainingHealthOfA, Usage(aFirst, PlayerSlot.Player1, bFirst, PlayerSlot.Player2), Combat(pairs, PlayerSlot.Player1, PlayerSlot.Player2)),
-            AgentB = Report(scenario.AgentB.ToString(), pairs, pair => pair.WinsOfB, pair => 1 - pair.ScoreOfA, pair => pair.RemainingHealthOfB, Usage(bFirst, PlayerSlot.Player1, aFirst, PlayerSlot.Player2), Combat(pairs, PlayerSlot.Player2, PlayerSlot.Player1)),
+            AgentA = Report(scenario.AgentA.ToString(), pairs, pair => pair.WinsOfA, pair => pair.ScoreOfA, pair => pair.RemainingHealthOfA, Usage(aFirst, PlayerSlot.Player1, bFirst, PlayerSlot.Player2), Combat(pairs, PlayerSlot.Player1, PlayerSlot.Player2)) with
+            {
+                Tempo = aFirst.TemposOf(PlayerSlot.Player1).Plus(bFirst.TemposOf(PlayerSlot.Player2)),
+            },
+            AgentB = Report(scenario.AgentB.ToString(), pairs, pair => pair.WinsOfB, pair => 1 - pair.ScoreOfA, pair => pair.RemainingHealthOfB, Usage(bFirst, PlayerSlot.Player1, aFirst, PlayerSlot.Player2), Combat(pairs, PlayerSlot.Player2, PlayerSlot.Player1)) with
+            {
+                Tempo = bFirst.TemposOf(PlayerSlot.Player1).Plus(aFirst.TemposOf(PlayerSlot.Player2)),
+            },
             Matches = all.Count,
             Draws = all.Count(result => result.Outcome.IsDraw),
             AverageRounds = all.Average(result => result.Rounds),

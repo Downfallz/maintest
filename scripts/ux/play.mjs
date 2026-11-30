@@ -67,10 +67,10 @@ const shows = page => page.evaluate(() => {
 });
 
 /**
- * The small word under the round's number while a round's end is read (`roundBar`, table/battle-upkeep.js): what
- * ended, in the short form of a phone or in the plan's words of a wide screen. Never a phase's word, nor the start's.
+ * The small word under the round's number while a round's end is read (`roundBar`, table/battle-upkeep.js): the
+ * moment alone, END on a phone or ROUND END on a wide screen. Never a phase's word, nor the start's.
  */
-export const END_WORD = /^(?:(?:ROUND )?END|\d+ (?:CONDITIONS? )?ENDED|\d+ IMMUNE(?: TO STUN)?)$/;
+export const END_WORD = /^(?:ROUND )?END$/;
 
 /**
  * A round's end being read, as a player sees it: the dock's card under the page's own title for it, its OK usable,

@@ -112,7 +112,7 @@ public sealed class MinimaxAgentTests
     private static async Task<BenchmarkDigest> DigestAsync()
     {
         var store = new MatchStore();
-        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory()));
+        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory()), TestContent.Resources);
         var rules = MatchStore.TwoOnTwo(roundCap: 8);
         var stamp = RunStamp.Create(new EngineVersion("abc123def456", false), TestContent.Resources, rules, FeatureSchema.Build(TestContent.Resources, rules), "Minimax", "Greedy", 1);
         var scenario = new EvaluationScenario { RuleSet = rules, Roster = MatchStore.Roster(rules), AgentA = AgentSpec.Parse("minimax"), AgentB = AgentSpec.Greedy, Seeds = [3, 4] };

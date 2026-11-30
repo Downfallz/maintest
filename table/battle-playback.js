@@ -63,8 +63,7 @@ function pacedAftermath(entries, board) {
     if (entry.event?.kind === 'StunImmunityGained') for (const id of entry.event.creatures ?? []) { immune++; mark(id, immuneChip()); }
   }
   const summary = [ended ? `${ended} condition${ended === 1 ? '' : 's'} ended` : '', immune ? `${immune} immune to stun` : ''].filter(Boolean).join(' · ');
-  // The counts again, for the round's bar to word (roundBar, battle-upkeep.js).
-  return { title: ROUND_END, summary, bar: { moment: 'end', ended, immune }, markers: [...markers.values()] };
+  return { title: ROUND_END, summary, markers: [...markers.values()] };
 }
 // The aftermath reads on the field as the round's last recorded action left it: conditions end after that
 // frame, and nothing later is borrowed.

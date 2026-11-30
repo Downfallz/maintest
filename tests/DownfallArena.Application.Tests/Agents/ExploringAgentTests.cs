@@ -286,7 +286,7 @@ public sealed class ExploringAgentTests
     private static async Task<BenchmarkDigest> DigestAsync(AgentSpec agentA)
     {
         var store = new MatchStore();
-        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory()));
+        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory()), TestContent.Resources);
         var rules = MatchStore.TwoOnTwo(roundCap: 8);
         var schema = FeatureSchema.Build(TestContent.Resources, rules);
         var stamp = RunStamp.Create(new EngineVersion("abc123def456", false), TestContent.Resources, rules, schema, agentA.ToString(), "Greedy", 1);

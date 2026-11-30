@@ -68,21 +68,20 @@ interface View { board: object; over: boolean; waiting: unknown; waitingFor: str
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const text = (id: string, value: string) => { if ($(id).textContent !== value) $(id).textContent = value; };
 // The small word under the round's number (docs/art/journeys/match.md, `second-round`): plain while it names a
-// phase. At a round's start or end it holds two forms, the short one a phone shows and the plan's words a wide
-// screen shows (battle.css picks), each followed by what a screen reader hears of the moment.
+// phase. At a round's start or end, and beside a countdown, it holds two forms, the short one a phone shows and the
+// plan's words a wide screen shows (battle.css picks); the short one is followed by what a screen reader hears.
 function roundWord(bar: ReturnType<typeof roundBar>) {
   const node = $('round-phase'), key = JSON.stringify(bar);
   if (node.dataset.bar === key) return;
   node.dataset.bar = key;
   if (bar.short === bar.full && !bar.said) { node.textContent = bar.full; return; }
-  const form = (className: string, word: string, said: string, icon: string | null) => {
+  const form = (className: string, word: string, said = '') => {
     const span = Object.assign(document.createElement('span'), { className });
-    if (icon) span.append(iconElement(icon));
     span.append(word);
     if (said) span.append(Object.assign(document.createElement('span'), { className: 'unseen', textContent: `, ${said}` }));
     return span;
   };
-  node.replaceChildren(form('round-short', bar.short, bar.said, bar.icon), form('round-full', bar.full, bar.saidFull, null));
+  node.replaceChildren(form('round-short', bar.short, bar.said), form('round-full', bar.full));
 }
 // Says what each resolved action did, once, in the one live region. A result that repeats the one before is said
 // again (#1267).
@@ -618,10 +617,9 @@ function render() {
   const schedule = mutationSchedule(replay.active ? null : view, catalogue);
   announceRound(view && !replay.active ? board.round : null, holdsTheNextRound(view), schedule.now && schedule.round === board.round);
   // Before both players are seated there is no phase yet: the header says the table is waiting.
-  // A phase while a player decides or watches a cast; at a round's start or end, what the reading being played says
-  // the moment gave or ended. A recorded replay has no reading of its own: the moment's word alone.
-  roundWord(roundBar({ waiting: Boolean(view?.waiting && !view.over), phase: board.phase, moment: replay.active ? null : playbackState.paced?.bar ?? null,
-    soon: schedule.soon && schedule.round === board.round }));
+  // A phase while a player decides or watches a cast; at a round's start or end, the moment's word alone: what it
+  // gave or ended is the receipt's and the reading card's to say.
+  roundWord(roundBar({ waiting: Boolean(view?.waiting && !view.over), phase: board.phase, soon: schedule.soon && schedule.round === board.round }));
   text('ally-label', view ? 'YOUR TEAM' : ''); text('enemy-label', view ? opponentLabel() : '');
   const order = battleOrder(view?.waiting && !view.over ? null : board, catalogue);
   orderUI.render(order, Boolean(view) && !view?.waiting && !rendererFailed, false, view?.waiting && !view.over ? null : board);
@@ -700,7 +698,7 @@ function render() {
   upkeepUI.render(canAuto() && !roundHeld, schedule);
   const liveMarkers = upkeepUI.markers(board.round);
   // The start's receipt is read over the board that already asks for the round's first choice: the bar says the start.
-  if (liveMarkers) roundWord(roundBar({ phase: 'StartOfRound', moment: upkeepUI.bar(board.round) }));
+  if (liveMarkers) roundWord(roundBar({ phase: 'StartOfRound' }));
   const markers = replay.active ? undefined : playbackState.paced?.markers ?? liveMarkers;
   // Every effect on a creature is a chip above it: a spell's outcomes at impact, an upkeep tick, a condition
   // ending. Only a turnover with no recorded board to stand on keeps its plaques in the scene, by name.

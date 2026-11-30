@@ -65,7 +65,7 @@ public sealed class EvaluationRunnerTests
         var rules = Rules.WithCombatDeclaration(CombatDeclaration.AtActivation);
         var store = new MatchStore();
         var combat = new CombatStatsRecorder(store.Repository);
-        var runner = new EvaluationRunner(Handlers.Runner(store.WorkflowWith(combat), new TestRandomFactory()), combat);
+        var runner = new EvaluationRunner(Handlers.Runner(store.WorkflowWith(combat), new TestRandomFactory()), TestContent.Resources, combat);
         var stamp = RunStamp.Create(new EngineVersion("abc123def456", false), TestContent.Resources, rules, FeatureSchema.Build(TestContent.Resources, rules), "Greedy", "Random", 1);
         var scenario = new EvaluationScenario { RuleSet = rules, Roster = MatchStore.Roster(rules), AgentA = AgentSpec.Greedy, AgentB = AgentSpec.Random, Seeds = [1, 2] };
 
@@ -75,6 +75,36 @@ public sealed class EvaluationRunnerTests
         evaluation.AgentA.SpellUsage.Values.Sum().ShouldBe(evaluation.AgentA.Actions);
         evaluation.AgentB.SpellUsage.Values.Sum().ShouldBe(evaluation.AgentB.Actions);
         evaluation.SpellOutcomes.ShouldNotBeEmpty();
+    }
+
+    /// <summary>
+    /// F6 of docs/tabletop/first-playtest-plan.md: a side held to Instinct takes it every round and makes every cast
+    /// that could crit at Instinct; a side held to Precision never does; the free agent's reading adds up to its
+    /// own tempos. The test content gives every creature a chance of its own, so every cast could crit.
+    /// </summary>
+    [Theory]
+    [InlineData("tempo:instinct")]
+    [InlineData("tempo:precision")]
+    public async Task The_tempo_reading_counts_each_round_and_the_casts_that_could_crit_made_at_instinct(string held)
+    {
+        var store = new MatchStore();
+        var resources = TestContent.Resources;
+        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory()), resources);
+        var scenario = new EvaluationScenario { RuleSet = Rules, Roster = MatchStore.Roster(Rules), AgentA = AgentSpec.Parse(held), AgentB = AgentSpec.Greedy, Seeds = [1, 2, 3] };
+
+        var evaluation = await runner.RunAsync(scenario, Stamp, TestContext.Current.CancellationToken);
+
+        var tempo = evaluation.AgentA.Tempo;
+        var instinct = held.EndsWith("instinct", StringComparison.Ordinal);
+        tempo.Rounds.ShouldNotBeEmpty();
+        tempo.Rounds.Select(round => round.Round).ShouldBe(tempo.Rounds.Select(round => round.Round).Order());
+        (instinct ? tempo.Precision : tempo.Instinct).ShouldBe(0);
+        tempo.CritCapableCasts.ShouldBe(evaluation.AgentA.SpellUsage.Values.Sum());
+        tempo.CritCapableAtInstinct.ShouldBe(instinct ? tempo.CritCapableCasts : 0);
+        tempo.InstinctShare.ShouldBe(instinct ? 1 : 0);
+        var free = evaluation.AgentB.Tempo;
+        (free.Instinct + free.Precision).ShouldBeGreaterThan(0);
+        free.CritCapableAtInstinct.ShouldBeLessThanOrEqualTo(free.CritCapableCasts);
     }
 
     [Fact]
@@ -105,7 +135,7 @@ public sealed class EvaluationRunnerTests
     public async Task Every_match_is_reported_as_it_ends_and_the_last_report_is_the_whole_evaluation()
     {
         var store = new MatchStore();
-        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory()));
+        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory()), TestContent.Resources);
         var reports = new List<EvaluationProgress>();
 
         var evaluation = await runner.RunAsync(Scenario([1, 2, 3]), Stamp, new Recorded(reports), TestContext.Current.CancellationToken);
@@ -127,7 +157,7 @@ public sealed class EvaluationRunnerTests
     public async Task Invalid_inputs_are_rejected()
     {
         var store = new MatchStore();
-        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory()));
+        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory()), TestContent.Resources);
 
         await Should.ThrowAsync<ArgumentNullException>(() => runner.RunAsync(null!, Stamp, TestContext.Current.CancellationToken));
         await Should.ThrowAsync<ArgumentNullException>(() => runner.RunAsync(Scenario([1]), null!, TestContext.Current.CancellationToken));
@@ -335,7 +365,7 @@ public sealed class EvaluationRunnerTests
         var store = new MatchStore();
         var combat = new CombatStatsRecorder(store.Repository);
         var workflow = withCombat ? store.WorkflowWith(combat) : store.Workflow;
-        var runner = new EvaluationRunner(Handlers.Runner(workflow, new TestRandomFactory()), withCombat ? combat : null);
+        var runner = new EvaluationRunner(Handlers.Runner(workflow, new TestRandomFactory()), TestContent.Resources, withCombat ? combat : null);
         return await runner.RunAsync(Scenario(seeds), Stamp, TestContext.Current.CancellationToken);
     }
 
