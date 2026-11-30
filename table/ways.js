@@ -181,8 +181,9 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
         // is read again, and the line says what the player asked for is so.
         const held = await refresh();
         if (asking !== account?.id) return;
-        // Said only once the host's own list no longer holds it; otherwise its refusal stands.
-        if (!held || held.some(way => way?.provider === provider)) { if (held) say('ways-problem', error.message); return; }
+        // Said only once the host's own list no longer holds it. A read that failed has said so itself.
+        if (!held) return;
+        if (held.some(way => way?.provider === provider)) { say('ways-problem', `${wayName(provider)} could not be removed. Try again.`); return; }
         say('ways-note', `${wayName(provider)} removed.`);
         el('ways-note').focus?.();
       }

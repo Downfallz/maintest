@@ -234,6 +234,23 @@ public sealed class IdleGuestsTests : IDisposable
     }
 
     [Fact]
+    public async Task One_account_the_store_refuses_to_read_is_named_and_the_idle_guests_still_go()
+    {
+        var guest = await GuestAsync();
+        var kept = await GuestAsync();
+        _clock.Advance(IdleGuests.KeptFor);
+        var refusing = new ListedBeforeStore(_accounts, AccountId.New(), refused: kept.Id);
+        var said = new List<string>();
+
+        var removed = await new IdleGuests(refusing, _activity, _preferences, _clock) { Said = said.Add }.RemoveAsync(_clock.GetUtcNow());
+
+        removed.ShouldBe(1);
+        (await _accounts.FindAsync(guest.Id, Cancel)).ShouldBeNull();
+        (await _accounts.FindAsync(kept.Id, Cancel)).ShouldNotBeNull();
+        said.ShouldHaveSingleItem().ShouldStartWith($"  Account {kept.Id}: its document could not be read");
+    }
+
+    [Fact]
     public async Task Settings_that_cannot_be_listed_still_let_the_idle_guests_go_and_say_so()
     {
         var guest = await GuestAsync();
@@ -315,8 +332,11 @@ public sealed class IdleGuestsTests : IDisposable
         public Task<byte[]> SessionKeyAsync(CancellationToken cancellationToken = default) => inner.SessionKeyAsync(cancellationToken);
     }
 
-    /// <summary>The accounts on disk, listed as they were before <paramref name="later" /> was made: an account made since the listing.</summary>
-    private sealed class ListedBeforeStore(IAccountStore inner, AccountId later) : IAccountStore
+    /// <summary>
+    /// The accounts on disk, listed as they were before <paramref name="later" /> was made: an account made since the listing.
+    /// With <paramref name="refused" />, the store refuses to read that one account.
+    /// </summary>
+    private sealed class ListedBeforeStore(IAccountStore inner, AccountId later, AccountId? refused = null) : IAccountStore
     {
         public async Task<IReadOnlyList<Account>> ListAsync(CancellationToken cancellationToken = default) =>
             [.. (await inner.ListAsync(cancellationToken)).Where(account => account.Id != later)];
@@ -326,7 +346,8 @@ public sealed class IdleGuestsTests : IDisposable
 
         public Task<AccountRead?> ReadAsync(AccountId id, CancellationToken cancellationToken = default) => inner.ReadAsync(id, cancellationToken);
 
-        public Task<Account?> FindAsync(AccountId id, CancellationToken cancellationToken = default) => inner.FindAsync(id, cancellationToken);
+        public Task<Account?> FindAsync(AccountId id, CancellationToken cancellationToken = default) =>
+            id == refused ? throw new UnauthorizedAccessException("refused (a test)") : inner.FindAsync(id, cancellationToken);
 
         public Task SaveAsync(Account account, CancellationToken cancellationToken = default) => inner.SaveAsync(account, cancellationToken);
 

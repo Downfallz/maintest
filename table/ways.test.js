@@ -95,7 +95,7 @@ for (const [pending, said] of [[true, 'Discord removed.'], [false, 'Discord remo
   });
 }
 
-for (const [reread, problem] of [['still lists the way', 'This account does not use that way to sign in.'], ['fails', 'The table did not answer.']]) {
+for (const [reread, problem] of [['still lists the way', 'Discord could not be removed. Try again.'], ['fails', 'The table did not answer.']]) {
   test(`a removal refused as gone already is not said removed when the list read again ${reread}`, async () => {
     const doc = page();
     const session = tab();

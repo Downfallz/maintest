@@ -43,27 +43,40 @@ internal sealed class IdleGuests(IAccountStore accounts, IAccountActivityStore a
         }
 
         // Read one at a time: a document that does not read is named and stays listed, so nothing kept for it is
-        // forgotten, and every other guest still goes (#1285).
+        // forgotten, and every other guest still goes (#1285). The store refusing one account is that account's
+        // trouble; refusing two in a row, it is out of service, and the stage says so once and leaves the rest.
+        (SharedKernel.Identifiers.AccountId Id, Exception Failure)? refused = null;
         foreach (var id in listed)
         {
             try
             {
-                if (await accounts.FindAsync(id) is { IsGuest: true } guest)
+                var account = await accounts.FindAsync(id);
+                SayUnread(refused);
+                refused = null;
+                if (account is { IsGuest: true })
                 {
-                    guests.Add(guest);
+                    guests.Add(account);
                 }
             }
             catch (Exception failure) when (TableRegistry.StoreFails(failure))
             {
-                // The store, not a document: every read after this one would say the same, so the stage says it once.
-                Said($"  Guests: the accounts could not be read, so none was removed: {HttpHost.OneLine(failure)}");
-                return 0;
+                if (refused is not null)
+                {
+                    Said($"  Guests: the accounts could not be read, so none was removed: {HttpHost.OneLine(failure)}");
+                    return 0;
+                }
+
+                refused = (id, failure);
             }
             catch (Exception failure) when (Unreadable(failure))
             {
-                Said($"  Account {id}: its document could not be read, so it is left as it is: {HttpHost.OneLine(failure)}");
+                SayUnread(refused);
+                refused = null;
+                SayUnread((id, failure));
             }
         }
+
+        SayUnread(refused);
 
         var removed = 0;
         foreach (var id in guests.Where(guest => Idle(guest, used.GetValueOrDefault(guest.Id), now)).Select(guest => guest.Id))
@@ -76,6 +89,14 @@ internal sealed class IdleGuests(IAccountStore accounts, IAccountActivityStore a
 
         await ForgetLeftAsync(listed, used.Keys);
         return removed;
+    }
+
+    private void SayUnread((SharedKernel.Identifiers.AccountId Id, Exception Failure)? unread)
+    {
+        if (unread is { } one)
+        {
+            Said($"  Account {one.Id}: its document could not be read, so it is left as it is: {HttpHost.OneLine(one.Failure)}");
+        }
     }
 
     // One idle guest removed, and what was kept for it forgotten after; whether its account went.

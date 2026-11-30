@@ -671,8 +671,11 @@ internal sealed class AccountApi
     }
 
     /// <summary>The provider a ways-to-sign-in path names after <c>/identities/</c>, in lower-case letters; null for any other path.</summary>
+    // A provider's name is a short word; a longer one is no route, and never reaches a console line.
+    private const int MaxWayName = 32;
+
     private static string? WayOf(string path) =>
-        path.StartsWith(IdentitiesRoute + "/", StringComparison.Ordinal) && path[(IdentitiesRoute.Length + 1)..] is { Length: > 0 } name && name.All(char.IsAsciiLetterLower)
+        path.StartsWith(IdentitiesRoute + "/", StringComparison.Ordinal) && path[(IdentitiesRoute.Length + 1)..] is { Length: > 0 and <= MaxWayName } name && name.All(char.IsAsciiLetterLower)
             ? name
             : null;
 
@@ -778,13 +781,36 @@ internal sealed class AccountApi
         }
 
         // A removal that stopped before its binding went keeps the identity apart (#1216): removing it again finishes it.
-        if ((who.Account.Identities.ByProvider(name) ?? (who.Account.Unbinding is { } pending && pending.Provider == name ? pending : null)) is not { } identity)
+        if (WayIn(who.Account, name) is not { } identity)
         {
-            // Already so: asked again by a session that still holds, as after a removal finished from another
-            // device, or one whose devices could not be forgotten (#1289). Nothing is written, no session ends, and
-            // the devices are left as they are. A session the removal ended never comes this far: it is answered 401.
-            Said($"  Way in already gone ({name}) from account {who.Account.Id}.");
-            return Answer(Ways(who.Account), who.Renewed);
+            // The account this process remembers does not hold it, and another process may have linked it since: the
+            // store is asked before a removal is answered as done already.
+            Account? fresh;
+            try
+            {
+                fresh = await FreshAsync(who.Account.Id);
+            }
+            catch (Exception failure) when (TableRegistry.StoreFails(failure))
+            {
+                Said($"  Way in not removed ({name}) from account {who.Account.Id}: {failure.GetType().Name}.");
+                return WaysUnavailable();
+            }
+
+            if (fresh is null || fresh.Generation != who.Account.Generation)
+            {
+                return WayRefused(AccountErrors.SessionEnded);
+            }
+
+            if (WayIn(fresh, name) is not { } linked)
+            {
+                // Already so: asked again by a session that still holds, as after a removal finished from another
+                // device, or one whose devices could not be forgotten (#1289). Nothing is written, no session ends,
+                // and the devices are left as they are. A session the removal ended is answered 401 before this.
+                Said($"  Way in already gone ({name}) from account {fresh.Id}.");
+                return Answer(Ways(fresh), who.Renewed);
+            }
+
+            identity = linked;
         }
 
         Result<Account> unlinked;
@@ -834,13 +860,19 @@ internal sealed class AccountApi
         return Answer(Ways(account), cookie);
     }
 
+    // The identity a removal of the provider takes from the account: the one it signs in with, or the one a removal
+    // that stopped left apart.
+    private static ExternalIdentity? WayIn(Account account, string name) =>
+        account.Identities.ByProvider(name) ?? (account.Unbinding is { } pending && pending.Provider == name ? pending : null);
+
     // The way went between the account this process remembered and the write: another process finished its removal
     // (#1289). The account is read again and answered as it is; null when it cannot be, and the refusal stands.
     private async Task<StudioResponse?> GoneMeanwhileAsync(SignedIn who, string name)
     {
         try
         {
-            if (await FreshAsync(who.Account.Id) is not { } fresh || fresh.Generation != who.Account.Generation)
+            // Not while the account holds the provider again, by another identity linked since: it is not gone.
+            if (await FreshAsync(who.Account.Id) is not { } fresh || fresh.Generation != who.Account.Generation || WayIn(fresh, name) is not null)
             {
                 return null;
             }

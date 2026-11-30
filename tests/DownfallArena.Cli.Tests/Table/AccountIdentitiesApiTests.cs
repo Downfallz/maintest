@@ -485,12 +485,70 @@ public sealed class AccountIdentitiesApiTests : IDisposable
         var id = (await Registry().FindAsync(Mark, Cancel))!.Id;
         await devices.AddAsync(id, new PushDevice("https://fcm.googleapis.com/fcm/send/phone", "key", "auth", _clock.GetUtcNow()), Cancel);
 
+        var said = new List<string>();
+        api.Said = said.Add;
+
         var answer = await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(session));
 
         answer.Status.ShouldBe(200);
         Providers(answer).ShouldBe(["google"]);
         (await api.HandleAsync("GET", Route, "", Signed(other))).Status.ShouldBe(200);
         (await devices.ListAsync(id, Cancel)).ShouldHaveSingleItem();
+        said.ShouldBe([$"  Way in already gone (discord) from account {id}."]);
+    }
+
+    [Fact]
+    public async Task A_way_another_process_added_since_this_one_remembered_the_account_is_removed_and_not_answered_as_gone()
+    {
+        var api = await ApiAsync();
+        var other = await ApiAsync();
+        var phone = await MarkSignedInAsync(api);
+        await api.HandleAsync("GET", Route, "", Signed(phone));
+        var laptop = await MarkSignedInAsync(other);
+        await other.HandleAsync("POST", Route + "/discord", Proof(MarkOnDiscord.Subject), Signed(laptop));
+
+        var removed = await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(phone));
+
+        removed.Status.ShouldBe(200);
+        Providers(removed).ShouldBe(["google"]);
+        (await Registry().FindAsync(MarkOnDiscord, Cancel)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task A_stopped_removal_finished_elsewhere_and_its_provider_added_again_is_not_answered_as_gone()
+    {
+        var api = await ApiAsync();
+        var other = await ApiAsync();
+        var session = await MarkSignedInAsync(api);
+        await api.HandleAsync("POST", Route + "/discord", Proof(MarkOnDiscord.Subject), Signed(session));
+        _store.FailNextUnbinding = true;
+        await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(session));
+        var phone = await MarkSignedInAsync(api);
+        var laptop = await MarkSignedInAsync(other);
+        await api.HandleAsync("GET", Route, "", Signed(phone));
+        await other.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(laptop));
+        await other.HandleAsync("POST", Route + "/discord", Proof("80351110224678999"), Signed(laptop));
+
+        var again = await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(phone));
+
+        again.Status.ShouldBe(404);
+        Error(again).ShouldBe("Account.IdentityNotLinked");
+        Providers(await api.HandleAsync("GET", Route, "", Signed(phone))).ShouldBe(["google", "discord"]);
+    }
+
+    [Fact]
+    public async Task A_provider_name_longer_than_any_provider_is_no_route()
+    {
+        var api = await ApiAsync();
+        var session = await MarkSignedInAsync(api);
+        var said = new List<string>();
+        api.Said = said.Add;
+
+        var answer = await api.HandleAsync("DELETE", Route + "/" + new string('a', 33), Recent(), Signed(session));
+
+        answer.Status.ShouldBe(404);
+        Error(answer).ShouldBe("Account.NoRoute");
+        said.ShouldBeEmpty();
     }
 
     [Fact]

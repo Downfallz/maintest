@@ -694,7 +694,8 @@ days, forgotten with the account. `GET /api/account/notices` lists it, newest fi
   Both ask for a sign-in of this account made in the last ten minutes: every sign-in's answer carries `recent`,
   which the page sends back; without it they answer `403 Account.SignInAgain`. A removal ends every other session of
   the account and forgets its devices. The console says
-  `Way in added (<provider>) to account <id>.`, `Way in removed (<provider>) from account <id>.` and
+  `Way in added (<provider>) to account <id>.`, `Way in removed (<provider>) from account <id>.`,
+  `Way in already gone (<provider>) from account <id>.` and
   `Way in refused (<provider>) for account <id>: <code or status>.`.
 - A visitor plays the tutorials as a guest (sign-in methods plan, P5, ADR 0207): `POST /api/account/guest` makes an
   account under a drawn name (`Guest-7KQ2`) and signs it in, ten guests an hour from one address, three hundred from all addresses
