@@ -53,6 +53,12 @@ internal sealed class IdleGuests(IAccountStore accounts, IAccountActivityStore a
                     guests.Add(guest);
                 }
             }
+            catch (Exception failure) when (TableRegistry.StoreFails(failure))
+            {
+                // The store, not a document: every read after this one would say the same, so the stage says it once.
+                Said($"  Guests: the accounts could not be read, so none was removed: {HttpHost.OneLine(failure)}");
+                return 0;
+            }
             catch (Exception failure) when (Unreadable(failure))
             {
                 Said($"  Account {id}: its document could not be read, so it is left as it is: {HttpHost.OneLine(failure)}");

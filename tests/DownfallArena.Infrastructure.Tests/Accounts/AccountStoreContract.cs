@@ -14,6 +14,9 @@ public abstract class AccountStoreContract
 
     protected abstract Task<IAccountStore> StoreAsync();
 
+    /// <summary>Writes <paramref name="text" /> where the store opened last keeps the document at <paramref name="path" />, as a hand or a broken write would.</summary>
+    protected abstract Task WriteRawAsync(string path, string text);
+
     private static Account AnAccount(string name = "MarkF") =>
         new(AccountId.New(), AccountIdentities.Of(Mark), Username.Create(name).Value, Now, Generation: 1);
 
@@ -189,6 +192,17 @@ public abstract class AccountStoreContract
         await store.SessionKeyAsync(Cancel);
 
         (await store.ListIdsAsync(Cancel)).ShouldBe([mark.Id]);
+    }
+
+    [Fact]
+    public async Task An_account_whose_document_does_not_read_is_still_listed_by_its_id_and_a_stray_document_is_not()
+    {
+        var store = await StoreAsync();
+        var id = AccountId.New();
+        await WriteRawAsync($"accounts/{id.Value}.json", "{ not an account");
+        await WriteRawAsync("accounts/notes.json", "{}");
+
+        (await store.ListIdsAsync(Cancel)).ShouldBe([id]);
     }
 
     [Fact]

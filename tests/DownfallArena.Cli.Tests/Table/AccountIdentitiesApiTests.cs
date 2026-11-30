@@ -510,6 +510,45 @@ public sealed class AccountIdentitiesApiTests : IDisposable
     }
 
     [Fact]
+    public async Task A_removal_asked_again_with_the_session_it_ended_is_asked_to_sign_in_and_removes_nothing_more()
+    {
+        var api = await ApiAsync();
+        var session = await MarkSignedInAsync(api);
+        await api.HandleAsync("POST", Route + "/discord", Proof(MarkOnDiscord.Subject), Signed(session));
+        var removed = await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(session));
+        var generation = (await Registry().FindAsync(Mark, Cancel))!.Generation;
+
+        var again = await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(session));
+
+        removed.Status.ShouldBe(200);
+        again.Status.ShouldBe(401);
+        Error(again).ShouldBe("Account.SignInRequired");
+        (await Registry().FindAsync(Mark, Cancel))!.Generation.ShouldBe(generation);
+    }
+
+    [Fact]
+    public async Task A_stopped_removal_another_process_finished_meanwhile_answers_the_ways_left_and_not_a_refusal()
+    {
+        var api = await ApiAsync();
+        var other = await ApiAsync();
+        var session = await MarkSignedInAsync(api);
+        await api.HandleAsync("POST", Route + "/discord", Proof(MarkOnDiscord.Subject), Signed(session));
+        _store.FailNextUnbinding = true;
+        await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(session));
+        var phone = await MarkSignedInAsync(api);
+        var laptop = await MarkSignedInAsync(other);
+        var listed = await api.HandleAsync("GET", Route, "", Signed(phone));
+        await other.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(laptop));
+
+        var again = await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(phone));
+
+        Providers(listed).ShouldBe(["google", "discord"]);
+        again.Status.ShouldBe(200);
+        Providers(again).ShouldBe(["google"]);
+        Providers(await api.HandleAsync("GET", Route, "", Signed(phone))).ShouldBe(["google"]);
+    }
+
+    [Fact]
     public async Task A_stopped_removal_finished_once_then_asked_again_answers_the_ways_left_and_not_a_refusal()
     {
         var api = await ApiAsync();

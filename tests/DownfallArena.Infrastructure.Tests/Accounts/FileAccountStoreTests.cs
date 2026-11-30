@@ -9,6 +9,13 @@ public sealed class FileAccountStoreTests : AccountStoreContract, IDisposable
 
     protected override Task<IAccountStore> StoreAsync() => Task.FromResult<IAccountStore>(new FileAccountStore(_root));
 
+    protected override async Task WriteRawAsync(string path, string text)
+    {
+        var file = Path.Combine(_root, path);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        await File.WriteAllTextAsync(file, text, Cancel);
+    }
+
     [Fact]
     public async Task Nothing_but_the_records_is_left_in_the_directory()
     {
@@ -17,18 +24,6 @@ public sealed class FileAccountStoreTests : AccountStoreContract, IDisposable
         await store.TryBindSubjectAsync(new("google", "1"), SharedKernel.Identifiers.AccountId.New(), Cancel);
 
         Directory.GetFiles(_root, "*.tmp", SearchOption.AllDirectories).ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task An_account_whose_document_does_not_read_is_still_listed_by_its_id_and_a_stray_file_is_not()
-    {
-        var store = await StoreAsync();
-        var id = SharedKernel.Identifiers.AccountId.New();
-        Directory.CreateDirectory(Path.Combine(_root, "accounts"));
-        await File.WriteAllTextAsync(Path.Combine(_root, "accounts", $"{id.Value}.json"), "{ not an account", Cancel);
-        await File.WriteAllTextAsync(Path.Combine(_root, "accounts", "notes.json"), "{}", Cancel);
-
-        (await store.ListIdsAsync(Cancel)).ShouldBe([id]);
     }
 
     [Fact]

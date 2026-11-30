@@ -213,6 +213,27 @@ public sealed class IdleGuestsTests : IDisposable
     }
 
     [Fact]
+    public async Task A_store_that_stops_answering_after_the_listing_is_said_once_and_nothing_is_removed_or_forgotten()
+    {
+        var first = await GuestAsync();
+        var second = await GuestAsync();
+        var gone = AccountId.New();
+        await _activity.SaveAsync(new AccountActivity(gone, _clock.GetUtcNow(), null), Cancel);
+        _clock.Advance(IdleGuests.KeptFor);
+        var failing = Substitute.For<Application.Accounts.Ports.IAccountStore>();
+        failing.ListIdsAsync(Arg.Any<CancellationToken>()).Returns([first.Id, second.Id]);
+        failing.FindAsync(Arg.Any<AccountId>(), Arg.Any<CancellationToken>()).Returns<Task<Account?>>(_ => throw new IOException("out of service (a test)"));
+        var said = new List<string>();
+
+        var removed = await new IdleGuests(failing, _activity, _preferences, _clock) { Said = said.Add }.RemoveAsync(_clock.GetUtcNow());
+
+        removed.ShouldBe(0);
+        said.ShouldHaveSingleItem().ShouldStartWith("  Guests: the accounts could not be read, so none was removed");
+        (await _accounts.FindAsync(first.Id, Cancel)).ShouldNotBeNull();
+        (await _activity.FindAsync(gone, Cancel)).ShouldNotBeNull();
+    }
+
+    [Fact]
     public async Task Settings_that_cannot_be_listed_still_let_the_idle_guests_go_and_say_so()
     {
         var guest = await GuestAsync();

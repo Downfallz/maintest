@@ -780,8 +780,10 @@ internal sealed class AccountApi
         // A removal that stopped before its binding went keeps the identity apart (#1216): removing it again finishes it.
         if ((who.Account.Identities.ByProvider(name) ?? (who.Account.Unbinding is { } pending && pending.Provider == name ? pending : null)) is not { } identity)
         {
-            // Already so: a removal asked again after it went through, its answer lost or finished from another
-            // device (#1289). Nothing is written, no session ends, and the devices are left as they are.
+            // Already so: asked again by a session that still holds, as after a removal finished from another
+            // device, or one whose devices could not be forgotten (#1289). Nothing is written, no session ends, and
+            // the devices are left as they are. A session the removal ended never comes this far: it is answered 401.
+            Said($"  Way in already gone ({name}) from account {who.Account.Id}.");
             return Answer(Ways(who.Account), who.Renewed);
         }
 
@@ -797,6 +799,11 @@ internal sealed class AccountApi
             _cache.TryRemove(who.Account.Id, out _);
             Said($"  Way in not removed ({name}) from account {who.Account.Id}: {failure.GetType().Name}.");
             return WaysUnavailable();
+        }
+
+        if (unlinked.IsFailure && unlinked.Error == AccountErrors.IdentityNotLinked && await GoneMeanwhileAsync(who, name) is { } gone)
+        {
+            return gone;
         }
 
         if (unlinked.IsFailure)
@@ -825,6 +832,26 @@ internal sealed class AccountApi
 
         Said($"  Way in removed ({name}) from account {account.Id}.");
         return Answer(Ways(account), cookie);
+    }
+
+    // The way went between the account this process remembered and the write: another process finished its removal
+    // (#1289). The account is read again and answered as it is; null when it cannot be, and the refusal stands.
+    private async Task<StudioResponse?> GoneMeanwhileAsync(SignedIn who, string name)
+    {
+        try
+        {
+            if (await FreshAsync(who.Account.Id) is not { } fresh || fresh.Generation != who.Account.Generation)
+            {
+                return null;
+            }
+
+            Said($"  Way in already gone ({name}) from account {fresh.Id}.");
+            return Answer(Ways(fresh), who.Renewed);
+        }
+        catch (Exception failure) when (TableRegistry.StoreFails(failure))
+        {
+            return null;
+        }
     }
 
     /// <summary>

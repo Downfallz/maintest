@@ -179,9 +179,11 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
         if (error.code !== 'Account.IdentityNotLinked') { refused(error); return; }
         // The way went already, by an earlier try whose answer was lost or from another device (#1289): the list
         // is read again, and the line says what the player asked for is so.
-        await refresh();
+        const held = await refresh();
         if (asking !== account?.id) return;
-        say('ways-note', removedLine);
+        // Said only once the host's own list no longer holds it; otherwise its refusal stands.
+        if (!held || held.some(way => way?.provider === provider)) { if (held) say('ways-problem', error.message); return; }
+        say('ways-note', `${wayName(provider)} removed.`);
         el('ways-note').focus?.();
       }
     });
@@ -228,14 +230,16 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
   }
 
   async function refresh() {
-    if (!account) { list.replaceChildren(); return; }
+    if (!account) { list.replaceChildren(); return null; }
     const asking = account.id, before = drawn;
     try {
       const answer = await request(WAYS_ROUTE);
       // Another account signed in on this tab meanwhile, or a later answer drew the list already.
       if (asking === account?.id && before === drawn) draw(answer.identities);
+      return Array.isArray(answer.identities) ? answer.identities : [];
     } catch (error) {
       if (asking === account?.id) say('ways-problem', error.message);
+      return null;
     }
   }
 
