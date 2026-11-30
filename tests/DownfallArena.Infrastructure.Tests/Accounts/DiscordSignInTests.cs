@@ -4,6 +4,7 @@ using System.Text;
 using DownfallArena.Application.Accounts;
 using DownfallArena.Application.Accounts.Ports;
 using DownfallArena.Infrastructure.Accounts;
+using Microsoft.Extensions.Time.Testing;
 
 namespace DownfallArena.Infrastructure.Tests.Accounts;
 
@@ -17,12 +18,19 @@ public sealed class DiscordSignInTests : IDisposable
 
     private readonly FakeDiscord _discord = new();
     private readonly HttpClient _http;
-    private readonly MovableClock _clock = new(new DateTimeOffset(2026, 11, 23, 20, 0, 0, TimeSpan.Zero));
+    private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 11, 23, 20, 0, 0, TimeSpan.Zero));
     private readonly List<DiscordSignIn> _made = [];
 
     public DiscordSignInTests() => _http = new HttpClient(_discord);
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    // A patience no run waits out in its own time: it passes when the test moves the clock (#1284).
+    private static readonly TimeSpan Hour = TimeSpan.FromHours(1);
+
+    // How long a test gives a sign-in to end once the clock was moved past its patience: a bound on a failure, never
+    // what a passing run waits for.
+    private static readonly TimeSpan Soon = TimeSpan.FromSeconds(30);
 
     private DiscordSignIn Discord(bool loopback = false, TimeSpan? patience = null)
     {
@@ -83,9 +91,15 @@ public sealed class DiscordSignInTests : IDisposable
     [Fact]
     public async Task A_revocation_slower_than_the_host_waits_still_signs_the_player_in()
     {
-        _discord.RevokeDelay = TimeSpan.FromSeconds(30);
+        _discord.RevokeHeld = new TaskCompletionSource();
+        var signing = Discord(patience: Hour).SignInAsync(Proof(), Cancel);
 
-        (await Discord(patience: TimeSpan.FromMilliseconds(200)).SignInAsync(Proof(), Cancel)).ShouldBe(new ExternalIdentity("discord", UserId));
+        // The player is known once the revocation is asked: the host's patience then passes on the clock, never on a
+        // loaded machine's own time, which the exchange and the user's read could spend first (#1284).
+        await _discord.RevokeAsked.Task.WaitAsync(Cancel);
+        _clock.Advance(Hour);
+
+        (await signing.WaitAsync(Soon, Cancel)).ShouldBe(new ExternalIdentity("discord", UserId));
     }
 
     [Fact]
@@ -190,9 +204,13 @@ public sealed class DiscordSignInTests : IDisposable
     [Fact]
     public async Task Discord_slower_than_the_host_waits_is_unavailable()
     {
-        _discord.Delay = TimeSpan.FromSeconds(30);
+        _discord.Held = new TaskCompletionSource();
+        var signing = Discord(patience: Hour).SignInAsync(Proof(), Cancel);
 
-        await Should.ThrowAsync<SignInUnavailableException>(() => Discord(patience: TimeSpan.FromMilliseconds(50)).SignInAsync(Proof(), Cancel));
+        await _discord.Asked.Task.WaitAsync(Cancel);
+        _clock.Advance(Hour);
+
+        await Should.ThrowAsync<SignInUnavailableException>(() => signing.WaitAsync(Soon, Cancel));
     }
 
     [Fact]
@@ -322,13 +340,18 @@ public sealed class DiscordSignInTests : IDisposable
 
         public TimeSpan? RetryAfter { get; set; }
 
-        public TimeSpan Delay { get; set; }
+        /// <summary>Set once Discord is asked anything: what a test waits on before it moves the clock.</summary>
+        public TaskCompletionSource Asked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public TaskCompletionSource? Held { get; set; }
 
         public HttpStatusCode RevokeStatus { get; set; } = HttpStatusCode.OK;
 
-        public TimeSpan RevokeDelay { get; set; }
+        /// <summary>Holds the revocation's answer until it is set, or for as long as the host waits.</summary>
+        public TaskCompletionSource? RevokeHeld { get; set; }
+
+        /// <summary>Set once the revocation is asked.</summary>
+        public TaskCompletionSource RevokeAsked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public int Calls { get; private set; }
 
@@ -349,7 +372,7 @@ public sealed class DiscordSignInTests : IDisposable
                 throw new HttpRequestException("No route to discord.com.");
             }
 
-            await Task.Delay(Delay, cancellationToken);
+            Asked.TrySetResult();
             if (Held is { } held)
             {
                 await held.Task.WaitAsync(cancellationToken);
@@ -375,7 +398,12 @@ public sealed class DiscordSignInTests : IDisposable
         private async Task<HttpResponseMessage> RevokeAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Revoked.Add(await FormAsync(request, cancellationToken));
-            await Task.Delay(RevokeDelay, cancellationToken);
+            RevokeAsked.TrySetResult();
+            if (RevokeHeld is { } held)
+            {
+                await held.Task.WaitAsync(cancellationToken);
+            }
+
             return new HttpResponseMessage(RevokeStatus);
         }
 
@@ -413,14 +441,5 @@ public sealed class DiscordSignInTests : IDisposable
 
         private static HttpResponseMessage Json(HttpStatusCode status, string body) =>
             new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
-    }
-
-    private sealed class MovableClock(DateTimeOffset start) : TimeProvider
-    {
-        private DateTimeOffset _now = start;
-
-        public void Advance(TimeSpan by) => _now += by;
-
-        public override DateTimeOffset GetUtcNow() => _now;
     }
 }

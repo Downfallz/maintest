@@ -28,7 +28,7 @@ import { mutationScene } from './mutation-scene';
 import { BattleScene } from './scene';
 import type { SceneFrame } from './types';
 import { creatureButton, placeHitTargets, renewCaption, speakCreature } from './targets';
-import { bootScene } from './boot';
+import { bootScene, renderSize } from './boot';
 import { windowFamily } from './windows';
 import { combatControls } from './combat';
 import { createBattleCombat } from '../../table/battle-combat.js';
@@ -431,7 +431,15 @@ function announceRound(round: number | null, quiet = false, mutation = false) {
   announcedRound = round;
 }
 let matchShown = '', lastMutationReveal: number | null = null, mutationOpened = '', spellOpened = '', orderShown = false;
+// `dockMoved`: a docked choice or the targets' dock changed the field's room, and the field is not resized for it yet.
+// Its size observer tells it a frame later, and a host on a near network answers a cast sooner than that (#1295).
 let dockShape = '', dockMoved = false;
+function fieldOwesResize() {
+  const mount = $('phaser-mount');
+  if (!ready || !mount.clientWidth || !mount.clientHeight) return false;
+  const { width, height } = renderSize(mount);
+  return scene.scale.width !== width || scene.scale.height !== height;
+}
 // What the field marks in blue and numbers, by creature id (the strip's lit creature, or the ties being ordered).
 type FieldMark = { badge: string; state: string };
 let fieldMarks = new Map<string, FieldMark>();
@@ -496,9 +504,10 @@ function render() {
   // a recorded replay, an upkeep receipt still to open, and a turn order being revealed.
   const spellsHeld = playbackState.active || replay.active || upkeep.model().pending || orderUI.isReading() || orderUI.isOpening();
   controls.render(action, catalogue, growth.highlights(action, visible() && !playbackState.active && !replay.active), spellsHeld);
-  const shape = `${$<HTMLDialogElement>('combat-dialog').open}|${$<HTMLDialogElement>('planning-dialog').open && ['Evolution', 'Speed', 'TieOrder'].includes($('planning-dialog').dataset.kind ?? '')}`;
-  if (shape !== dockShape) { dockShape = shape; dockMoved = playbackState.active; }
-  else if (!playbackState.active) dockMoved = false; planningUI.render(planning.model(), catalogue); atlasUI.refresh(catalogue); matchUI.render(); servicesUI.render(); reactionsUI.render(); historyUI.render(history.model());
+  const shape = `${$('battle').dataset.combat}|${$<HTMLDialogElement>('planning-dialog').open && ['Evolution', 'Speed', 'TieOrder'].includes($('planning-dialog').dataset.kind ?? '')}`;
+  // Read where the dock changes, at rest too: the results of a cast can start before the field hears its dock left.
+  if (shape !== dockShape) { dockShape = shape; dockMoved = fieldOwesResize(); }
+  planningUI.render(planning.model(), catalogue); atlasUI.refresh(catalogue); matchUI.render(); servicesUI.render(); reactionsUI.render(); historyUI.render(history.model());
   // No command is offered while results are still to be read: the next choice appears once the player has
   // seen what led to it (ADR 0139). Skip all remains the deliberate way out, except past an opponent's action.
   if (playbackState.active) for (const id of ['combat-open', 'planning-open', 'match-open']) $(id).hidden = true;
@@ -1085,9 +1094,11 @@ $('reading-open').addEventListener('click', () => {
 $('order-continue').addEventListener('click', () => orderUI.finish());
 // A mutation reveal is read once its sheet closes; Continue sets it aside, which reads it too.
 $('growth-dialog').addEventListener('close', () => { revealRead = (growth.receipt() as { sequence: number } | null)?.sequence ?? revealRead; render(); });
-// A docked choice opening or closing beside the field resizes it; that re-lays out the cast being shown rather than
-// passing over it, which a rotation or a resized window still does.
+// A docked choice or the targets' dock opening or closing beside the field resizes it; that re-lays out the cast being
+// shown rather than passing over it, which a rotation or a resized window still does. The resize the dock owed is the
+// next one, whether results play by then or not.
 scene.onResizeDuringPlayback = () => { if (dockMoved) { dockMoved = false; return; } playback.skip(); };
+scene.onResizeAtRest = () => { dockMoved = false; };
 // A held Step or a text receipt has no running Phaser tween, but rotation still cancels it. A resize that
 // keeps the orientation (a browser bar, a dragged window) re-lays out the held frame and keeps it.
 matchMedia('(orientation: portrait)').addEventListener('change', () => { if (playback.model().active) playback.skip(); });

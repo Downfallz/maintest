@@ -358,6 +358,10 @@ Each stage is one pull request that leaves the gate green.
    Left: only Greedy was held; the lookahead the table seats, and the shares of recorded human games, are not read.
    The bar's new words were not filmed: `battle-pacing`, `battle-density`, `battle-upkeep` and `battle-playback` hold
    them on the four browser profiles, and the rest of the battle specs were left to CI.
+   *Read again (2026-11-30, #1329, #1311)*: `END` is shorter than the phase's word it replaced, so with the text
+   doubled the match's Settings no longer reaches the menu's button on `round-end` (1 px apart at 320 and at 390 px,
+   on three walks here and on `main`'s runs). The access list's two lines for it are cut. The line was not unsteady:
+   the walks that found it were of trees without F6.
 
 F1 to F3 are words and one line of projection: a session each. F4 and F5 are a pass each. F6 can run beside them,
 since it touches no page.

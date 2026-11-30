@@ -235,6 +235,44 @@ test('a resize that keeps the orientation keeps the held result', async ({ page 
   expect(h.errors).toEqual([]);
 });
 
+// The field's size observer, held: what it saw is told only when the test says so, as on a machine whose frame comes
+// after the host's answer. `holdResizes` starts the hold and `releaseResizes` tells what was held; `resizesHeld` counts it.
+function heldResizes() {
+  const Real = window.ResizeObserver; let held = null;
+  window.ResizeObserver = class extends Real {
+    constructor(told) { super((entries, self) => { if (held) held.push(() => told(entries, self)); else told(entries, self); }); }
+  };
+  window.holdResizes = () => { held = []; };
+  window.resizesHeld = () => held?.length ?? 0;
+  window.releaseResizes = () => { const owed = held ?? []; held = null; for (const tell of owed) tell(); };
+}
+
+test('a cast answered before the field heard its dock leave is played, and what follows it too (#1295)', async ({ page }) => {
+  // From 760 px the choices dock at the field's side and the targets' dock leaves the field its size: nothing is owed.
+  test.skip(page.viewportSize().width >= 760, "The targets' dock takes room from the field on a phone only.");
+  await page.addInitScript(heldResizes);
+  const h = await mount(page); await step(page); await openSpells(page);
+  await page.locator('#combat-dialog [data-spell="strike"]').click();
+  await expect(page.locator('#battle')).toHaveAttribute('data-combat', 'targets');
+  // The field has heard of the targets' dock: its frame is drawn before the hold starts.
+  await page.clock.runFor(100); await page.evaluate(() => window.holdResizes());
+  // The host's answer to the cast, a frame ahead of the resize: the cast resolved and the opponent's action after it.
+  await h.publish([entry(10, { actor: 2 }), theirs(11)], { waitingFor: null, options: null });
+  await expect(page.locator('#battle')).toHaveAttribute('data-combat', 'closed');
+  await expect(page.locator('#battle')).toHaveAttribute('data-sequence', '10');
+  await expect.poll(() => page.evaluate(() => window.resizesHeld()), 'the dock leaving resizes the field').toBeGreaterThan(0);
+  // The renderer looks at its mount's box twice a second and says `resize` when it changed, its own size untouched:
+  // that word comes first here, while the cast plays, and is not the field resized.
+  await page.clock.runFor(600); await expect(page.locator('#battle')).toHaveAttribute('data-sequence', '10');
+  // The resize lands while the cast plays. It is the dock's, so the cast is laid out again and nothing is passed over.
+  await page.evaluate(() => window.releaseResizes()); await page.clock.runFor(50);
+  await expect(page.locator('#battle')).toHaveAttribute('data-sequence', '10');
+  await page.clock.runFor(WINDUP_MS + IMPACT_MS + SETTLE_MS - 650);
+  await expect(page.locator('#battle')).toHaveAttribute('data-sequence', '11');
+  await page.clock.runFor(WINDUP_MS + IMPACT_MS); await expect(page.locator('#playback-next')).toBeEnabled();
+  await expect(page.locator('#reading-kind')).toHaveText("Opponent's action"); expect(h.errors).toEqual([]);
+});
+
 test('an inspection opened on a held action survives the next arrival', async ({ page }) => {
   const h = await mount(page); await step(page); await h.publish([theirs(10)]);
   await finishCast(page); await page.locator('[data-creature="1"]').click();

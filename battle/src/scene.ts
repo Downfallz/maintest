@@ -68,9 +68,12 @@ export class BattleScene extends Phaser.Scene implements Restful {
   private previous = '';
   private ready = false;
   private roster = '';
+  private drawnAt = '';
   onLayout: (positions: Placement[]) => void = () => {};
   onReady: () => void = () => {};
+  /** The field resized while an action plays, and while none does: a real change of its size, each said once. */
   onResizeDuringPlayback: () => void = () => {};
+  onResizeAtRest: () => void = () => {};
   onImpact: () => void = () => {};
   onCancel: () => void = () => {};
   // Whether the effects kit arrived (`#lab[data-kit]` on the bench, for the film and the specs).
@@ -157,9 +160,15 @@ export class BattleScene extends Phaser.Scene implements Restful {
     this.halo = new ActingHalo(this);
     this.critMark = new CritMark(this);
     this.fitCamera();
+    this.drawnAt = `${this.scale.width}x${this.scale.height}`;
     this.scale.on('resize', () => {
       this.fitCamera();
-      if (this.state && playing(this.state)) this.onResizeDuringPlayback();
+      // The renderer says `resize` twice for a mount that changed: once when it notices the mount's box, its own size
+      // untouched (it looks twice a second), and once when the page resizes it (boot.ts). Only the second is the field
+      // resized; the first, taken for it, passed over a cast whose dock had just left (#1295).
+      const size = `${this.scale.width}x${this.scale.height}`, resized = size !== this.drawnAt;
+      this.drawnAt = size;
+      if (resized && this.state && playing(this.state)) this.onResizeDuringPlayback(); else if (resized) this.onResizeAtRest();
       // A docked sheet that leaves hands the field its room at once, as the spell choice does: the figures take their
       // places in one frame rather than drifting down into them (#1035 reverted, the owner's call).
       this.arrange();

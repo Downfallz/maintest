@@ -838,7 +838,10 @@ already showing whose seat it is. At rest the dock reads as a docked sheet: the 
 top, the phase in their serif with its step as a chip, a quiet dot for a live connection (the word Live is kept for
 assistive technology), at most two lines of instruction and one pill for the next step. **Next result** and
 **Skip** float over the bottom of the battlefield only while results play, because a row appearing in the grid would
-resize the scene, and a resize cancels playback. On a phone the header is 48px (44px on short screens), and the
+resize the scene, and a resize cancels playback. The resize a docked choice or the targets' dock owes the field is
+the exception: the cast being shown is laid out again and nothing is passed over, whether the host's answer came
+before or after it (`dockMoved`, `src/live.ts`, #1295). The scene tells the page of a resize only when the field's
+own size changed; the renderer also says `resize` when it notices its mount's box. On a phone the header is 48px (44px on short screens), and the
 site's menu and the player's button sit at its right end, where the lobby keeps them.
 
 Each figure stands above its caption (`placements` lifts it by up to 34px, as the stage has room), so the name,

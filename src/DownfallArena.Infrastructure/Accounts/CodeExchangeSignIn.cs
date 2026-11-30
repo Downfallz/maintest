@@ -70,7 +70,7 @@ public abstract class CodeExchangeSignIn : ISignInProvider, IDisposable
     /// <param name="label">The provider as a sentence names it, on the console.</param>
     /// <param name="clientId">The app's id at the provider, public.</param>
     /// <param name="http">The client the calls go through.</param>
-    /// <param name="clock">What the minute's count and a hold-back are read against.</param>
+    /// <param name="clock">What the minute's count, a hold-back and the patience are read against.</param>
     /// <param name="loopback">
     /// Whether a return to <c>http://localhost</c> is accepted: on a laptop's table only. A hosted table takes https
     /// alone, so a code sent to a listener on a player's own machine cannot sign anybody in there.
@@ -124,8 +124,10 @@ public abstract class CodeExchangeSignIn : ISignInProvider, IDisposable
         try
         {
             Admit();
-            using var patience = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            patience.CancelAfter(_patience);
+            // Counted on the host's clock, as the minute's exchanges and a hold-back are: a test moves it, and waits
+            // on nothing a loaded machine stretches (#1284).
+            using var waited = new CancellationTokenSource(_patience, _clock);
+            using var patience = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, waited.Token);
             try
             {
                 return await AskAsync(code, verifier, redirect, patience.Token, cancellationToken);
@@ -206,8 +208,8 @@ public abstract class CodeExchangeSignIn : ISignInProvider, IDisposable
     protected async Task SendQuietlyAsync(HttpRequestMessage request, CancellationToken caller)
     {
         ArgumentNullException.ThrowIfNull(request);
-        using var patience = CancellationTokenSource.CreateLinkedTokenSource(caller);
-        patience.CancelAfter(_patience);
+        using var waited = new CancellationTokenSource(_patience, _clock);
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(caller, waited.Token);
         try
         {
             using var response = await _http.SendAsync(request, patience.Token);
