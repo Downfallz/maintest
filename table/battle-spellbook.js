@@ -40,6 +40,13 @@ export function chosenSpell(model, catalogue, id) {
   return card ? { card, crit: critical(card, guide) } : null;
 }
 
+/** Where a creature learned a spell: the names of its acquired mutations whose package lists the spell, as the host
+ * served both (the inspection's `sources`). A starting spell, or a creature whose mutations are not recorded, has none. */
+export function learnedFrom(acquired, catalogue, spell) {
+  const packs = new Map((catalogue?.packages ?? []).map(pack => [pack.id, pack]));
+  return [...new Set(acquired ?? [])].filter(id => packs.get(id)?.spells?.includes(spell)).map(id => packs.get(id).name ?? id);
+}
+
 // The host's guide knows the cost of an offered spell the catalogue does not carry.
 const cost = (card, guide) => Number.isInteger(guide?.cost) ? String(guide.cost) : cardCost(card);
 
@@ -69,7 +76,7 @@ export function battleSpellbook(model, catalogue) {
     groups.get(type).push({ id, name: card?.name ?? id, type, creatureClass: card?.creatureClass ?? '',
       colour: card?.creatureClass ? classColour(card.creatureClass, palette) : null,
       cost: cost(card, guide), crit: critical(card, guide), offered: model.spells.includes(id),
-      availability: availability(id, model, card, guide),
+      availability: availability(id, model, card, guide), sources: learnedFrom(model.acquired, catalogue, id),
       missing: !card });
   }
   const rank = typeRank(catalogue);

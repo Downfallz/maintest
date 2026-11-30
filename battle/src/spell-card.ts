@@ -19,6 +19,9 @@ export interface SpellCardOptions {
   // note. `portraitSizes` is the widths the screen draws the portrait at.
   brief?: boolean;
   portraitSizes?: string;
+  // Where the creature learned the spell, as the host served it: the last line of a card read in full (F4). A
+  // starting spell has none, and the line is left out.
+  sources?: string[];
 }
 
 type Make = (block: string, text?: string, cls?: string) => HTMLElement;
@@ -105,5 +108,6 @@ export function spellCard(card: Card | undefined, id: string, effects: Cue[] = [
   const list = effectList(make, card, effects, brief);
   if (list) article.append(list);
   if (!compact && !brief && card.criticalNote && chance) article.append(make('p', card.criticalNote, 'spell-card-note'));
+  if (options.sources?.length) article.append(make('p', `Learned from ${options.sources.join(', ')}`, 'spell-card-source'));
   return article;
 }

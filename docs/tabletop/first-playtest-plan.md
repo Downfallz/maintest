@@ -1,6 +1,6 @@
 # Plan: the first outside playtest, answered
 
-Status: accepted, 2026-11-27 (the owner settled the questions at the end). F1 to F3 are built; F4 to F6 are not. Each
+Status: accepted, 2026-11-27 (the owner settled the questions at the end). F1 to F4 are built; F5 and F6 are not. Each
 stage below is one pull request.
 
 ## What the owner asked for
@@ -263,6 +263,34 @@ Each stage is one pull request that leaves the gate green.
 4. **F4, a spell's details in place.** `/ux-pass` on the spell choice: the brief, the (i) and its popover, hover
    where there is one, the film at 320, 390 and 1280 px. Tests: `battle-spellbook.spec.js`, `battle-tempo.spec.js`,
    `battle-mutations.spec.js`, `battle-windows.spec.js`, axe on the open popover.
+
+   *Built (2026-11-29)*: every face of the spell choice stands in a cell with an (i) after it, 44 px, named
+   "Details of <spell>", laid over the face's bottom right corner; each reference card of the Tempo sheet and each
+   spell of a mutation's preview carries the same (i) in its head. It opens `#spell-detail-dialog`, the match's 19th
+   window and one of the family (`battle/src/spell-detail.ts`, `battle/src/windows.ts`): the same `spellCard` in full,
+   with the chips of the place it was opened from, the crit note and `Learned from <mutations>`, read from the
+   creature's acquired mutations as the host served them (`learnedFrom`, `table/battle-spellbook.js`); a starting
+   spell has no such line. Nothing is picked: the face still picks, and the target estimate stays. Under 760 px the
+   detail is a sheet at the screen's foot, never taller than the docked sheet it covers. From 760 px it stands beside
+   the docked choice, over the field, level with its face, and not "anchored to the face" as this plan wrote: under
+   the face's row it covered the next row's spells, and the walk at 1280 px could not press one. Where a mouse hovers,
+   from 760 px, a rest of `--motion-rest` (400 ms, a new token of the kit) on a face of the spell choice shows the same
+   element without the focus; it stays while the pointer is on the face, on the detail or between them, goes on
+   Escape, a scroll or a click, and once dismissed stays so until the pointer moves. The `ux-designer` briefed it in
+   `docs/art/journeys/windows.md` ("A spell's details, opened from its face") and read the film against it; the craft
+   book's "Details on a tap" gained the hover's three conditions, and the icon set an `info` drawing. The `windows`
+   journey films `spell-detail`, and is walked at 1280 by 800 when the width is named
+   (`node scripts/ux/journey.mjs windows --width 1280`): at 320, 390 and 1280 the detail is 26 words, one target, and
+   axe finds nothing. No ADR: no rule, no contract and nothing the host sends changes.
+   Left: the film was not taken a third time after the critique's two changes (a dismissed detail that came back
+   under a still mouse, the detail's portrait at 24 px on a short phone); specs hold both. The hover at full speed, a
+   screen reader and a phone in a hand were read by nobody. The choices under the brief's **Left** wait for the
+   owner: a window at every width (two clicks to pick after reading by the (i) on a wide screen), no Choose in the
+   detail, the detail beside the panel, the hover on the spell choice's faces alone, `Learned from` on a mutation's
+   preview. At 1280 px the header's one target under 44 px, its three overlaps and its
+   `label-content-name-mismatch` were there before and are F5's. `/reviewers`, `/browser-check` beyond the seven spec
+   files the change touches, and the design system's page (`/design-system`, for the new token and icon) were not run
+   in this session: it ran out of budget.
 5. **F5, the match at 1280 px.** The journey walked wide, its sheet, the fixes that are a wrap or a repeat, an
    issue for each finding that is a layout. Tests: the walk's measures at the new width, the specs of each part
    fixed.

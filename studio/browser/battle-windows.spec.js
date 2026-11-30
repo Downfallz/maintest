@@ -257,6 +257,12 @@ const WINDOWS = [
   { id: 'upkeep-dialog', mount: upkeep, open: null, back: '#recap-open' },
   { id: 'growth-dialog', mount: revealed, open: async page => page.locator('#growth-receipt [data-growth-open]'), back: '#growth-receipt [data-growth-open]' },
   { id: 'practice-brief', mount: practice, open: async page => page.locator('#practice-brief-open'), back: '#practice-brief-open' },
+  // A spell's details, opened from the (i) of a previewed mutation's spell, over the pick (F4): the pick stays open.
+  { id: 'spell-detail-dialog', open: async page => {
+    await page.locator('#planning-open').click(); await expect(page.locator('#planning-dialog')).toHaveJSProperty('open', true);
+    await page.locator('[data-mutation]').first().click();
+    return page.locator('.mutation-preview [data-spell-detail]');
+  }, back: '.mutation-preview [data-spell-detail]', still: 'planning-dialog' },
   // A concept card opened again from the coach card, beside the spell choice.
   { id: 'concept-dialog', mount: tutorial, open: async page => page.locator('#coach-cards [data-concept="health"]'), back: '#coach-cards [data-concept="health"]' },
 ];

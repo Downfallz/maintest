@@ -70,6 +70,7 @@ of `table/identity.css`, with `table/motion.js`, and the showcase's part in `sho
 | `--motion-fast` | 120 ms | A press; a window that leaves |
 | `--motion-normal` | 220 ms | A window that enters; a thing that arrives |
 | `--motion-slow` | 360 ms | A number that changes |
+| `--motion-rest` | 400 ms | A pointer's rest before a detail shows on a hover |
 | `--motion-enter`, `--motion-exit`, `--motion-standard` | Curves | For what enters, what leaves, what stays on screen |
 | `--motion-breath` | 4 s | One cycle of ambience |
 | `--motion-strip` | 1.2 s | One pass of a strip of frames |

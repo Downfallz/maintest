@@ -4,6 +4,7 @@ import { classColour, familyRoot, talentPalette } from '../../table/mat.js';
 import { stageSpoken } from '../../table/terms.js';
 import { mutationForm, spellPortrait } from './spell-portrait';
 import { spellCard } from './spell-card';
+import { detailButton, sweepDetails } from './spell-detail';
 import type { Catalogue, Package } from './planning';
 import { onNextFrame } from './next-frame';
 
@@ -37,7 +38,13 @@ function preview(face: Face, packages: Pack[], recipient: string, catalogue: Cat
   if (face.initiative != null) initiative = `${face.initiative >= 0 ? '+' : ''}${face.initiative} initiative`;
   section.append(title, node('span', initiative, 'mutation-initiative'));
   const cards = cardsById(catalogue);
-  for (const spell of face.spells) section.append(spellCard(cards.get(spell.id), spell.id, catalogue?.effects ?? [], { compact: true }));
+  for (const spell of face.spells) {
+    const card = cards.get(spell.id), compact = spellCard(card, spell.id, catalogue?.effects ?? [], { compact: true });
+    // The card in full opens from its (i): the spell is learned from the mutation previewed (F4).
+    compact.querySelector('.spell-card-head')!.append(detailButton(`preview:${face.id}:${spell.id}`, card?.name ?? spell.name ?? spell.id,
+      () => ({ id: spell.id, card, effects: catalogue?.effects ?? [], sources: [face.name] })));
+    section.append(compact);
+  }
   for (const passive of face.passives) section.append(node('p', passive, 'mutation-passive'));
   if (face.missing) section.append(node('p', 'Catalogue details unavailable for this offer.', 'mutation-passive'));
   if (face.requirement) section.append(node('p', face.requirement, 'mutation-future'));
@@ -111,7 +118,7 @@ export function mutationTree(model: Model, catalogue: Catalogue | null, choose: 
   return { graph, pane, dispose: () => { observer.disconnect(); redraw.cancel(); }, select(id: string | null) {
     if (active === id) return;
     active = id; const face = id ? faces.get(id) : null;
-    pane.replaceChildren(...(face ? [preview(face, packages, subject?.name ?? 'Creature', catalogue)] : [])); draw();
+    pane.replaceChildren(...(face ? [preview(face, packages, subject?.name ?? 'Creature', catalogue)] : [])); sweepDetails(); draw();
     // Opening the preview takes space from the graph. Keep the chosen node in its own scroll
     // region without moving the page, and leave a player's subsequent scroll alone on polls.
     const selected = id && anchors.get(id), scroller = graph.parentElement;

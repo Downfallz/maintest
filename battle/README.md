@@ -389,6 +389,21 @@ Each card is the shared spell card (`src/spell-card.ts`, ADR 0146) built of span
 `brief` form: the crit chip holds the current tempo's chance when the host's guide gives one, the catalogue's
 otherwise, always as a percent and never as a die's face ([ADR 0208](../docs/adr/0208-say-a-chance-as-a-percent-in-the-app-and-leave-the-die-to-print.md)).
 
+A spell's words open in place, without picking it (F4 of `docs/tabletop/first-playtest-plan.md`; the brief is
+`docs/art/journeys/windows.md`, "A spell's details, opened from its face"). Each face stands in a cell with an (i)
+after it, a control of its own named "Details of <spell>", laid over the face's bottom right corner; each
+reference card of the Tempo sheet and each spell of a mutation's preview carries the same (i) in its head.
+`src/spell-detail.ts` opens the one window they share, `#spell-detail-dialog`, a window of the family
+(`src/windows.ts`): the same spell card in full, with the chips of the place it was opened from, the crit note and
+`Learned from <mutations>` (`learnedFrom`, `table/battle-spellbook.js`: the creature's acquired mutations whose
+package lists the spell, as the host served both; a starting spell has no line). Under 760 px it is a sheet at
+the screen's foot, never taller than the docked sheet it covers; from 760 px it stands beside the docked choice,
+over the field, level with its face, where it covers no other choice. Where a mouse hovers, from 760 px, resting
+`--motion-rest` on a face of the spell choice shows the same element without the focus; it stays while the
+pointer is on the face, on the detail or between them, and goes on Escape, on a scroll or on a click. A poll
+draws the open detail again in place; a place that draws its cards again calls `sweepDetails`, which closes a
+detail whose (i) is gone.
+
 `table/battle-spellbook.js` derives the reference; `src/spellbook.ts` owns keyed HTML rows. Availability polls
 update existing nodes, preserving focus, scroll and card positions. The same asking retains
 browsing when returning from field targets. A new asking, creature, seat, hidden page or access loss clears

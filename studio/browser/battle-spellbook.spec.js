@@ -3,10 +3,11 @@ import { openSpells, servePageArt } from './battle-spells-fixture.js';
 import { returningBattlePlayer } from './battle-help-fixture.js';
 import { fitsViewport } from './fit.js';
 import { decided } from './decision.js';
+import { createRequire } from 'node:module';
 test.beforeEach(returningBattlePlayer);
 const legal = { candidates: [4], minTargets: 1, maxTargets: 1 };
 const ids = [...Array.from({ length: 18 }, (_, i) => `spell-${i}`), 'unknown-spell'];
-const creature = id => ({ id, name: `Creature ${id}`, health: 20, maxHealth: 20, energy: 3, isAlive: true, conditions: [], knownSpells: ids });
+const creature = id => ({ id, name: `Creature ${id}`, health: 20, maxHealth: 20, energy: 3, isAlive: true, conditions: [], knownSpells: ids, acquiredTiers: ['brute'] });
 async function mount(page, kind = 'Intent') {
   const state = { writes: [], shown: [], reads: 0, errors: [], seatStatus: 200, view: {
     waitingFor: kind, waitingAsked: 21, waitingCreature: 1, feed: [], feedNext: 0,
@@ -39,7 +40,7 @@ async function mount(page, kind = 'Intent') {
     const request = route.request(), url = new URL(request.url());
     if (url.pathname === '/api/lobby/resume') return route.fulfill({ json: { tables: [{ table: { id: 'spellbook', format: '3v3' }, seats: [{ seat: 'player1', token: 'seat' }] }] } });
     // The host's cue for each kind (EffectCue): the stat a line moves, which draws its icon beside its numbers.
-    if (url.pathname === '/api/catalogue') return route.fulfill({ json: { cards, effects: [{ kind: 'Damage', glyph: '⚔', harmful: true }, { kind: 'EnergyGain', glyph: 'ϟ', harmful: false }] } });
+    if (url.pathname === '/api/catalogue') return route.fulfill({ json: { cards, packages: [{ id: 'brute', name: 'Brute', level: 1, spells: ['spell-3'] }], effects: [{ kind: 'Damage', glyph: '⚔', harmful: true }, { kind: 'EnergyGain', glyph: 'ϟ', harmful: false }] } });
     if (url.pathname.endsWith('/events')) return route.fulfill({ contentType: 'text/event-stream', body: 'event: ready\ndata: 0\n\n' });
     if (url.pathname.endsWith('/decision')) { state.writes.push(decided(request)); state.view.waitingFor = null; return route.fulfill({ status: 204 }); }
     if (url.pathname === '/api/seat/player1') {
@@ -263,4 +264,194 @@ for (const tempo of ['Standard', 'Quick']) test(`at ${tempo === 'Quick' ? 'Insti
     expect(await chip.evaluate(node => getComputedStyle(node).color)).toBe('rgb(248, 232, 176)');
   }
   expect(h.writes).toEqual([]); expect(h.errors).toEqual([]);
+});
+
+// F4 of docs/tabletop/first-playtest-plan.md (docs/art/journeys/windows.md, "A spell's details, opened from its face"):
+// a spell's words open from the (i) of its face, in place, without picking it.
+const info = (page, id) => page.locator(`[data-spell-detail="spell:${id}"]`);
+const detail = page => page.locator('#spell-detail-dialog');
+const wide = page => page.viewportSize().width >= 760;
+const axeScript = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+test('each face carries an (i) of 44 px in its bottom right corner, named by its spell, that the face leaves room for', async ({ page }) => {
+  const h = await mount(page);
+  await expect(page.locator('#combat-spells [data-spell-detail]')).toHaveCount(ids.length);
+  await expect(info(page, 'spell-0')).toHaveAccessibleName('Details of Focus');
+  await expect(info(page, 'spell-0')).toHaveAttribute('aria-haspopup', 'dialog'); await expect(info(page, 'spell-0')).toHaveAttribute('aria-expanded', 'false');
+  // The (i) is a sibling of the face's button, after it: a button holds no button, and the face is read first.
+  expect(await info(page, 'spell-3').evaluate(node => node.previousElementSibling.dataset.spell)).toBe('spell-3');
+  for (const id of ['spell-0', 'spell-3', 'spell-5', 'unknown-spell']) {
+    await spell(page, id).scrollIntoViewIfNeeded();
+    const [face, button] = await Promise.all([spell(page, id).boundingBox(), info(page, id).boundingBox()]);
+    expect(button.width).toBe(44); expect(button.height).toBe(44);
+    expect(Math.abs(face.x + face.width - (button.x + button.width))).toBeLessThan(1.5); expect(Math.abs(face.y + face.height - (button.y + button.height))).toBeLessThan(1.5);
+    // Nothing the face shows runs under its drawing: each word and each icon, the words kept for the ear left out.
+    const drawing = await info(page, id).locator('svg').boundingBox(); expect(drawing.width).toBe(20);
+    const under = await spell(page, id).evaluate((node, box) => {
+      const rects = [...node.querySelectorAll('svg, img')].map(one => [one.getBoundingClientRect(), one.tagName]);
+      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+        if (!text.textContent.trim() || text.parentElement.closest('.spell-card-sr')) continue;
+        const range = document.createRange(); range.selectNodeContents(text);
+        for (const rect of range.getClientRects()) rects.push([rect, text.textContent]);
+      }
+      return rects.filter(([rect]) => rect.width > 1 && rect.height > 1 && rect.right > box.x && rect.bottom > box.y && rect.left < box.x + box.width && rect.top < box.y + box.height).map(([, what]) => what);
+    }, drawing);
+    expect(under, `${id}: nothing shown under the (i)'s drawing`).toEqual([]);
+  }
+  // A face that cannot be cast keeps its (i): its words are still read.
+  await expect(spell(page, 'spell-1')).toBeDisabled(); await expect(info(page, 'spell-1')).toBeEnabled();
+  expect(h.writes).toEqual([]); expect(h.errors).toEqual([]);
+});
+test('the (i) opens the card in full over the choice without picking the spell, holds the focus and gives it back', async ({ page }) => {
+  const h = await mount(page);
+  await info(page, 'spell-3').focus(); await page.keyboard.press('Enter');
+  await expect(detail(page)).toHaveJSProperty('open', true);
+  expect(await detail(page).evaluate(node => node.matches(':modal'))).toBe(true);
+  await expect(info(page, 'spell-3')).toHaveAttribute('aria-expanded', 'true');
+  // The same card, in full: the words the face left, the crit note, where the creature learned it.
+  const card = detail(page).locator('.spell-card');
+  await expect(card).not.toHaveClass(/brief|compact/);
+  await expect(card.locator('.spell-card-name')).toHaveText('The exceptionally long bone strike 3');
+  await expect(card.locator('.spell-card-target')).toHaveText('One creature in the host offer');
+  await expect(card.locator('.spell-card-effect')).toHaveText(['A detailed effect that remains readable in the full reference.', 'A separate effect on the caster.']);
+  await expect(card.locator('.spell-card-note')).toHaveText('Critical note from the served catalogue.');
+  await expect(card.locator('.spell-card-source')).toHaveText('Learned from Brute');
+  await expect(card.locator('.spell-chip-crit')).toContainText('20%'); await expect(detail(page)).not.toContainText(/d20|17\+|roll/i);
+  await expect(detail(page)).toHaveAccessibleName('The exceptionally long bone strike 3');
+  // One element a spell answers [data-spell]: the face.
+  await expect(page.locator('[data-spell="spell-3"]')).toHaveCount(1);
+  // Nothing is picked and nothing is sent.
+  await expect(page.locator('.combat-spell[aria-pressed="true"]')).toHaveCount(0); await expect(page.locator('#combat-declare')).toBeDisabled();
+  // The focus is on Close, Tab stays in, Escape closes and the focus is back on the (i).
+  await expect(page.locator('#spell-detail-close')).toBeFocused(); await expect(page.locator('#spell-detail-close')).toHaveAccessibleName('Close details');
+  const close = await page.locator('#spell-detail-close').boundingBox(); expect(Math.min(close.width, close.height)).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Tab'); expect(await detail(page).evaluate(node => node.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(detail(page)).toHaveJSProperty('open', false); await expect(info(page, 'spell-3')).toBeFocused();
+  await expect(info(page, 'spell-3')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', true);
+  // Close closes it too, and a starting spell says no source rather than one the host did not serve.
+  await info(page, 'spell-5').click(); await expect(detail(page).locator('.spell-card-name')).toContainText('ritual of recovery 5');
+  await expect(detail(page).locator('.spell-card-source')).toHaveCount(0);
+  await page.locator('#spell-detail-close').click(); await expect(detail(page)).toHaveJSProperty('open', false);
+  // A spell the catalogue does not hold says so, with the cost the face had.
+  await info(page, 'unknown-spell').click(); await expect(detail(page)).toContainText('Spell details unavailable.');
+  await expect(detail(page).locator('.spell-chip-cost')).toContainText('4');
+  await page.keyboard.press('Escape'); await expect(detail(page)).toHaveJSProperty('open', false);
+  expect(h.writes).toEqual([]); expect(h.errors).toEqual([]);
+});
+test('the detail is a sheet at the screen\'s foot under 760 px, and stands beside the choice, level with its face, from 760 px', async ({ page }, info_) => {
+  const h = await mount(page);
+  await info(page, 'spell-3').click(); await expect(detail(page)).toHaveJSProperty('open', true);
+  const { width, height } = page.viewportSize();
+  // Read once it has risen its last 8 px.
+  await expect.poll(() => detail(page).evaluate(node => node.getAnimations().length)).toBe(0);
+  const [box, sheet, face, grid] = await Promise.all([detail(page).boundingBox(), page.locator('#combat-dialog').boundingBox(), spell(page, 'spell-3').boundingBox(),
+    spell(page, 'spell-3').locator('xpath=ancestor::*[contains(@class,"combat-spell-grid")]').boundingBox()]);
+  if (wide(page)) {
+    await expect(detail(page)).toHaveAttribute('data-place', 'anchored');
+    // Beside the docked choice, over the field, its top level with its face: it covers no face of the choice.
+    expect(Math.abs(box.x + box.width - (sheet.x - 4))).toBeLessThanOrEqual(1); expect(box.width).toBeLessThanOrEqual(380); expect(box.width).toBeGreaterThanOrEqual(260);
+    expect(Math.abs(box.y - face.y)).toBeLessThanOrEqual(1.5); expect(grid.x).toBeGreaterThan(box.x + box.width);
+    // The choice stays readable: the backdrop dims nothing.
+    expect(await detail(page).evaluate(node => getComputedStyle(node, '::backdrop').backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  } else {
+    await expect(detail(page)).toHaveAttribute('data-place', 'sheet');
+    expect(box.x).toBe(0); expect(Math.abs(box.width - width)).toBeLessThanOrEqual(1); expect(Math.abs(box.y + box.height - height)).toBeLessThanOrEqual(1);
+    expect(box.height).toBeLessThanOrEqual(sheet.height + 1);
+  }
+  expect(box.x).toBeGreaterThanOrEqual(0); expect(box.y).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(width + 1); expect(box.y + box.height).toBeLessThanOrEqual(height + 1);
+  // No word of the detail under 11 px, and nothing axe finds in it.
+  expect(await detail(page).evaluate(node => [...node.querySelectorAll('*')].filter(one => [...one.childNodes].some(child => child.nodeType === 3 && child.textContent.trim()) && one.checkVisibility() && !one.classList.contains('spell-card-sr'))
+    .map(one => Number.parseFloat(getComputedStyle(one).fontSize)).filter(size => size < 11))).toEqual([]);
+  await page.addScriptTag({ path: axeScript });
+  expect(await page.evaluate(async () => (await window.axe.run(document.getElementById('spell-detail-dialog'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] } }))
+    .violations.map(one => `${one.id}: ${one.nodes.map(node => node.target.join(' ')).join(', ')}`))).toEqual([]);
+  await page.screenshot({ path: info_.outputPath('f4-spell-detail.png') });
+  // A press outside the card closes it.
+  await page.mouse.click(width / 2, 20);
+  await expect(detail(page)).toHaveJSProperty('open', false);
+  expect(h.writes).toEqual([]); expect(h.errors).toEqual([]);
+});
+test('at 320 by 568 the sheet is never taller than the spell choice it covers, and a long card scrolls under Close', async ({ page }, info_) => {
+  test.skip(info_.project.name !== 'desktop', 'Own viewport');
+  await page.setViewportSize({ width: 320, height: 568 }); const h = await mount(page);
+  await info(page, 'spell-3').click(); await expect(detail(page)).toHaveJSProperty('open', true);
+  // Once it has risen its last 8 px, its foot is the screen's.
+  await expect.poll(async () => { const one = await detail(page).boundingBox(); return Math.abs(one.y + one.height - 568); }).toBeLessThanOrEqual(1);
+  const [box, sheet] = await Promise.all([detail(page).boundingBox(), page.locator('#combat-dialog').boundingBox()]);
+  expect(box.height).toBeLessThanOrEqual(sheet.height + 1); expect(box.width).toBe(320);
+  await fitsViewport(page, '#spell-detail-close');
+  await page.addStyleTag({ content: '#spell-detail-body .spell-card-note { min-height: 900px; }' });
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  expect((await detail(page).boundingBox()).height).toBeLessThanOrEqual(sheet.height + 1);
+  // A body that scrolls is reached by the keyboard.
+  await expect(page.locator('#spell-detail-body')).toHaveAttribute('tabindex', '0');
+  await page.screenshot({ path: info_.outputPath('f4-spell-detail-320x568.png') });
+  expect(h.errors).toEqual([]);
+});
+test('a poll draws the open detail again in place, and the question\'s end closes it', async ({ page }) => {
+  const h = await mount(page);
+  await info(page, 'spell-2').click(); await expect(detail(page)).toHaveJSProperty('open', true);
+  await expect(detail(page).locator('.spell-chip-crit')).toContainText('35%');
+  h.view.guidance = h.view.guidance.map(one => one.spell === 'spell-2' ? { ...one, standardCriticalChance: .6, cost: 9 } : one); await notify(page);
+  await expect(detail(page).locator('.spell-chip-crit')).toContainText('60%'); await expect(detail(page).locator('.spell-chip-cost')).toContainText('9');
+  await expect(detail(page)).toHaveJSProperty('open', true); await expect(page.locator('#spell-detail-close')).toBeFocused();
+  await expect(info(page, 'spell-2')).toHaveAttribute('aria-expanded', 'true');
+  // The poll drew the faces again: closed, the detail gives the focus to the (i) standing now, not to the one pressed.
+  await page.keyboard.press('Escape'); await expect(detail(page)).toHaveJSProperty('open', false);
+  await expect(info(page, 'spell-2')).toBeFocused(); await expect(info(page, 'spell-2')).toHaveAttribute('aria-expanded', 'false');
+  await info(page, 'spell-2').click(); await expect(detail(page)).toHaveJSProperty('open', true);
+  h.seatStatus = 403; await notify(page);
+  await expect(detail(page)).toHaveJSProperty('open', false); await expect(page.locator('#combat-dialog')).toBeHidden();
+  expect(h.writes).toEqual([]); expect(h.errors).toEqual([]);
+});
+test('where a mouse hovers, resting on a face shows the same detail without the focus, and it stays while the pointer is on either', async ({ page }, info_) => {
+  test.skip(info_.project.name !== 'desktop', 'A mouse, from 760 px');
+  // The rest and the grace are timers of the page: the fake clock runs through them, never a real wait.
+  await page.clock.install(); const h = await mount(page);
+  const focused = await page.evaluate(() => document.activeElement.dataset.spell);
+  // A pointer that crosses a face opens nothing.
+  await spell(page, 'spell-3').hover(); await page.locator('#combat-heading').hover();
+  await page.clock.runFor(600); await expect(detail(page)).toHaveJSProperty('open', false);
+  await spell(page, 'spell-3').hover();
+  await expect(detail(page)).toHaveJSProperty('open', true);
+  await expect(detail(page)).toHaveAttribute('data-form', 'hover');
+  expect(await detail(page).evaluate(node => node.matches(':modal'))).toBe(false);
+  expect(await page.evaluate(() => document.activeElement.dataset.spell)).toBe(focused);
+  await expect(page.locator('#spell-detail-close')).toBeHidden();
+  await expect(detail(page).locator('.spell-card-source')).toHaveText('Learned from Brute');
+  // Hoverable: the pointer moves onto it and it stays. Persistent: it is still there after a while.
+  await detail(page).locator('.spell-card-note').hover(); await page.clock.runFor(500);
+  await expect(detail(page)).toHaveJSProperty('open', true);
+  // Dismissable: Escape closes it and leaves the choice open.
+  await page.keyboard.press('Escape'); await expect(detail(page)).toHaveJSProperty('open', false);
+  await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', true);
+  // The pointer on neither closes it.
+  await page.locator('#combat-heading').hover(); await spell(page, 'spell-0').hover(); await expect(detail(page)).toHaveJSProperty('open', true);
+  await page.locator('#combat-heading').hover(); await expect(detail(page)).toHaveJSProperty('open', false);
+  // It covers no face: the spell under the one it shows is picked by one move and one click, and the hover goes.
+  await spell(page, 'spell-0').hover(); await expect(detail(page)).toHaveJSProperty('open', true);
+  await spell(page, 'spell-6').click({ position: { x: 20, y: 12 } });
+  await expect(spell(page, 'spell-6')).toHaveAttribute('aria-pressed', 'true'); await expect(detail(page)).toHaveJSProperty('open', false);
+  await page.locator('#combat-heading').hover();
+  // The (i) pressed while it shows makes it the window; a click on the face picks, and the hover goes.
+  await spell(page, 'spell-3').hover(); await expect(detail(page)).toHaveJSProperty('open', true);
+  await info(page, 'spell-3').click(); expect(await detail(page).evaluate(node => node.matches(':modal'))).toBe(true);
+  await expect(page.locator('#spell-detail-close')).toBeFocused(); await page.keyboard.press('Escape');
+  // Dismissed, it stays dismissed while the pointer stays where it is, whatever moves under it.
+  await expect(detail(page)).toHaveJSProperty('open', false);
+  await page.locator('#combat-browser').evaluate(node => { node.scrollTop = 40; }); await page.locator('#combat-browser').evaluate(node => { node.scrollTop = 0; });
+  await page.clock.runFor(700); await expect(detail(page)).toHaveJSProperty('open', false);
+  await page.locator('#combat-heading').hover(); await spell(page, 'spell-3').hover(); await expect(detail(page)).toHaveJSProperty('open', true);
+  await spell(page, 'spell-3').click({ position: { x: 20, y: 12 } });
+  await expect(detail(page)).toHaveJSProperty('open', false); await expect(spell(page, 'spell-3')).toHaveAttribute('aria-pressed', 'true');
+  expect(h.writes).toEqual([]); expect(h.errors).toEqual([]);
+});
+test('a finger never opens the detail by resting on a face', async ({ page }, info_) => {
+  test.skip(info_.project.name === 'desktop', 'Touch');
+  await page.clock.install(); const h = await mount(page);
+  await spell(page, 'spell-3').dispatchEvent('pointerenter', { pointerType: 'touch' });
+  await page.clock.runFor(600); await expect(detail(page)).toHaveJSProperty('open', false);
+  expect(h.errors).toEqual([]);
 });

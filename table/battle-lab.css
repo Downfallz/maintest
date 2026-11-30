@@ -49,12 +49,13 @@
   --radius-soft: 3px;
   --cut: 12px;
   /* Motion (ADR 0197, docs/art/ux-craft.md#motion): a press, a short change, a window that enters, a long move;
-     what enters, what leaves, what stays on screen. A rule names a token, never a number. The breath is one
+     what enters, what leaves, what stays on screen; the rest of a pointer before a detail shows on a hover. A rule names a token, never a number. The breath is one
      cycle of ambience, the strip one pass of a picture's frames. */
   --motion-instant: 80ms;
   --motion-fast: 120ms;
   --motion-normal: 220ms;
   --motion-slow: 360ms;
+  --motion-rest: 400ms;
   --motion-enter: cubic-bezier(.2, .8, .2, 1);
   --motion-exit: cubic-bezier(.4, 0, 1, 1);
   --motion-standard: cubic-bezier(.2, 0, 0, 1);

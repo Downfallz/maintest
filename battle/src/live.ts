@@ -1129,4 +1129,5 @@ windowFamily({
   'recap-dialog': ['#recap-open'], 'result-dialog': ['#playback-result', '#waiting-last', '#match-open'],
   'match-dialog': ['#match-open'], 'practice-brief': ['#practice-brief-open'],
   'inspect-dialog': ['#reading-open', '#recap-open'], 'concept-dialog': ['#recap-open'], 'upkeep-dialog': ['#recap-open'],
+  'spell-detail-dialog': ['#combat-open', '#planning-open'],
 });

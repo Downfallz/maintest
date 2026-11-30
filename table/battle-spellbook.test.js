@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { battleSpellbook, chosenSpell } from './battle-spellbook.js';
+import { battleSpellbook, chosenSpell, learnedFrom } from './battle-spellbook.js';
 
 // Card types and classes as the host serves them (SpellType and CreatureClass names), never invented ones.
 const model = overrides => ({ known: ['free', 'ward', 'costly', 'unknown'], spells: ['free', 'costly'], short: [], reference: { energy: 2 }, ...overrides });
@@ -90,4 +90,23 @@ test('a change of offers keeps the known spells where they were and adds new off
 test('groups follow the host\'s order of spell types, whatever order the catalogue lists its cards in', () => {
   const defensiveFirst = { cards: [catalogue.cards[1], catalogue.cards[2], catalogue.cards[0]], spellTypes: ['Offensive', 'Defensive', 'Passive'] };
   assert.deepEqual(battleSpellbook(model(), defensiveFirst).map(one => one.type), ['Offensive', 'Defensive', 'Passive', 'Other spells']);
+});
+
+// F4 of docs/tabletop/first-playtest-plan.md: a spell's details say where the creature learned it, from what the
+// host served, as the inspection does: the acquired mutations whose package lists the spell.
+const taught = { ...catalogue, packages: [{ id: 'brute', name: 'Brute', spells: ['costly'] }, { id: 'predator', name: 'Predator', spells: ['costly', 'ward'] }, { id: 'warped', name: 'Warped', spells: ['ward'] }] };
+test('a spell is learned from each acquired mutation that teaches it, in the order acquired', () => {
+  assert.deepEqual(learnedFrom(['predator', 'brute', 'predator'], taught, 'costly'), ['Predator', 'Brute']);
+  assert.deepEqual(learnedFrom(['brute'], taught, 'ward'), []);
+});
+test('a starting spell, a creature with no mutation recorded and a missing catalogue name no source', () => {
+  assert.deepEqual(learnedFrom(['brute'], taught, 'free'), []);
+  assert.deepEqual(learnedFrom(undefined, taught, 'costly'), []);
+  assert.deepEqual(learnedFrom(['brute'], null, 'costly'), []);
+  assert.deepEqual(learnedFrom(['gone'], taught, 'costly'), []);
+});
+test('each spell of the spellbook carries where the creature in hand learned it', () => {
+  assert.deepEqual(row('costly', model({ acquired: ['brute'] }), taught).sources, ['Brute']);
+  assert.deepEqual(row('free', model({ acquired: ['brute'] }), taught).sources, []);
+  assert.deepEqual(row('costly').sources, []);
 });

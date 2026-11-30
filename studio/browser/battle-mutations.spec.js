@@ -732,3 +732,29 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
     expect(h.state.errors).toEqual([]);
   });
 }
+
+// F4 of docs/tabletop/first-playtest-plan.md: a previewed mutation's spell opens in full from its (i), learned from
+// the mutation previewed, and picks nothing.
+test('a previewed spell\'s (i) opens its card in full, learned from the mutation previewed, without confirming a pick', async ({ page }) => {
+  const h = await mount(page, { open: '#actor-layer [data-creature="2"]' });
+  await page.locator('[data-mutation]').nth(1).click();
+  const open = page.locator('.mutation-preview [data-spell-detail]');
+  await expect(open).toHaveAccessibleName('Details of Devour');
+  const button = await open.boundingBox(); expect(button.width).toBe(44); expect(button.height).toBe(44);
+  await open.click();
+  const detail = page.locator('#spell-detail-dialog');
+  await expect(detail).toHaveJSProperty('open', true);
+  await expect(detail.locator('.spell-card-name')).toHaveText('Devour');
+  await expect(detail.locator('.spell-card-note')).toHaveText('A critical doubles the damage.');
+  await expect(detail.locator('.spell-card-source')).toHaveText('Learned from Predator');
+  await expect(page.locator('#spell-detail-close')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(detail).toHaveJSProperty('open', false); await expect(open).toBeFocused();
+  // The draft is kept and nothing was sent.
+  await expect(page.locator('#planning-selection')).toHaveText('Creature 2 · Predator'); await expect(page.locator('#planning-dialog')).toHaveJSProperty('open', true);
+  // Another mutation previewed while a detail is open: its (i) is gone, and the detail closes.
+  await open.click(); await expect(detail).toHaveJSProperty('open', true);
+  await page.evaluate(() => document.querySelector('[data-mutation]').click());
+  await expect(detail).toHaveJSProperty('open', false);
+  expect(h.state.writes).toEqual([]); expect(h.state.errors).toEqual([]);
+});

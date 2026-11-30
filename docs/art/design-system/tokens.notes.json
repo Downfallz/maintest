@@ -266,6 +266,10 @@
           "usage": "A number that changes. No beat is longer."
         },
         {
+          "name": "motion-rest",
+          "usage": "Not a beat: how long a pointer rests on a face before its detail shows on a hover."
+        },
+        {
           "name": "motion-enter",
           "usage": "The curve of what enters: fast, then it settles."
         },

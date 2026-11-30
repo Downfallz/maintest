@@ -28,7 +28,7 @@ import { PAINT_RUNS, judgePaints, paints } from './paint.mjs';
 import { measureContrast } from './contrast.mjs';
 import { lessMotionFaults, travelWatchedInPage, watchTravel } from './motion.mjs';
 import { installSeatViews } from '../../studio/browser/seat-views.js';
-import { VIEWPORTS, buildShowcase, missing, raiseSet, root } from './set.mjs';
+import { DESKTOP, VIEWPORTS, buildShowcase, missing, raiseSet, root } from './set.mjs';
 
 export { DESKTOP, VIEWPORTS } from './set.mjs';
 /** Under this width a walk is a phone's, with a finger; from it, a desktop's, with a mouse. */
@@ -299,8 +299,12 @@ export function parseArguments(argv) {
     options.viewports = journey.strips[options.strip].viewports ?? VIEWPORTS;
   }
   if (given.has('width')) {
-    const viewport = options.viewports.find(one => String(one.width) === options.width);
-    if (!viewport) throw new Error(`--width is ${options.viewports.map(one => one.width).join(' or ')}.`);
+    // A journey that says it is walked wide too (`desktop`) takes the desktop when it is named: a walk without
+    // `--width` stays the two phones, which the gates and the baseline read.
+    const named = options.journeys.map(id => JOURNEYS.find(one => one.id === id));
+    const sizes = !options.strip && named.length && named.every(one => one.desktop) ? [...options.viewports, DESKTOP] : options.viewports;
+    const viewport = sizes.find(one => String(one.width) === options.width);
+    if (!viewport) throw new Error(`--width is ${sizes.map(one => one.width).join(' or ')}.`);
     options.viewports = [viewport];
   }
   return options;

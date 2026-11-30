@@ -3,6 +3,7 @@ import type { createBattleCombat } from '../../table/battle-combat.js';
 import { cardsById } from '../../table/card.js';
 import type { SpellCatalogue } from './combat';
 import { spellCard } from './spell-card';
+import { detailButton, detailOnHover, sweepDetails } from './spell-detail';
 
 type Controller = ReturnType<typeof createBattleCombat>;
 type Model = ReturnType<Controller['model']>;
@@ -29,6 +30,19 @@ function spellButton(spell: Spell, card: Parameters<typeof spellCard>[0], effect
   return node;
 }
 
+// A face in its cell: the button that picks the spell, and after it the (i) that opens its details, laid over the
+// face's bottom right corner (F4). A button cannot hold a button, so the two are siblings; the (i) stays usable on a
+// face that cannot be cast. The detail keeps the chips the face shows: the host's cost and crit chance this turn.
+function spellCell(spell: Spell, card: Parameters<typeof spellCard>[0], effects: Parameters<typeof spellCard>[2], face: HTMLButtonElement) {
+  const cell = document.createElement('div'); cell.className = 'combat-spell-cell';
+  if (spell.colour) cell.style.setProperty('--spell-accent', spell.colour);
+  const describe = () => ({ id: spell.id, card, effects, cost: spell.cost === '' ? null : spell.cost, crit: spell.crit, sources: spell.sources });
+  const details = detailButton(`spell:${spell.id}`, spell.name, describe);
+  cell.append(face, details);
+  detailOnHover(cell, details, describe);
+  return cell;
+}
+
 // Keep row nodes and scroll across polls and target selection. Reference browsing never sends a decision.
 export function spellbookControls(controller: Controller) {
   const list = document.getElementById('combat-spells')!;
@@ -40,7 +54,7 @@ export function spellbookControls(controller: Controller) {
   let lastChosen: string | null = null;
   function clear() {
     question = ''; structure = ''; catalogueIdentity = null; resetPosition = true; lastChosen = null; buttons.clear(); list.replaceChildren();
-    scroll.scrollTop = 0;
+    scroll.scrollTop = 0; sweepDetails();
   }
   // The card under the player's eye: the focused one, or else the first one showing in the scroller.
   function anchor() {
@@ -66,7 +80,8 @@ export function spellbookControls(controller: Controller) {
       const grid = document.createElement('div'); grid.className = 'combat-spell-grid';
       for (const spell of group.spells) {
         // An Action's card goes straight to its targets, so the card is remembered when it is tapped.
-        const button = spellButton(spell, cards.get(spell.id), cues, id => { lastChosen = id; controller.choose(id); }); buttons.set(spell.id, button); grid.append(button);
+        const button = spellButton(spell, cards.get(spell.id), cues, id => { lastChosen = id; controller.choose(id); }); buttons.set(spell.id, button);
+        grid.append(spellCell(spell, cards.get(spell.id), cues, button));
       }
       section.append(title, grid); return section;
     }));
@@ -95,7 +110,7 @@ export function spellbookControls(controller: Controller) {
       node.classList.toggle('spell-new', newSpells.includes(spell.id));
       node.querySelector('.spell-availability')!.textContent = `${newSpells.includes(spell.id) ? 'New · ' : ''}${spell.availability}`;
     }
-    settle();
+    settle(); sweepDetails();
   }
   // A fresh question starts at the top; returning from the field keeps the place and the card in hand.
   function opened() {

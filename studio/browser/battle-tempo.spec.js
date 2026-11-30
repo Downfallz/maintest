@@ -4,7 +4,7 @@ import { fitsViewport } from './fit.js';
 import { decided, drawnFor } from './decision.js';
 import { servePageArt } from './battle-spells-fixture.js';
 test.beforeEach(returningBattlePlayer);
-const creature = id => ({ id, name: `Creature ${id}`, health: 20, maxHealth: 20, energy: id + 2, isAlive: true, conditions: [], knownSpells: ['strike'] });
+const creature = id => ({ id, name: `Creature ${id}`, health: 20, maxHealth: 20, energy: id + 2, isAlive: true, conditions: [], knownSpells: ['strike'], acquiredTiers: id === 1 ? ['brute'] : [] });
 async function mount(page, ids = [1, 2, 3], { visual = null, art = true } = {}) {
   const state = { errors: [], writes: [], drawn: [], shown: [], refuse: null, lost: false, hold: null,
     view: { waitingFor: 'Speed', waitingAsked: 11, waitingCreature: ids[0], feed: [], feedNext: 0,
@@ -22,7 +22,7 @@ async function mount(page, ids = [1, 2, 3], { visual = null, art = true } = {}) 
   await page.route('**/api/**', async route => {
     const request = route.request(), url = new URL(request.url());
     if (url.pathname === '/api/lobby/resume') return route.fulfill({ json: { tables: [{ table: { id: 'tempo', format: `${ids.length}v${ids.length}` }, seats: [{ seat: 'player1', token: 'seat' }] }] } });
-    if (url.pathname === '/api/catalogue') return route.fulfill({ json: { cards: [{ id: 'strike', name: 'Strike', visual, cost: 2, critical: '10%', targeting: 'One enemy', effects: ['Recorded spell effect'] }] } });
+    if (url.pathname === '/api/catalogue') return route.fulfill({ json: { cards: [{ id: 'strike', name: 'Strike', visual, cost: 2, critical: '10%', targeting: 'One enemy', effects: ['Recorded spell effect'], criticalNote: 'Recorded crit note.' }], packages: [{ id: 'brute', name: 'Brute', level: 1, spells: ['strike'] }] } });
     if (url.pathname.endsWith('/events')) return route.fulfill({ contentType: 'text/event-stream', body: 'event: ready\ndata: 0\n\n' });
     if (url.pathname.endsWith('/decision')) {
       const command = decided(request); state.writes.push(command); state.drawn.push(drawnFor(request));
@@ -245,5 +245,36 @@ test('at 320 by 568 the pinned head folds and the spell reference shows its firs
   await expect(page.locator('[data-speed="Quick"]')).toBeInViewport(); await expect(page.locator('[data-speed="Standard"]')).toBeInViewport();
   await expect(page.locator('[data-speed="Quick"]')).toHaveAccessibleName(/Instinct.*Acts before Precision/);
   await page.screenshot({ path: info.outputPath('tempo-reference-320.png') });
+  expect(h.writes).toEqual([]); expect(h.errors).toEqual([]);
+});
+
+// F4 of docs/tabletop/first-playtest-plan.md: a reference card's (i) opens the card in full, with the crit note and
+// where the creature in hand learned the spell, and drafts no tempo.
+test('a reference spell\'s (i) opens its card in full with the reference\'s chips, and gives the focus back', async ({ page }) => {
+  const h = await mount(page);
+  const strike = page.locator('.tempo-reference [data-reference-spell="strike"]'), open = strike.locator('[data-spell-detail]');
+  await expect(open).toHaveAccessibleName('Details of Strike');
+  await open.scrollIntoViewIfNeeded();
+  const [card, button] = await Promise.all([strike.boundingBox(), open.boundingBox()]);
+  expect(button.width).toBe(44); expect(button.height).toBe(44);
+  // In the card's top right corner, inside it, and over none of its words.
+  const inset = card.x + card.width - (button.x + button.width); expect(inset).toBeGreaterThanOrEqual(0); expect(inset).toBeLessThan(8); expect(Math.abs(card.y - button.y)).toBeLessThan(8);
+  for (const part of ['.spell-card-name', '.spell-card-chips']) { const box = await strike.locator(part).boundingBox(); expect(box.x + box.width, part).toBeLessThanOrEqual(button.x + 12); }
+  await open.focus(); await page.keyboard.press('Enter');
+  const detail = page.locator('#spell-detail-dialog');
+  await expect(detail).toHaveJSProperty('open', true);
+  await expect(detail.locator('.spell-card')).not.toHaveClass(/compact/);
+  await expect(detail.locator('.spell-card-effect')).toHaveText(['Recorded spell effect']);
+  await expect(detail.locator('.spell-card-note')).toHaveText('Recorded crit note.');
+  await expect(detail.locator('.spell-chip-crit')).toContainText('40%'); await expect(detail.locator('.spell-chip-crit')).toContainText('Precision · current');
+  await expect(detail.locator('.spell-card-source')).toHaveText('Learned from Brute');
+  await page.keyboard.press('Escape');
+  await expect(detail).toHaveJSProperty('open', false); await expect(open).toBeFocused();
+  // Another creature's reference has no source to say: the line is left out.
+  await page.locator('[data-tempo-tab="2"]').click();
+  await page.locator('.tempo-reference [data-spell-detail]').click();
+  await expect(detail).toHaveJSProperty('open', true); await expect(detail.locator('.spell-card-source')).toHaveCount(0);
+  await page.keyboard.press('Escape'); await expect(detail).toHaveJSProperty('open', false);
+  await expect(page.locator('#planning-dialog')).toHaveJSProperty('open', true);
   expect(h.writes).toEqual([]); expect(h.errors).toEqual([]);
 });

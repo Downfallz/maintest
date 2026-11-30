@@ -586,7 +586,9 @@ const INSPECTED = '#timeline li[data-state="Completed"] [data-order-creature]';
 const windows = {
   id: 'windows',
   title: "The match's windows",
-  screens: ['mutation-pick', 'mutation-tree', 'mutation-followed', 'tempo-reference', 'spell-choice', 'spell-choice-foot', 'order-revealed', 'inspect', 'history', 'match-result', 'match-won'],
+  // Walked at 1280 by 800 too when `--width 1280` names it (F4 of docs/tabletop/first-playtest-plan.md).
+  desktop: true,
+  screens: ['mutation-pick', 'mutation-tree', 'mutation-followed', 'tempo-reference', 'spell-choice', 'spell-detail', 'spell-choice-foot', 'order-revealed', 'inspect', 'history', 'match-result', 'match-won'],
   strips: {
     // The journal closed by its button: how a window leaves (UX12). The match's `settings-window` films one entering.
     'history-window': { at: 'history', act: ({ page }) => page.locator('#history-close').click() },
@@ -643,6 +645,13 @@ const windows = {
       }
       if (!walk.seen('spell-choice') && await page.locator('#combat-dialog').isVisible()) {
         await walk.screen('spell-choice');
+        // A spell's details, opened from the (i) of its face (F4 of docs/tabletop/first-playtest-plan.md): the last
+        // offensive spell, Pummel on this table, read in full over the choice, then closed by Escape.
+        await choose(page, '#combat-spells .combat-spell-group:first-child .combat-spell-cell:last-child [data-spell-detail]', walk.blocked);
+        await page.locator('#spell-detail-dialog[open]').waitFor();
+        await walk.screen('spell-detail');
+        await page.keyboard.press('Escape');
+        await page.locator('#spell-detail-dialog:not([open])').waitFor({ state: 'attached' });
         // The foot of the spellbook: its last spell, where a docked sheet on a short phone must keep its foot.
         await page.locator('#combat-browser').evaluate(node => { node.scrollTop = node.scrollHeight; });
         await walk.screen('spell-choice-foot');

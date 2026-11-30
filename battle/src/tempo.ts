@@ -4,6 +4,8 @@ import { cardsById, hasCritical } from '../../table/card.js';
 import { chance } from '../../table/guidance.js';
 import { iconElement } from './condition-icons';
 import { spellCard } from './spell-card';
+import { detailButton, sweepDetails } from './spell-detail';
+import { learnedFrom } from '../../table/battle-spellbook.js';
 import type { Catalogue } from './planning';
 
 type Controller = ReturnType<typeof createBattlePlanning>;
@@ -28,15 +30,19 @@ function criticalChip(card: { critical?: string } | undefined, guide: { standard
 }
 
 // What the creature in hand could cast, as the spell choice deals it: the same cards, their crit chip at Precision.
-function spellReference(selected: { knownSpells?: string[] } | undefined, view: ReturnType<Controller['model']>['latest'], focus: number, catalogue: Catalogue | null) {
+function spellReference(selected: { knownSpells?: string[]; acquiredTiers?: string[] } | undefined, view: ReturnType<Controller['model']>['latest'], focus: number, catalogue: Catalogue | null) {
   const reference = node('section', '', 'tempo-reference'); reference.setAttribute('aria-label', 'Spell reference');
   reference.append(node('p', focus === view.waitingCreature ? 'Its spells · crit chances at Precision, current values' : 'Its spells · catalogue values, creature modifiers not included', 'tempo-reference-note'));
   const cards = cardsById(catalogue), grid = node('div', '', 'tempo-spells');
   for (const id of selected?.knownSpells ?? []) {
     const card = cards.get(id), guide = focus === view.waitingCreature ? view.guidance?.find((one: { spell: string }) => one.spell === id) : null;
-    const face = spellCard(card, id, catalogue?.effects ?? [], { compact: true, portraitSizes: '24px', cost: Number.isInteger(guide?.cost) ? guide.cost : undefined, crit: criticalChip(card, guide) });
+    const cost = Number.isInteger(guide?.cost) ? guide.cost : undefined, crit = criticalChip(card, guide);
+    const face = spellCard(card, id, catalogue?.effects ?? [], { compact: true, portraitSizes: '24px', cost, crit });
     // The spell choice answers [data-spell]; a reference card must not.
     delete face.dataset.spell; face.dataset.referenceSpell = id;
+    // The card in full, with its crit note and where it was learned, opens from its (i) (F4).
+    face.querySelector('.spell-card-head')!.append(detailButton(`tempo:${focus}:${id}`, card?.name ?? id,
+      () => ({ id, card, effects: catalogue?.effects ?? [], cost, crit, sources: learnedFrom(selected?.acquiredTiers, catalogue, id) })));
     grid.append(face);
   }
   reference.append(selected?.knownSpells?.length ? grid : node('p', 'No known spells recorded.'));
@@ -93,5 +99,6 @@ export function tempoControls(controller: Controller, name: (id: unknown) => str
       choices.append(node('p', `Accepted · ${values}`, 'tempo-accepted'));
     }
     choices.append(spellReference(selected, view, tempo.focus, catalogue));
+    sweepDetails();
   };
 }

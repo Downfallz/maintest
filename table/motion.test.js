@@ -10,7 +10,7 @@ import { mountGameSettings, saveLocalSettings } from './game-preferences.js';
 const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
 
-const DURATIONS = ['--motion-instant', '--motion-fast', '--motion-normal', '--motion-slow', '--motion-breath', '--motion-strip'];
+const DURATIONS = ['--motion-instant', '--motion-fast', '--motion-normal', '--motion-slow', '--motion-rest', '--motion-breath', '--motion-strip'];
 const CURVES = ['--motion-enter', '--motion-exit', '--motion-standard'];
 // What may move (docs/art/ux-craft.md#transform-and-opacity-only). `display` and `overlay` do not move: they are
 // what lets a window leave through its fade.
@@ -69,6 +69,7 @@ test('a duration fits the vocabulary: a press about 100 ms, a window 200 to 300,
   assert.ok(ms['--motion-normal'] >= 200 && ms['--motion-normal'] <= 300);
   assert.ok(ms['--motion-fast'] < ms['--motion-normal'], 'a window leaves faster than it enters');
   assert.ok(ms['--motion-slow'] < 500, 'at 500 ms an animation drags');
+  assert.ok(ms['--motion-rest'] >= 300 && ms['--motion-rest'] <= 500, 'a pointer rests long enough to mean it, and does not wait');
   assert.ok(ms['--motion-breath'] >= 3000, 'a breath is slow');
 });
 
