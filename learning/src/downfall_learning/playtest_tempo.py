@@ -29,7 +29,7 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 from collections.abc import Iterable, Iterator
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from downfall_learning.artifacts import decided_by_a_person
@@ -162,16 +162,19 @@ class Choice:
         """A line of ``steps.jsonl``; a line that is not a step raises a ``ValueError`` or a kin of it."""
         step = json.loads(line)
         kind, action, said = str(step["kind"]), str(step["action"]), step.get("decidedBy")
-        choice = cls(
-            str(step["matchId"]), str(step["slot"]), int(step["round"]), None if said is None else str(said)
+        where = (
+            str(step["matchId"]),
+            str(step["slot"]),
+            int(step["round"]),
+            None if said is None else str(said),
         )
         if kind == SPEED:
             _, creature, tempo = action.split(":")
-            return replace(choice, creature=int(creature), tempo=tempo)
+            return cls(*where, creature=int(creature), tempo=tempo)
         if kind in CASTS:
-            creature, spell = acting(action, CASTS[kind])
-            return replace(choice, creature=creature, spell=spell)
-        return choice
+            acting_slot, spell = acting(action, CASTS[kind])
+            return cls(*where, creature=acting_slot, spell=spell)
+        return cls(*where)
 
 
 def choices(steps: Path, session: Session) -> Iterator[Choice]:
