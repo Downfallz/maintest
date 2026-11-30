@@ -868,10 +868,13 @@ function drawOpponent() {
   const chip = $<HTMLButtonElement>('opponent-open');
   chip.hidden = !selected || card.kind === 'unknown';
   chip.dataset.kind = card.kind;
-  text('opponent-avatar', avatarOf(card)); text('opponent-name', card.name);
+  // The medallion's letter is drawn by the style sheet from this: it is the name's own first letter, and not a word of the card (#1321).
+  $('opponent-avatar').dataset.initial = avatarOf(card); text('opponent-name', card.name);
   $('opponent-badge').hidden = !card.badge; text('opponent-badge', card.badge);
   $('opponent-friend-tag').hidden = card.friend !== 'friend';
-  chip.setAttribute('aria-label', `Opponent: ${card.name}${card.badge ? `, ${card.badge === 'BOT' ? 'a bot' : `rank ${card.badge}`}` : ''}${card.friend === 'friend' ? ', your friend' : ''}. Open details.`);
+  // The name holds the words the card shows in full, in their order (#1321): a player who speaks to their browser says what they read.
+  const shown = [`VS ${card.name}`, card.badge, card.friend === 'friend' ? 'Friend' : ''].filter(Boolean).join(', ');
+  chip.setAttribute('aria-label', `${shown}. Opponent: open details.`);
   text('enemy-label', view ? opponentLabel() : '');
   // The card, open or not, says the same.
   $('opponent-dialog').dataset.kind = card.kind;

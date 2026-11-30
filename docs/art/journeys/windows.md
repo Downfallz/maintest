@@ -222,7 +222,7 @@ the rule set's 2. With no interval served, the schedule's part is left out and t
 | The sheet opens, one pick to give (a team of one, or one creature with an offer) | `A mutation round comes every 2 rounds. Your team has 1 pick.` | `Mutation round every 2 rounds · 1 pick left` | The same |
 | The next asking, a pick accepted (1 left) | `A mutation round comes every 2 rounds. 1 pick left.` (was "1 team pick remaining") | `Mutation round every 2 rounds · 1 pick left` | The same |
 | A pick sent, before the host answers | `A mutation round comes every 2 rounds. Pick sent · 1 pick left.` (was "Pick sent · 1 team pick remaining") | `Pick sent · 1 pick left` | "Pick sent" is said in the picks line, as today |
-| The last pick sent | `Pick sent.` (was "Pick sent · 0 team picks remaining") | `Pick sent` | The same |
+| The last pick sent | `Pick sent.` (was "Pick sent · 0 team picks remaining"). No player reads it: the sheet closes on the last pick (`battle/src/planning.ts`, `render`), so the line is only what a host slow to close it would leave (#1314) | `Pick sent` | The same |
 | A rule set of one round between two | `A mutation round comes every round.` | `Mutation round every round · 2 picks left` | The same |
 
 **The rule line** (`#planning-pick-rule`, from 660 px tall), so the pick says each thing once: the pips stay, drawn
@@ -953,8 +953,8 @@ None.
 
 The player is choosing a spell (or a tempo, or a mutation) and wants a spell's words before deciding: what each
 effect does, the crit note, where the creature learned it. A press on the (i) of a face (`spell-choice`), or of a
-compact card (`tempo-reference`, a mutation's preview in the pick), opens the full card in place, without picking
-the spell and without another window over the field. It is the 19th `<dialog>` of `table/battle.html`,
+compact card (`tempo-reference`, a mutation's preview in the pick), opens the full card in place and does not pick
+the spell. It is the 19th `<dialog>` of `table/battle.html`,
 `#spell-detail-dialog`, a window of the family (`battle/src/windows.ts`). The walk's name for it: `spell-detail`,
 Pummel's (i) pressed on `spell-choice`, at 320, 390 and 1280. The creature's sheet (the inspection) stays the
 reference for another creature's spells: no (i) on the inspection's cards, nor on the Mutation Tree's detail, whose

@@ -220,6 +220,17 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }
   expect(height).toBeLessThan(100);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); expect(h.errors).toEqual([]);
 });
+test('under 360 px the receipt keeps its counts when it has no next round to say in their place', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Own viewport');
+  await page.setViewportSize({ width: 320, height: 568 });
+  // A board that carries no following round (an older host): the receipt's second line would be empty.
+  const input = initial(); Object.assign(input.board, { nextEvolutionRound: 3 });
+  const h = await mount(page, input); await page.locator('#planning-close').click(); unlock(h); await h.publish();
+  await expect(page.locator('#growth-receipt')).toBeVisible(); await expect(page.locator('#growth-receipt-next')).toBeHidden();
+  await expect(page.locator('#growth-receipt-summary')).toBeVisible(); await expect(page.locator('#growth-receipt-summary')).toHaveText('You 1 · Opponent 1');
+  await fitsViewport(page, '#growth-receipt [data-growth-open], #growth-dismiss');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); expect(h.errors).toEqual([]);
+});
 test('crests stay beside the docked spell choice and leave the field to its targets or to history', async ({ page }) => {
   const h = await mount(page); await page.locator('#planning-close').click(); unlock(h); spellChoice(h); await h.publish();
   // The spell choice opens by itself, docked: the field and its crests stay in view (ADR 0149).

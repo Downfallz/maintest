@@ -414,6 +414,13 @@ test('where a mouse hovers, resting on a face shows the same detail without the 
   // A pointer that crosses a face opens nothing.
   await spell(page, 'spell-3').hover(); await page.locator('#combat-heading').hover();
   await page.clock.runFor(600); await expect(detail(page)).toHaveJSProperty('open', false);
+  // Nor one that keeps moving over the face: the rest is counted from the last move, not from the way in.
+  const face = await spell(page, 'spell-3').boundingBox();
+  // The clock is held for this: on a slow runner the real time between two moves would be a rest of its own.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000);
+  for (const step of [0, 1, 2]) { await page.mouse.move(face.x + 12 + step * 8, face.y + 12); await page.clock.runFor(300); }
+  await expect(detail(page)).toHaveJSProperty('open', false);
+  await page.locator('#combat-heading').hover(); await page.clock.runFor(600); await page.clock.resume();
   await spell(page, 'spell-3').hover();
   await expect(detail(page)).toHaveJSProperty('open', true);
   await expect(detail(page)).toHaveAttribute('data-form', 'hover');

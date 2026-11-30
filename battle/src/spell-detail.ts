@@ -217,7 +217,8 @@ export function detailOnHover(face: HTMLElement, button: HTMLButtonElement, desc
     if (event.pointerType !== 'mouse' || !matchMedia(POINTER).matches || !matchMedia(WIDE).matches) return;
     if (still?.x === event.clientX && still.y === event.clientY) return;
     still = null;
-    if (current?.key === key || (resting !== null && restingOn === key)) return;
+    if (current?.key === key) return;
+    // Counted from the last move: a pointer still crossing the face has not come to rest on it.
     stop(resting); restingOn = key;
     resting = setTimeout(() => {
       resting = null;

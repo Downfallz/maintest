@@ -413,6 +413,21 @@ public sealed partial class TableApiTests : IDisposable
     }
 
     /// <summary>
+    /// The page tells "no more mutation rounds" from a host that sends no such field by the null it reads: the
+    /// seat's board writes it, where a serializer that leaves nulls out would say nothing.
+    /// </summary>
+    [Fact]
+    public async Task A_seat_s_board_says_null_for_a_mutation_round_the_match_never_plays()
+    {
+        var table = await Seated(RuleSet.Create(2, 2, 1, roundCap: 2, 2.0));
+
+        var body = Text(await table.Api.HandleAsync("GET", "/api/seat/player1", string.Empty, table.Token));
+
+        body.ShouldContain("\"nextEvolutionRound\":1");
+        body.ShouldContain("\"followingEvolutionRound\":null");
+    }
+
+    /// <summary>
     /// The leak that would matter, played for rather than asserted at a moment when there is nothing to leak:
     /// the person passes, chooses, declares, and is then asked to bind targets — by which point the bot in the
     /// other seat has declared its own intents, which are the game's hidden information. Asserted on the bytes
