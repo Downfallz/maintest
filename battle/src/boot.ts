@@ -3,7 +3,7 @@ import { onNextFrame } from './next-frame';
 import { rest, type Restful } from './rest';
 
 // Limit supersampling on large displays. A phone-sized battlefield can use its native 2×–3× density.
-function renderSize(mount: HTMLElement) {
+export function renderSize(mount: HTMLElement) {
   const width = Math.max(1, mount.clientWidth), height = Math.max(1, mount.clientHeight);
   const density = Math.max(1, Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(3_000_000 / (width * height))));
   return { width: Math.round(width * density), height: Math.round(height * density) };

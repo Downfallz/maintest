@@ -95,10 +95,11 @@ export const NETWORK_MS = 120;
 
 /**
  * The page's requests held as a near network holds them, from here on. The walk's host is on the same machine and
- * answers a cast within a frame or two, before the field has heard it was resized by the targets' dock leaving
- * (`nextResize`, battle/src/boot.ts). The page takes a resize while results play for a rotation and passes over what
- * was left to read (`onResizeDuringPlayback`, battle/src/live.ts): the cast, the round's end and the next start, one
- * walk in three at 320 px. A player is a network away, and the resize always lands first; so is the walker.
+ * answers a cast within a frame or two, before the field hears that the targets' dock left
+ * (`nextResize`, battle/src/boot.ts). The page took that resize for a rotation and passed over what was left to
+ * read: the cast, the round's end and the next start, one walk in three at 320 px. It now lays the cast out again
+ * for a resize its dock owed (`dockMoved`, battle/src/live.ts, #1295), and `battle-pacing.spec.js` holds that. A
+ * player is a network away, so the walker stays a network away: what it films is what a player sees.
  */
 export async function aNetworkAway(page, latency = NETWORK_MS) {
   const session = await page.context().newCDPSession(page);

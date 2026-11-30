@@ -77,7 +77,12 @@ public sealed class TableWorkerNoticesTests : IDisposable
     /// A match between the two accounts, recorded by the host and played to its end by the worker, until it is; with a
     /// sender, until the pushes it put on the notices queue are sent, as many as <paramref name="pushes" /> at least.
     /// </summary>
-    private async Task WorkedToItsEndAsync(AccountId first, AccountId second, RecordedPush? sender, bool devices, int pushes = 0)
+    /// <param name="told">
+    /// The accounts whose bell the worker writes, both seats' unless given. The worker tells the seats one after the
+    /// other, so it is stopped only once the last of them is told: stopped at the first seat's bell, the second's was
+    /// sometimes never written (#1292).
+    /// </param>
+    private async Task WorkedToItsEndAsync(AccountId first, AccountId second, RecordedPush? sender, bool devices, int pushes = 0, AccountId[]? told = null)
     {
         using var host = _hosted.Registry();
         var table = await _hosted.Composer.ComposeAsync(TwoPeople, Cancel);
@@ -98,7 +103,10 @@ public sealed class TableWorkerNoticesTests : IDisposable
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
         var working = TableWorker.WorkAsync(_hosted.Services, HostedTables.Rules, Over(devices, relay: null), sender, stopping.Token);
         var episodes = Path.Combine(_hosted.RunsDirectory, table.Id, RunRecorder.EpisodesFile);
-        await Waits.UntilAsync(async () => (await Log.ListAsync(first, Cancel)).Count > 0, "the bell holds an entry", Cancel);
+        foreach (var account in told ?? [first, second])
+        {
+            await Waits.UntilAsync(async () => (await Log.ListAsync(account, Cancel)).Count > 0, $"the bell of {account.Value} holds an entry", Cancel);
+        }
 
         // The pushes leave the worker after the bell's write, and are sent from the queue after that: waited for until
         // every one put on the queue is sent, never for a time (#1162).
@@ -129,7 +137,8 @@ public sealed class TableWorkerNoticesTests : IDisposable
         var mark = await PlayerAsync("MarkF");
         var gone = AccountId.New();
 
-        await WorkedToItsEndAsync(mark, gone, sender: null, devices: false);
+        // The seat that is gone comes first: once the other seat's bell is written, the worker has passed the gone seat.
+        await WorkedToItsEndAsync(gone, mark, sender: null, devices: false, told: [mark]);
 
         (await Log.ListAsync(gone, Cancel)).ShouldBeEmpty();
     }

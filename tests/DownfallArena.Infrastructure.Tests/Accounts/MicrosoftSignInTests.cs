@@ -4,6 +4,7 @@ using System.Text;
 using DownfallArena.Application.Accounts;
 using DownfallArena.Application.Accounts.Ports;
 using DownfallArena.Infrastructure.Accounts;
+using Microsoft.Extensions.Time.Testing;
 
 namespace DownfallArena.Infrastructure.Tests.Accounts;
 
@@ -20,7 +21,7 @@ public sealed class MicrosoftSignInTests : IDisposable
 
     private readonly FakeMicrosoft _microsoft = new();
     private readonly HttpClient _http;
-    private readonly MovableClock _clock = new(Start);
+    private readonly FakeTimeProvider _clock = new(Start);
     private readonly List<MicrosoftSignIn> _made = [];
 
     public MicrosoftSignInTests() => _http = new HttpClient(_microsoft);
@@ -230,9 +231,14 @@ public sealed class MicrosoftSignInTests : IDisposable
     [Fact]
     public async Task Microsoft_slower_than_the_host_waits_is_unavailable()
     {
-        _microsoft.Delay = TimeSpan.FromSeconds(30);
+        _microsoft.Held = new TaskCompletionSource();
+        var signing = Microsoft(patience: TimeSpan.FromHours(1)).SignInAsync(Proof(), Cancel);
 
-        await Should.ThrowAsync<SignInUnavailableException>(() => Microsoft(patience: TimeSpan.FromMilliseconds(50)).SignInAsync(Proof(), Cancel));
+        // The patience passes on the clock, once Microsoft is asked: never in a run's own time (#1284).
+        await _microsoft.Asked.Task.WaitAsync(Cancel);
+        _clock.Advance(TimeSpan.FromHours(1));
+
+        await Should.ThrowAsync<SignInUnavailableException>(() => signing.WaitAsync(TimeSpan.FromSeconds(30), Cancel));
     }
 
     [Fact]
@@ -338,7 +344,11 @@ public sealed class MicrosoftSignInTests : IDisposable
 
         public TimeSpan? RetryAfter { get; set; }
 
-        public TimeSpan Delay { get; set; }
+        /// <summary>Holds every answer until it is set, or for as long as the host waits.</summary>
+        public TaskCompletionSource? Held { get; set; }
+
+        /// <summary>Set once Microsoft is asked anything: what a test waits on before it moves the clock.</summary>
+        public TaskCompletionSource Asked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public int Calls { get; private set; }
 
@@ -352,7 +362,12 @@ public sealed class MicrosoftSignInTests : IDisposable
                 throw new HttpRequestException("No route to login.microsoftonline.com.");
             }
 
-            await Task.Delay(Delay, cancellationToken);
+            Asked.TrySetResult();
+            if (Held is { } held)
+            {
+                await held.Task.WaitAsync(cancellationToken);
+            }
+
             return (request.Method.Method, request.RequestUri!.AbsoluteUri) switch
             {
                 ("POST", "https://login.microsoftonline.com/consumers/oauth2/v2.0/token") => await ExchangeAsync(request, cancellationToken),
@@ -396,14 +411,5 @@ public sealed class MicrosoftSignInTests : IDisposable
 
         private static HttpResponseMessage Json(HttpStatusCode status, string body) =>
             new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
-    }
-
-    private sealed class MovableClock(DateTimeOffset start) : TimeProvider
-    {
-        private DateTimeOffset _now = start;
-
-        public void Advance(TimeSpan by) => _now += by;
-
-        public override DateTimeOffset GetUtcNow() => _now;
     }
 }
