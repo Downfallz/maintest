@@ -198,6 +198,11 @@ test('the arguments name journeys, a width, a strip of one journey, or the paint
 // without `--width` stays the two phones, which the gates and the baseline read.
 test('a journey that says so is walked at 1280 by 800 when the width is named, and never by itself', () => {
   assert.equal(JOURNEYS.find(journey => journey.id === 'windows').desktop, true);
+  // F5: the match itself, every screen of it, and both in one command.
+  assert.equal(JOURNEYS.find(journey => journey.id === 'match').desktop, true);
+  assert.deepEqual(parseArguments(['match', '--width', '1280']).viewports, [DESKTOP]);
+  assert.deepEqual(parseArguments(['match', 'windows', '--width', '1280']).viewports, [DESKTOP]);
+  assert.deepEqual(parseArguments(['match']).viewports, VIEWPORTS);
   assert.deepEqual(parseArguments(['windows']).viewports, VIEWPORTS);
   assert.deepEqual(parseArguments(['windows', '--width', '1280']).viewports, [DESKTOP]);
   assert.deepEqual(parseArguments(['windows', '--width', '320']).viewports, [VIEWPORTS[0]]);

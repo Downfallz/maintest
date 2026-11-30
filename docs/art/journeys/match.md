@@ -17,13 +17,18 @@ F3's additions (the mutation round announced) were written from the same walk on
 `node scripts/ux/journey.mjs match --out <folder>` and `node scripts/ux/journey.mjs windows --out <folder>`, both
 sheets read at 320 by 568 and 390 by 844 with their measures. No strip, no `--paint`, and no wide film: the walk films
 320 and 390 only, so every word this brief gives from 620 or 760 px is read in the code and in my reckoning of the
-room, not seen (stage F5 walks the match at 1280 px). Round 1 is a mutation round and round 2 the round before
+room, not seen (F5 walked it at 1280 px since: "The match at 1280 px", below). Round 1 is a mutation round and round 2 the round before
 one, so `upkeep` films the mutation round's start receipt and `second-round` the round before.
 
 Critiqued on the build of UX11 (`00e5951`): the same walk, both sheets, and the strip
 `node scripts/ux/journey.mjs match --strip exchange` (24 frames, 120 ms apart, from Next on `result-read`). Both
 widths were compared with the film before it, on the same machine. "Today" below means `main` before UX11, and
 "built" means the build above.
+
+F5 of `docs/tabletop/first-playtest-plan.md` walked the journey wide, `node scripts/ux/journey.mjs match windows
+--width 1280 --out <folder>` on `main` at `df32bfb`: 1280 by 800, a mouse and no touch, each screen read with its
+measures, before and after. What it found and what was changed is under "The match at 1280 px", before the first
+screen below: the `ux-designer` wrote that brief and its critique after the build, from the same two films.
 
 The windows are UX12's, and are named here only for what of the frame shows behind them: `upkeep` and
 `phase-tip` (the bar and the order row above a window, the captions behind it), `mutation-tree` and `tempo-sheet`
@@ -157,6 +162,106 @@ What holds for every screen of the journey:
 - The set lacks a help drawing and Instinct and Precision drawings: `?` stays a character, the tempos their words.
 - `#order-why` and the order window explain the rules of the order in the page's own sentences; they belong in
   the rulebook and should link it (UX12, `rulebook-writer`).
+
+**The match at 1280 px.** F5 of `docs/tabletop/first-playtest-plan.md` ("The match on a wide screen"): a pass, not
+a layout. The match stays a phone's design; a wide screen gets the same frame with its wraps, its clipped labels and
+its repeats fixed, and a finding that asks for a layout becomes an issue. **Written after the build**: the stage was
+built and its film read by the session first; this brief and its critique are the `ux-designer`'s, written afterwards
+from the two films, and hold the build to what a brief written first would have asked. Films:
+`node scripts/ux/journey.mjs match windows --width 1280 --out <folder>`, 1280 by 800, a mouse and no touch, on `main`
+at `df32bfb` (before) and on the stage's branch at `86277eb` (after), same machine; every frame screen of `match`
+and `mutation-pick`, `tempo-reference`, `spell-choice`, `spell-detail` and `order-revealed` of `windows` read as a
+still beside its measures, before against after. No strip and no `--paint`: nothing here moves. 1440 and wider are
+held by the specs' desktop profile (`studio/browser/battle-density.spec.js`), not filmed.
+
+What the frame holds to at 1280 px, as a brief would have said it first:
+
+- **Nothing is added.** No shade, no face, no beat: every rule is a width or a place, and less motion changes
+  nothing. One filled action a screen, as on a phone (Continue, Next, Confirm tempos, Confirm choice, Confirm cast);
+  the stills agree, screen by screen. The measure's `filled` reads 0 on the frame's screens before as after, so
+  this is read on the stills, not counted.
+- **The bar is asked by its own room** (`@container hud`), never by the screen: a docked side sheet takes 330 to
+  540 px of it. Where its room is short, what gives way is, in order: History's last line, then the opponent's card
+  to its medallion, then the round's long form to its short one. The team label over the field names the opponent
+  when the card is folded.
+- **No label leaves its box, no control wraps its words, nothing is said twice on one row.**
+- **Every control of the frame is 44 px to press** with a mouse too, the mark included.
+- **A docked sheet's content takes the sheet's height**: nothing is cut over an empty half.
+- **Words**: no word changes. The counts fall where History's line folds (`spell-choice` 130 to 121, `mutation-pick`
+  98 to 95, `order-revealed` 122 to 113), and nowhere else.
+
+What the stage changed, read on the film:
+
+- **The round's bar beside a docked sheet.** Before, the opponent's card, held to 44 px, drew `VS`, the name and
+  `BOT` out of its box, under History, on every docked screen (`mutation-tree`, `tempo-sheet`, `spell-choice`,
+  `second-round`, `mutation-pick`, `spell-detail`, `order-revealed`). After, the card is its medallion wherever the
+  bar has under 760 px between its paddings, and History drops its last line under 900 px of that room. Seen:
+  medallion and History clear of each other on every docked screen; `OPPONENT · MEDIUM` over the field.
+- **The round's long form is the bar's.** `COMMAND · MUTATION NEXT ROUND`, `+2 ENERGY EACH` and `2 CONDITIONS ENDED`
+  from 560 px of the bar's room (a 760 px screen at rest). Seen at 1280: whole at rest (`upkeep`, `round-end`) and
+  beside the Tempo sheet (`second-round`). A bar of 470 px (an 800 px screen, the spell choice docked) saying the
+  short form is read in the code, not filmed.
+- **The site's menu, the bell and the account.** Before, a docked side sheet lay over them and the bar kept their
+  172 px empty. After, from 1200 px in a window over 500 px tall they stand at the sheet's edge, in the bar (seen on every docked screen); under
+  1200 px they stay behind the sheet and the bar takes their room (read in the code, not filmed).
+- **The mark**, in a member's header, holds 44 by 44 px from 620 px (22 by 34 before); its drawing does not move between the films.
+- **The Tempo sheet's spell reference.** Before, cut through Pummel's `Damage 2` and Brace's second line at 48 % of
+  the screen, over an empty half (`tempo-sheet`, `second-round`, `tempo-reference`). After, all four cards whole.
+  Pummel's portrait stands beside its name, its crit chip under it.
+
+Measures at 1280, before and after (corrected from the session's first count): targets under 44 px, 1 on every
+screen of the frame (the mark), then 0; Help's window keeps its 1 and Settings its 3, theirs. Overlaps: `mutation-tree`
+and `mutation-pick` 6 then 2; `spell-choice`, `spell-choice-foot` and `order-revealed` 7 then 6; the rest unchanged
+(what is left is one creature's button over its neighbour's, the canvas's own). axe's
+`label-content-name-mismatch` leaves every docked screen, where the card folds, and stays wherever it is in full
+and not under a window (`result-read`, `order-of-play`, `targets`, `round-end`, `mutation-followed`).
+The walk's summed shift rose from 0.33 to 0.36 by `round-end` (0.09 to 0.10 at `second-round`); `round-end` alone
+shifts 0.24 before and 0.26 after, at 1280 as before the stage. The walk at 390 measures the same before and after.
+
+The critique, the film against this brief, most serious first:
+
+- **The actor out of view beside a docked sheet.** `order-revealed` (windows), Creature 2 choosing, fifth in the
+  order: the row shows the three played and a fourth check cut at the sheet's edge; the actor's entry is under the
+  sheet. The brief's "The order row" asks the actor's entry first in view. The row scrolls to centre it in its own
+  width (`battle/src/order.ts`), and here does not bring it out from under the sheet. The same before the stage. The
+  cause is not proven by a still: it joins #1319, which owns the row at wide, as its first case.
+- **The Mutation Tree's head wraps.** `mutation-tree`, `mutation-pick`: `#planning-pass` reads `Pass` /
+  `remaining` / `picks` on three lines, `#mutation-atlas-open` `Full Mutation` / `Tree` on two, and the line under the
+  title leaves `creature.` alone. A wrap in a control, asked fixed from 760 px. Built from 1200 px, where the panel
+  is 456 px at least: each says its words on one line beside the title (`Full Mutation Tree`, `Pass remaining
+  picks`), read on a second film of `mutation-pick`. Under 1200 px the panel is a phone's width and keeps the
+  phone's wrap. The sheet is UX12's; the wrap is F5's.
+- **An outcome over the wrong creature.** `result-read` (`−3` of Creature 1), `round-end` (two `Defense Buff ends` of
+  Creature 1), `upkeep` (the `+2` chips) and the tempo badges on `order-of-play`: on the wide field each stands 100 to
+  160 px above its creature's head (`.creature-effect` sits above the button's box, not the drawing), level with the
+  back row, so Creature 1's chips read as Creature 3's. The brief's "Captions" keeps an outcome in its own creature's
+  room. Where a creature's head is is the canvas's: a layout, #1323, for the `battle-designer` and the frame.
+- **The round's end shifts the frame at 1280**: 0.24 before, 0.26 after, against the aim of 0.1 met on a phone. The
+  stills agree frame for frame; the shift is between them. #1323, with a strip of the round's end at 1280.
+- **Said three times on one screen.** At 1280 the bar's long form repeats the receipt or the dock word for word:
+  `+2 ENERGY EACH` over `+2 energy each` (`upkeep`), `2 CONDITIONS ENDED` over `2 conditions ended` (`round-end`), with
+  the chips over the field. The long form is F2's choice (the screen `second-round` below), not F5's: a question for
+  the owner, not a fix.
+- **The opponent unnamed on `spell-choice`.** With the card folded, the team label names the opponent; the walk's
+  mouse rests on Strike, and its hover card (F4, `docs/art/journeys/windows.md`) lies over `OPPONENT · MEDIUM`. On a
+  hover only, and the medallion opens the details: fine, named here.
+- History's last line ends in `…` at rest (`Shock · Crit · 50% → Creature …`): a preview by design, fine.
+
+Left at 1280 px:
+
+- The order of play scrolls sideways and its scrollbar is hidden: at 1280 px the sixth card is cut when its cards
+  carry their portraits and three ties (`You · Precisio` on `order-of-play` and `targets`), and beside a docked
+  sheet half the cards, the actor's among them (`order-revealed`), are out of a mouse's reach. A layout: #1319.
+- On `targets` the dock names the spell twice on one row from 760 px (`Brace` on the estimate, `Creature 2 · Brace`
+  beside it). The estimate's title is what a phone needs where the two stack: #1320.
+- axe's `label-content-name-mismatch` wherever the opponent's card is in full: it shows `VS Medium BOT` and is named
+  "Opponent: Medium, a bot. Open details." #1321.
+- The outcome chips' place on a wide field, and the round's end's shift at 1280: issues, named above.
+- `Defense Buff ends` (`round-end`) is not a word of `docs/domain/player-terminology.md`; the words are the
+  playback's, not this pass's.
+- Under 1200 px the site's menu is behind a docked side sheet; Close brings it back.
+- Read by the session and then by the `ux-designer`, on stills; no person on a real desktop, no screen reader, no
+  strip. The walk takes 1280 by 800 alone.
 
 ## The order of play revealed (`order-of-play`)
 
@@ -522,7 +627,7 @@ is a served one.
   three times its width, and the bar at 390 still holds History. From 760 px the cell's held width becomes that of
   `COMMAND · MUTATION NEXT ROUND`, the widest it says, in place of `00 CONDITIONS ENDED`, so the countdown moves
   nothing as it comes and goes. My reckoning: about 240 px at 11 px with the bar's letter spacing, and a bar of 760
-  px holds the round, the opponent and five tools of 44 px beside it. No film says it: F5's walk at 1280 px reads it.
+  px holds the round, the opponent and five tools of 44 px beside it. F5's film at 1280 px shows it.
 - **On a phone**: the countdown is read at the round's start, in the receipt every live round opens with before its
   first choice (filmed on `upkeep`; it opens before the Mutation Tree, `canAuto` in `battle/src/live.ts`), and in
   Help's next line, one tap away all round; it is heard in the round button's name. A receipt shows its line only
@@ -691,5 +796,5 @@ None: there is no beat of the frame's to reduce.
 - At 320 px a plaque over the leftmost creature of a row (`Defense Buff ends`) crosses the screen's left edge and is
   cut. The film shows it; nothing was changed here. It is the canvas's, for a pass of the battle craft.
 - The `ux-designer` did not read this screen's sheet: the session wrote this section from the film.
-- From 760 px the long form (`2 CONDITIONS ENDED`) is still read in the code: F5 walks the match at 1280 px.
-
+- From 760 px the long form (`2 CONDITIONS ENDED`) is seen at 1280 px on `round-end` (F5); between 760 and 1279 px
+  it is held by `battle-density.spec.js`, not filmed.

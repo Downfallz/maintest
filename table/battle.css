@@ -1357,11 +1357,12 @@ body:has(dialog:modal:not(.docked-sheet, #order-dialog)) #round-toast { animatio
 .opponent-chip[data-kind="bot"] .opponent-badge { border-color: var(--muted); }
 /* A friend is said in a word (#1000): the set's heart is health, and health is not friendship. */
 .opponent-friend-tag { color: var(--gold); }
+/* The card in full needs the bar's room between its paddings: the mark, the round's cell at its held width (246 px
+   with the long form, F3), the card, the reactions, History with its preview, Help and Settings, about 880 px with
+   a long name. Short of it the card pushed its words out of its own box, under History (F5 of
+   docs/tabletop/first-playtest-plan.md). History's preview gives way first, under 900 px of that room (below);
+   the card folds under 760 px of it, where its words no longer fit beside History's name and count. */
 @container hud (max-width: 760px) {
-  .opponent-chip { gap: 6px; margin-left: 10px; padding-right: 10px; }
-  #opponent-name { max-width: 110px; font-size: 14px; }
-}
-@container hud (max-width: 560px) {
   /* The medallion alone, the rank pinned under it and Friend over it. */
   .opponent-chip { justify-content: center; gap: 0; min-width: 44px; min-height: 44px; margin-left: 6px; padding: 0; border: 0; background: none; }
   .opponent-chip:hover { background: none; }
@@ -1697,14 +1698,20 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
    says what the moment gave or ended (docs/art/journeys/match.md, second-round): a short form no wider than
    COMMAND under 760 px, so nothing beside the round moves; from 760 px the plan's words, in a cell that keeps the
    width of its longest all match long (battle-upkeep.test.js holds the sizer to roundBar's words). The longest is
-   the countdown to a mutation round beside a phase (F3), which a phone says in the button's name alone. */
+   the countdown to a mutation round beside a phase (F3), which a phone says in the button's name alone. The bar
+   is asked as well as the screen (F5): 560 px between its paddings is a signed-in screen of 760, and a bar a
+   docked sheet left less room says the short form, as a phone does. The screen's 760 px stays the floor: a guest's
+   bar has smaller paddings and would say the long form from about 620 px (battle-pacing.spec.js reads the short form at 759 px on a guest's
+   seat, battle-density.spec.js at 620 and 700 px on a member's). */
 #battle #round-phase .round-full { display: none; }
 #battle #round-phase .round-short { display: inline-flex; align-items: center; gap: 2px; }
 #battle #round-phase .cue-icon { width: 11px; height: 11px; }
 @media (min-width: 760px) {
-  #battle #round-phase .round-short { display: none; }
-  #battle #round-phase .round-full { display: inline; }
-  #battle #round-phase::after { content: 'COMMAND · MUTATION NEXT ROUND'; display: block; height: 0; overflow: hidden; visibility: hidden; }
+  @container hud (min-width: 560px) {
+    #battle #round-phase .round-short { display: none; }
+    #battle #round-phase .round-full { display: inline; }
+    #battle #round-phase::after { content: 'COMMAND · MUTATION NEXT ROUND'; display: block; height: 0; overflow: hidden; visibility: hidden; }
+  }
 }
 #battle .round { flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1; }
 #battle .round small, #battle .round:has(~ #opponent-open:not([hidden])) small { display: block; margin: 0; color: #c9b88f; font-size: 9px; letter-spacing: 1.5px; }
@@ -2297,6 +2304,43 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
 #timeline .timeline-init .cue-icon { width: 10px; height: 10px; }
 @media (max-width: 359px) { #timeline :is(.timeline-tempo, .timeline-init) { display: none; } }
 #battle .creature-init .cue-icon { width: 11px; height: 11px; }
+/* The match on a wide screen (F5 of docs/tabletop/first-playtest-plan.md), read on the walk at 1280 by 800. */
+@media (min-width: 620px) {
+  /* History says its last line only where the bar has the room for it; its name and its count stay. */
+  @container hud (max-width: 900px) {
+    #battle #history-open { width: auto; }
+    #battle #history-preview { display: none; }
+  }
+  /* The mark is the way back to the lobby at every width: 44 px to press (#1113), its drawing and the row unmoved. */
+  .battle-page[data-home="member"] #battle .hud-top > .brand { min-width: 44px; min-height: 44px; margin-inline: -11px; justify-content: center; }
+}
+@media (min-width: 760px) {
+  /* A sheet docked at the field's side lies over the site's menu, the bell and the account, and the bar kept their
+     room empty beside it. Under 1200 px the bar takes that room; from 1200 px they stand in it, at the sheet's
+     edge, in reach while a spell or a tempo is chosen. */
+  .battle-page[data-home="member"]:has(#combat-dialog[open]) #battle .hud-top,
+  .battle-page[data-home="member"]:has(#planning-dialog:is([data-kind="Evolution"],[data-kind="Speed"],[data-kind="TieOrder"])[open]) #battle .hud-top { padding-right: 12px; }
+  /* A reference card whose chips wrap under its name keeps its portrait beside the name, not between the rows. */
+  .tempo-spells .spell-card > .spell-portrait { align-self: start; margin-top: 2px; }
+}
+/* Not in a window 500 px tall at most: its header is the short landscape one, wider than this room, and stays
+   behind the sheet as it does under 1200 px. */
+@media (min-width: 1200px) and (min-height: 501px) {
+  .battle-page[data-home="member"]:has(#combat-dialog[open]) #battle .hud-top,
+  .battle-page[data-home="member"]:has(#planning-dialog:is([data-kind="Evolution"],[data-kind="Speed"],[data-kind="TieOrder"])[open]) #battle .hud-top { padding-right: 172px; }
+  .battle-page[data-home="member"]:has(#combat-dialog[open]) .home-header { right: calc(var(--spell-width) + 12px); }
+  .battle-page[data-home="member"]:has(#planning-dialog:is([data-kind="Evolution"],[data-kind="Speed"],[data-kind="TieOrder"])[open]) .home-header { right: calc(var(--mutation-width) + 12px); }
+}
+/* The Mutation Tree's two tools are held to 108 px and wrap, for a phone's sheet. A panel of 456 px and more (a
+   screen from 1200 px) has the room beside the title: each says its words on one line (F5, the designer's read). */
+@media (min-width: 1200px) {
+  #planning-dialog[data-kind="Evolution"] .planning-tools .planning-action { max-width: none; white-space: nowrap; }
+}
+/* The Tempo sheet has nothing under its choices but its foot: on a tall panel the spell reference takes the room
+   the Mutation Tree keeps for a mutation's preview, where it was cut at 48 % of the screen over an empty half. */
+@media (min-width: 760px) and (min-height: 600px) {
+  #planning-dialog[data-kind="Speed"] #planning-choices { flex: 1 1 auto; max-height: none; }
+}
 /* The site menu and the account menu, open, stand above a docked sheet (z-index 12): their foot was under it. */
 .battle-page .home-header:has(#home-menu-toggle[aria-expanded="true"], #account-menu[open]) { z-index: 13; }
 /* A signed-in phone's bar holds the round, the opponent, Help, Settings, the menu and the account: the round's word

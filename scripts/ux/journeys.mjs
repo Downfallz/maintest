@@ -534,6 +534,8 @@ async function roundEnd(walk) {
 const match = {
   id: 'match',
   title: 'The match',
+  // Walked at 1280 by 800 too when `--width 1280` names it (F5 of docs/tabletop/first-playtest-plan.md).
+  desktop: true,
   screens: [...SIGHTS.map(([name]) => name), 'second-round', 'round-end', 'settings', 'concede', 'match-result'],
   strips: {
     // Pressed as the walk presses it (#1021): where something covers Settings, the strip is still filmed and says so.

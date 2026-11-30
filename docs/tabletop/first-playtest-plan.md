@@ -1,6 +1,6 @@
 # Plan: the first outside playtest, answered
 
-Status: accepted, 2026-11-27 (the owner settled the questions at the end). F1 to F4 are built; F5 and F6 are not. Each
+Status: accepted, 2026-11-27 (the owner settled the questions at the end). F1 to F5 are built; F6 is not. Each
 stage below is one pull request.
 
 ## What the owner asked for
@@ -294,6 +294,35 @@ Each stage is one pull request that leaves the gate green.
 5. **F5, the match at 1280 px.** The journey walked wide, its sheet, the fixes that are a wrap or a repeat, an
    issue for each finding that is a layout. Tests: the walk's measures at the new width, the specs of each part
    fixed.
+
+   *Built (2026-11-30)*: the `match` journey is walked at 1280 by 800 when the width is named
+   (`node scripts/ux/journey.mjs match windows --width 1280`), as `windows` has been since F4; a walk without
+   `--width` stays the two phones the gates and the baseline read. The film was read screen by screen with its
+   measures, and what it found is in `docs/art/journeys/match.md`, "The match at 1280 px". Fixed here: beside a
+   docked side sheet the opponent's card drew its words out of its box and under History (the round's cell has held
+   246 px since F3), so the card folds to its medallion and History drops its preview where the bar is short, and the
+   round's long form (`COMMAND · MUTATION NEXT ROUND`) is asked of the bar's own room, not the screen's; from
+   1200 px, in a window over 500 px tall, the site's menu, the bell and the account stand beside a docked sheet
+   instead of under it; the mark holds
+   44 px; the Tempo sheet's spell reference is no longer cut at 48 % of the screen over an empty half.
+   `battle-density.spec.js` holds the bar from 620 to 1440 px, at rest and, from 760 px, with the spell choice docked. At 1280 the
+   frame's one target under 44 px is gone and the header's overlaps with it; the walk at 390 measures the same as
+   before. No ADR: no rule, no contract and nothing the host sends changes.
+   Left, each an issue: the order of play cannot be scrolled with a mouse, and its sixth card is cut at 1280 px
+   when three ties are marked (#1319); the dock names the spell twice on one row while a target is chosen (#1320);
+   the opponent's card in full fails axe's `label-content-name-mismatch` (#1321; F4 took it for the header's, it is
+   the card's name).
+   The header's "three overlaps" F4 left here were the card's words under History, fixed; what the measure still
+   counts is one creature's button over its neighbour's on the field. The `ux-designer` wrote its brief after the build,
+   not before, and read the two films against it: it asked one change and one issue: the Mutation Tree's two tools, wrapped on
+   three and two lines, say their words on one line from 1200 px; the acting creature's card out of the order row
+   beside a docked sheet joined #1319. It also found the field's result labels far over their creature and a shift
+   of 0.26 at the round's end, both there before, both #1323. `/reviewers` ran after the pull request was opened, not before it
+   (`code-reviewer`, `pages-reviewer`, `design-reviewer`, `copy-editor`): the Tempo sheet's reference and the
+   Mutation Tree's tools got the specs they lacked, the bar is read from 620 to 1440 px, and the site's menu stays
+   behind a docked sheet in a window 500 px tall at most, where beside it it lay on Settings (that window at rest
+   is #1324, older than the stage). No page of sheets was published. F3's
+   leftovers were read on this film only at 1280: the long forms fit; 620 to 759 px is held by the specs, not filmed.
 6. **F6, the tempo trade read.** The held-tempo agent, the batches, the journal entry, the `stats-reviewer`. Tests:
    the agent's unit tests; the entry's numbers come with their three seeds.
 
