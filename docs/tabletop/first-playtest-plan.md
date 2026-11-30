@@ -300,8 +300,11 @@ Each stage is one pull request that leaves the gate green.
    in this session: it ran out of budget.
    *Read again (2026-11-30, #1316, #1317)*: the reviewers ran on this stage's diff (code, pages, design, copy, the
    `rules-keeper`). Fixed: the hover's rest is counted from the pointer's last move, not from its way onto the face,
-   so a pointer still crossing a face opens nothing. The design system's page is #1318. What the reading left is
-   #1325.
+   so a pointer still crossing a face opens nothing. The design system's page is #1318. The access walk's list was
+   read against `main`'s real-engine run after F5 (green at 320 and 390 px) and a walk of the match and the windows
+   at both widths: it found every steady line and nothing new, so the (i)'s lines stand as listed; the one line cut is
+   `390 order-of-play: spacing clipped #reading-detail`, unsteady since F3 and found by neither walk since. What the
+   reading left is #1325.
 5. **F5, the match at 1280 px.** The journey walked wide, its sheet, the fixes that are a wrap or a repeat, an
    issue for each finding that is a layout. Tests: the walk's measures at the new width, the specs of each part
    fixed.
