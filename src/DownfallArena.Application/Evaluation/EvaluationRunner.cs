@@ -9,10 +9,10 @@ namespace DownfallArena.Application.Evaluation;
 /// <summary>
 /// Plays every seed twice with the agents swapped, which cancels the first-mover advantage of player 1, and
 /// reports each agent over the seed pairs. Combat rates come from a <see cref="CombatStatsRecorder"/> when one
-/// listens to the matches; without it they read zero. The casts that could crit are told apart with the content
-/// when it is given; without it the tempo reading counts the tempos alone.
+/// listens to the matches; without it they read zero. The content tells apart the casts that could crit, which the
+/// tempo reading counts.
 /// </summary>
-public sealed class EvaluationRunner(BatchRunner batches, CombatStatsRecorder? combat = null, IGameResources? resources = null)
+public sealed class EvaluationRunner(BatchRunner batches, IGameResources resources, CombatStatsRecorder? combat = null)
 {
     public Task<EvaluationResult> RunAsync(EvaluationScenario scenario, RunStamp stamp, CancellationToken cancellationToken = default) =>
         RunAsync(scenario, stamp, progress: null, cancellationToken);

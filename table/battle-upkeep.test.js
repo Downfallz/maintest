@@ -123,7 +123,7 @@ test('a page opened while the round is still in its opening phases still announc
 // player decides or watches a cast, and at a round's start or end the moment alone: what it gave or ended is the
 // receipt's and the reading card's, never said twice on one screen (the owner, 2026-11-30).
 test('the round\'s bar names a phase only while a player decides or watches a cast, and WAITING before both are seated', () => {
-  assert.deepEqual(roundBar({ phase: 'Planning' }), { short: 'COMMAND', full: 'COMMAND', icon: null, said: '', saidFull: '' });
+  assert.deepEqual(roundBar({ phase: 'Planning' }), { short: 'COMMAND', full: 'COMMAND', said: '' });
   assert.equal(roundBar({ phase: 'Combat' }).short, 'COMBAT');
   assert.equal(roundBar({ waiting: true, phase: 'StartOfRound' }).full, 'WAITING');
   assert.equal(roundBar({ phase: 'Match complete' }).full, 'MATCH COMPLETE');
@@ -132,7 +132,7 @@ test('the round\'s bar names a phase only while a player decides or watches a ca
 // it under the number: there it is in the button's name alone (docs/art/journeys/match.md, `second-round`).
 test('the bar counts down to a mutation round beside the phase, from 760 px in sight and under it in the name', () => {
   assert.deepEqual(roundBar({ phase: 'Planning', soon: true }),
-    { short: 'COMMAND', full: 'COMMAND · MUTATION NEXT ROUND', icon: null, said: 'mutation next round', saidFull: '' });
+    { short: 'COMMAND', full: 'COMMAND · MUTATION NEXT ROUND', said: 'mutation next round' });
   assert.equal(roundBar({ phase: 'Combat', soon: true }).full, 'COMBAT · MUTATION NEXT ROUND');
   assert.equal(roundBar({ phase: 'Combat', soon: false }).full, 'COMBAT');
   // The round's start and end keep their own words, and a table still waiting says only that.
@@ -146,8 +146,8 @@ test('at a round\'s start and end the bar names the moment alone, and the receip
   const display = upkeepDisplay([{ creature: 1, amount: 2, sign: '+', unit: 'energy', tone: 'energy', label: 'Warden', side: 'Your team' },
     { creature: 4, amount: 2, sign: '+', unit: 'energy', tone: 'energy', label: 'Stalker', side: 'Opponent' }], []);
 
-  assert.deepEqual(roundBar({ phase: 'StartOfRound' }), { short: 'START', full: 'ROUND START', icon: null, said: '', saidFull: '' });
-  assert.deepEqual(roundBar({ phase: 'EndOfRound' }), { short: 'END', full: 'ROUND END', icon: null, said: '', saidFull: '' });
+  assert.deepEqual(roundBar({ phase: 'StartOfRound' }), { short: 'START', full: 'ROUND START', said: '' });
+  assert.deepEqual(roundBar({ phase: 'EndOfRound' }), { short: 'END', full: 'ROUND END', said: '' });
   assert.equal(display.summary, '+2 energy each · 2 creatures');
   assert.equal('bar' in display, false);
   for (const phase of ['StartOfRound', 'EndOfRound']) {

@@ -1705,7 +1705,6 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
    seat, battle-density.spec.js at 620 and 700 px on a member's). */
 #battle #round-phase .round-full { display: none; }
 #battle #round-phase .round-short { display: inline-flex; align-items: center; gap: 2px; }
-#battle #round-phase .cue-icon { width: 11px; height: 11px; }
 @media (min-width: 760px) {
   @container hud (min-width: 560px) {
     #battle #round-phase .round-short { display: none; }

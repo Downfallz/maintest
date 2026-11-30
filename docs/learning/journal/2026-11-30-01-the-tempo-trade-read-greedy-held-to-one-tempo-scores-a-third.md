@@ -29,23 +29,27 @@ uv run --project learning paired runs/f6/<set>-tempo-instinct.json runs/f6/<set>
 | share of Instinct, against a side held to Instinct | 55.1 % | 55.3 % | 55.1 % |
 | share of Instinct, against a side held to Precision | 41.4 % | 41.8 % | 41.6 % |
 
-- **The trade decides something.** On every set, a side that may not choose its tempo loses two matches in three to
-  the same agent choosing it: the free choice is worth about 17 to 21 points of score, far outside every interval.
-  The plan's other outcome, "a held tempo does as well as the free choice", did not happen.
-- **Neither tempo is the safe one.** Held to Instinct scores a little above held to Precision on all three sets,
-  but every paired interval covers zero. What wins is choosing, creature by creature and round by round.
-- **The free choice uses both.** Greedy takes Instinct for about two creatures in five, from about half of them in
-  rounds 1 and 2 to under a third by round 6, and gives up the critical on about one cast in six that could have
-  crit. Facing a side that always goes first, it goes first more (55 %); facing one that always waits, it does not
-  change.
+- **The trade decides something.** On every set, a side that may not choose its tempo scores about 0.3 against the
+  same agent choosing it. The free choice is worth about 17 to 21 points of score, far outside every interval. The
+  plan's other outcome, "a held tempo does as well as the free choice", did not happen.
+- **What a held side loses.** Greedy chooses its spell and its target knowing the tempo it took. Held, it loses the
+  choice of tempo and that fit between tempo and target: the 17 to 21 points are both.
+- **No set settles which tempo to hold.** Held to Instinct scores 0.02 to 0.03 above held to Precision on every
+  set, but every paired interval covers zero, and each reaches +0.07 to +0.08: the data is also consistent with
+  Instinct being modestly better. What wins is choosing, creature by creature and round by round.
+- **The free choice uses both.** These shares describe the runs; they carry no interval, and in Greedy against
+  itself the mirrored pass replays the same matches. Greedy takes Instinct for about two creatures in five: about
+  half of them in rounds 1 and 2, about 30 % at round 6, near 40 % from round 7. It gives up the critical on about
+  one cast in six that could have crit. Facing a side that always goes first, it goes first more (55 %); facing
+  one that always waits, about as often as against itself (41 %).
 - Rounds 1 and 2 read the same share on each set (49.7 %, 50.1 %, 49.8 %): the openings are alike, and Greedy reads
   them alike. The rounds after 14 hold a handful of creatures each; their shares are noise.
 
 What it does not show:
 
 - **A person's choice.** Greedy prices a critical by the scorer and does not price acting first (ADR 0084); a person
-  may weigh either otherwise. The shares from recorded human games wait until the host holds some.
+  may weigh either otherwise. The shares from recorded human games need games the host does not hold yet.
 - **The stronger bots.** Only Greedy was held. The table seats the lookahead; `tempo:instinct:lookahead` reads it
   the same way at many times the cost.
-- **Whether the trade is fair**, in the sense of the friend's doubt: the two held tempos do about as badly, which
-  says that neither side of the trade dominates, not that each critical given up is paid exactly by acting first.
+- **Whether the trade is fair**, in the sense of the friend's doubt. Both held tempos do about as badly, and no
+  set separates them. That does not show that each critical given up is paid back exactly by acting first.

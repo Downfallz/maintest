@@ -247,8 +247,8 @@ Agents: `random`, `greedy`, `lookahead[:<rounds>x<rollouts>][:<weights.json>|:<a
 - `opening` buys those packages with its round-1 picks and plays the rest as greedy or the agent named
   (ADR 0109).
 - `tempo` holds every creature to Instinct or to Precision, every round, and plays the rest as greedy or the agent
-  named (F6 of `docs/tabletop/first-playtest-plan.md`). Every evaluation prints each agent's tempo, its share of
-  Instinct round by round and the casts that could crit it made at Instinct, and writes it under `tempo` in the
+  named (F6 of `docs/tabletop/first-playtest-plan.md`). Every evaluation prints each agent's tempo, the share of its
+  creatures at Instinct round by round and the casts that could crit it made at Instinct, and writes it under `tempo` in the
   report.
 - `explore` deviates from greedy, or from the agent named: `heuristic:<weights.json>`, `policy:<policy.json>`,
   or a bare path as the weights shorthand.

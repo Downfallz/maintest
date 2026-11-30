@@ -1,0 +1,2 @@
+- A new field on `AgentReport`/`EvaluationResult` breaks `ViewerSamplesTests` (viewer/samples shape) until the samples are rewritten; the author ran only the new tests (F6, f76bc4cd).
+- A journey brief bullet `- **Label** text` without the colon crashes `labelled()` in journey-briefs.test.js when it continues on an indented line (F6, match.md:593).

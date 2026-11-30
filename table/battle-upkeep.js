@@ -91,7 +91,7 @@ export function upkeepDisplay(energy, ongoing, energyNote = '') {
 }
 
 const MUTATION_SOON = 'MUTATION NEXT ROUND';
-const barWord = (short, full = short, said = '') => ({ short, full, icon: null, said, saidFull: '' });
+const barWord = (short, full = short, said = '') => ({ short, full, said });
 
 /**
  * The small word under the round's number (docs/art/journeys/match.md, `second-round`). It names a phase only

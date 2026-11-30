@@ -590,7 +590,7 @@ plaques, never again in the bar (the owner, 2026-11-30, after F5 found it said t
 - **Room**: under 760 px the cell neither widens nor wraps: `START` and `END` are narrower than `COMMAND` at 11 px,
   so the opponent and the tools do not move (#999) and the bar keeps its 44 px. From 760 px the cell holds the
   width of the widest word it says (`COMMAND · MUTATION NEXT ROUND`, F3), so the round's start and end move nothing.
-- **Before 2026-11-30** the bar said the count (`+2` behind the energy drawing, `2 ENDED`; `+2 ENERGY EACH`,
+- **Before 2026-11-30**: the bar said the count (`+2` behind the energy drawing, `2 ENDED`; `+2 ENERGY EACH`,
   `2 CONDITIONS ENDED` from 760 px), as F2 built it: the same words as the receipt beside it.
 
 **The mutation round, announced (F3).** The page's two facts, read from the host: `now`, the board's
@@ -616,7 +616,7 @@ is a served one.
 
 - **Room**: under 760 px the cell holds `COMMAND` and nothing more (#999); `MUTATION NEXT ROUND` at 11 px is about
   three times its width, and the bar at 390 still holds History. From 760 px the cell's held width becomes that of
-  `COMMAND · MUTATION NEXT ROUND`, the widest it says, in place of the end's longest word then, so the countdown moves
+  `COMMAND · MUTATION NEXT ROUND`, the widest it says, in place of the longest word the end said then (`00 CONDITIONS ENDED`), so the countdown moves
   nothing as it comes and goes. My reckoning: about 240 px at 11 px with the bar's letter spacing, and a bar of 760
   px holds the round, the opponent and five tools of 44 px beside it. F5's film at 1280 px shows it.
 - **On a phone**: the countdown is read at the round's start, in the receipt every live round opens with before its

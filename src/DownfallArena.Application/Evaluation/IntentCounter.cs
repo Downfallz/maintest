@@ -4,7 +4,6 @@ using DownfallArena.Application.Learning.Recording;
 using DownfallArena.Application.Matches.Projections;
 using DownfallArena.Domain.Matches;
 using DownfallArena.Domain.Matches.Rounds;
-using DownfallArena.Domain.Matches.Rules.Combat;
 using DownfallArena.Domain.Resources;
 using DownfallArena.SharedKernel.Identifiers;
 
@@ -13,10 +12,10 @@ namespace DownfallArena.Application.Evaluation;
 /// <summary>
 /// A match recorder that only counts the intents each player slot declares, per spell: over the whole batch,
 /// and per match, which is what a spell can be correlated with the outcome of that match through. It also
-/// counts the tempos each slot takes, round by round, and, given the content, the casts that could have crit
-/// and were made at Instinct (<see cref="TempoReading"/>).
+/// counts the tempos each slot takes, round by round, and the casts that could have crit and were made at
+/// Instinct (<see cref="TempoReading"/>).
 /// </summary>
-internal sealed class IntentCounter(IGameResources? resources = null) : IMatchRecorder
+internal sealed class IntentCounter(IGameResources resources) : IMatchRecorder
 {
     /// <summary>
     /// One tally per side of one match. The outer map is concurrent because matches may play at the same
@@ -94,22 +93,19 @@ internal sealed class IntentCounter(IGameResources? resources = null) : IMatchRe
         Tempos(matchId, board.Slot).Took(board.RoundNumber ?? 0, speed);
 
     /// <summary>
-    /// A cast chosen for <paramref name="actor"/>: counted when its spell, on that caster, had a critical chance at
-    /// Precision, and as made at Instinct when the creature took Instinct this round. Without the content it counts
-    /// nothing, since nothing says what could crit.
+    /// A cast chosen for <paramref name="actor"/>: counted when it could have crit (<see cref="CritCapable"/>), and as
+    /// made at Instinct when the creature took Instinct this round. A creature with no tempo on the board is not
+    /// counted rather than counted at either: the tempo is chosen before any spell (RoundSubPhase), so it never is.
     /// </summary>
     private void Cast(MatchId matchId, PlayerBoardState board, CreatureId actor, SpellId spell)
     {
-        if (resources is null
-            || !resources.TryGetSpell(spell, out var known)
-            || board.Allies.FirstOrDefault(creature => creature.Id == actor) is not { } caster
-            || ResolutionRules.CriticalChanceOf(caster, known, Speed.Standard) <= 0)
+        if (board.SpeedChoices.FirstOrDefault(choice => choice.Creature == actor) is not { } tempo
+            || !CritCapable.Cast(board, actor, spell, resources))
         {
             return;
         }
 
-        var speed = board.SpeedChoices.FirstOrDefault(choice => choice.Creature == actor)?.Speed;
-        Tempos(matchId, board.Slot).CouldCrit(atInstinct: speed == Speed.Quick);
+        Tempos(matchId, board.Slot).CouldCrit(atInstinct: tempo.Speed == Speed.Quick);
     }
 
     /// <summary>One side's tempos in one match; a single match writes it, in round order.</summary>

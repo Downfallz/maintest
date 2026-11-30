@@ -39,7 +39,27 @@
     "fizzles": 0,
     "criticals": 0,
     "fizzleRate": 0,
-    "criticalRate": 0
+    "criticalRate": 0,
+    "tempo": {
+      "rounds": [
+        {
+          "round": 1,
+          "instinct": 2,
+          "precision": 2
+        },
+        {
+          "round": 2,
+          "instinct": 1,
+          "precision": 3
+        }
+      ],
+      "critCapableCasts": 6,
+      "critCapableAtInstinct": 2,
+      "instinct": 3,
+      "precision": 5,
+      "instinctShare": 0.375,
+      "critCapableAtInstinctShare": 0.3333333333333333
+    }
   },
   "agentB": {
     "agent": "Random",
@@ -64,7 +84,27 @@
     "fizzles": 0,
     "criticals": 0,
     "fizzleRate": 0,
-    "criticalRate": 0
+    "criticalRate": 0,
+    "tempo": {
+      "rounds": [
+        {
+          "round": 1,
+          "instinct": 1,
+          "precision": 3
+        },
+        {
+          "round": 2,
+          "instinct": 2,
+          "precision": 2
+        }
+      ],
+      "critCapableCasts": 5,
+      "critCapableAtInstinct": 1,
+      "instinct": 3,
+      "precision": 5,
+      "instinctShare": 0.375,
+      "critCapableAtInstinctShare": 0.2
+    }
   },
   "matches": 6,
   "draws": 0,

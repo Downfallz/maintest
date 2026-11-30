@@ -68,21 +68,20 @@ interface View { board: object; over: boolean; waiting: unknown; waitingFor: str
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const text = (id: string, value: string) => { if ($(id).textContent !== value) $(id).textContent = value; };
 // The small word under the round's number (docs/art/journeys/match.md, `second-round`): plain while it names a
-// phase. At a round's start or end it holds two forms, the short one a phone shows and the plan's words a wide
-// screen shows (battle.css picks), each followed by what a screen reader hears of the moment.
+// phase. At a round's start or end, and beside a countdown, it holds two forms, the short one a phone shows and the
+// plan's words a wide screen shows (battle.css picks); the short one is followed by what a screen reader hears.
 function roundWord(bar: ReturnType<typeof roundBar>) {
   const node = $('round-phase'), key = JSON.stringify(bar);
   if (node.dataset.bar === key) return;
   node.dataset.bar = key;
   if (bar.short === bar.full && !bar.said) { node.textContent = bar.full; return; }
-  const form = (className: string, word: string, said: string, icon: string | null) => {
+  const form = (className: string, word: string, said = '') => {
     const span = Object.assign(document.createElement('span'), { className });
-    if (icon) span.append(iconElement(icon));
     span.append(word);
     if (said) span.append(Object.assign(document.createElement('span'), { className: 'unseen', textContent: `, ${said}` }));
     return span;
   };
-  node.replaceChildren(form('round-short', bar.short, bar.said, bar.icon), form('round-full', bar.full, bar.saidFull, null));
+  node.replaceChildren(form('round-short', bar.short, bar.said), form('round-full', bar.full));
 }
 // Says what each resolved action did, once, in the one live region. A result that repeats the one before is said
 // again (#1267).

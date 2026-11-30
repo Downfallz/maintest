@@ -341,7 +341,7 @@ public sealed class PolicyAgentTests
         var source = Substitute.For<IPolicySource>();
         source.Load(Arg.Any<string>()).Returns(Policy(schema));
         var store = new MatchStore();
-        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory(), source));
+        var runner = new EvaluationRunner(Handlers.Runner(store.Workflow, new TestRandomFactory(), source), TestContent.Resources);
         var stamp = RunStamp.Create(new EngineVersion("abc123def456", false), TestContent.Resources, rules, schema, "Policy:p.json@0123abcd", "Random", 1);
         var scenario = new EvaluationScenario { RuleSet = rules, Roster = MatchStore.Roster(rules), AgentA = AgentSpec.Parse("policy:p.json"), AgentB = AgentSpec.Random, Seeds = [3, 4] };
 
