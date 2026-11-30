@@ -28,8 +28,8 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
-from collections.abc import Iterable
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from downfall_learning.artifacts import decided_by_a_person
@@ -72,6 +72,14 @@ class Seat:
     @property
     def precision(self) -> int:
         return sum(precision for _, precision in self.rounds.values())
+
+    def cast(self, tempo: str | None) -> None:
+        """A cast that could crit, at the tempo this person chose for its creature, or set aside without."""
+        if tempo is None:
+            self.casts_without_a_tempo += 1
+            return
+        self.crit_capable_casts += 1
+        self.crit_capable_at_instinct += tempo == INSTINCT
 
     def summary(self) -> dict:
         return {
@@ -123,7 +131,7 @@ def could_crit(catalogue: Path) -> frozenset[str]:
     try:
         cards = json.loads(catalogue.read_text(encoding="utf-8"))["cards"]
         return frozenset(str(card["id"]) for card in cards if float(str(card["critical"]).rstrip("%")) > 0)
-    except (json.JSONDecodeError, KeyError, TypeError, ValueError) as error:
+    except (KeyError, TypeError, ValueError) as error:
         raise TempoError(f"{catalogue}: not a catalogue of cards with a critical chance ({error}).") from None
 
 
@@ -136,6 +144,55 @@ def acting(action: str, prefix: str) -> tuple[int, str]:
     return int(slot), ":".join(rest[:3])
 
 
+@dataclass(frozen=True)
+class Choice:
+    """One step as the reading needs it: where it was decided, by whom, and the tempo or spell it chose."""
+
+    match: str
+    slot: str
+    round: int
+    decided_by: str | None
+    #: The creature's slot on its seat's board, for a tempo or a cast; None for any other step.
+    creature: int | None = None
+    tempo: str | None = None
+    spell: str | None = None
+
+    @classmethod
+    def of(cls, line: str) -> Choice:
+        """A line of ``steps.jsonl``; a line that is not a step raises a ``ValueError`` or a kin of it."""
+        step = json.loads(line)
+        kind, action, said = str(step["kind"]), str(step["action"]), step.get("decidedBy")
+        choice = cls(
+            str(step["matchId"]), str(step["slot"]), int(step["round"]), None if said is None else str(said)
+        )
+        if kind == SPEED:
+            _, creature, tempo = action.split(":")
+            return replace(choice, creature=int(creature), tempo=tempo)
+        if kind in CASTS:
+            creature, spell = acting(action, CASTS[kind])
+            return replace(choice, creature=creature, spell=spell)
+        return choice
+
+
+def choices(steps: Path, session: Session) -> Iterator[Choice]:
+    """Every readable step of a session, the unreadable ones counted on it."""
+    for line in steps.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            yield Choice.of(line)
+        except (KeyError, TypeError, ValueError):
+            # A host stopped mid-write leaves its last line cut; the lines before it are still the session.
+            session.unreadable += 1
+
+
+def why_left_out(read: int, said: int) -> str:
+    """Why a session seats nobody: it has no steps, none says who decided it, or none was a person's."""
+    if not read:
+        return NO_STEPS
+    return NO_PERSON if said else NOBODY_SAID
+
+
 def load_session(directory: Path) -> Session:
     """A session directory as the host recorded it, or as an export unzipped under ``runs/``."""
     steps, catalogue = directory / STEPS, directory / CATALOGUE
@@ -145,46 +202,26 @@ def load_session(directory: Path) -> Session:
     session = Session(directory.name)
     seats: dict[tuple[str, str], Seat] = {}
     # The tempo a person chose, by match, seat, round and the creature's slot on that seat's board.
-    tempos: dict[tuple[str, str, int, int], str] = {}
+    tempos: dict[tuple[str, str, int, int | None], str] = {}
     read = said = 0
-    for line in steps.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
-            continue
-        try:
-            step = json.loads(line)
-            kind, action, slot = str(step["kind"]), str(step["action"]), str(step["slot"])
-            match, round_ = str(step["matchId"]), int(step["round"])
-            decided_by = step.get("decidedBy")
-            is_tempo, cast = kind == SPEED, CASTS.get(kind)
-            if is_tempo:
-                _, creature, tempo = action.split(":")
-                where, what = int(creature), tempo
-            elif cast is not None:
-                where, what = acting(action, cast)
-        except (json.JSONDecodeError, KeyError, TypeError, ValueError):
-            # A host stopped mid-write leaves its last line cut; the lines before it are still the session.
-            session.unreadable += 1
-            continue
+    for choice in choices(steps, session):
         read += 1
-        said += decided_by is not None
-        if decided_by is None or not decided_by_a_person(str(decided_by)):
+        said += choice.decided_by is not None
+        if not decided_by_a_person(choice.decided_by):
             continue
         # A person's pick or pass seats them too: a seat with no tempo taken is a seat, not a bot's.
-        seat = seats.setdefault((slot, str(decided_by)), Seat(session.name, slot, str(decided_by)))
-        if is_tempo:
-            tempos[(match, slot, round_, where)] = what
-            seat.rounds[round_][0 if what == INSTINCT else 1] += 1
-        elif cast and what in crits:
-            taken = tempos.get((match, slot, round_, where))
-            if taken is None:
-                seat.casts_without_a_tempo += 1
-            else:
-                seat.crit_capable_casts += 1
-                seat.crit_capable_at_instinct += taken == INSTINCT
+        key = (choice.slot, str(choice.decided_by))
+        seat = seats.setdefault(key, Seat(session.name, *key))
+        where = (choice.match, choice.slot, choice.round, choice.creature)
+        if choice.tempo is not None:
+            tempos[where] = choice.tempo
+            seat.rounds[choice.round][0 if choice.tempo == INSTINCT else 1] += 1
+        elif choice.spell in crits:
+            seat.cast(tempos.get(where))
     session.seats = [seats[key] for key in sorted(seats)]
     session.nobody_said = read - said
     if not session.seats:
-        session.left_out = NO_STEPS if not read else NOBODY_SAID if not said else NO_PERSON
+        session.left_out = why_left_out(read, said)
     return session
 
 
