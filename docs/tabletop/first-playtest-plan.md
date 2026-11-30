@@ -243,8 +243,8 @@ Each stage is one pull request that leaves the gate green.
    receipt and its sheet say `Next mutation round: 5`, or `No more mutation rounds`; under 360 px the receipt's
    counts give way to that line. The page computes nothing: the gap is the catalogue's `rules.evolutionInterval`, the
    count the offer's `remainingPicks`, and the board gained `FollowingEvolutionRound`, the mutation round after the
-   next one, in place of the interval this plan foresaw; neither round is served past the round cap, where
-   `NextEvolutionRound` named round 13 of 12. The `ux-designer` briefed it in `docs/art/journeys/match.md` and
+   next one, in place of the interval this plan foresaw; the host no longer names a mutation round past the round cap
+   (it named round 13 of 12). The `ux-designer` briefed it in `docs/art/journeys/match.md` and
    `windows.md`; no ADR, since no rule and no recorded game changes. The rulebook already said "mutation round":
    `/rules` had nothing to rewrite.
    In the same pull request, three loose ends of F2. The nested choice Sonar found in `table/battle-playback.js` is
@@ -260,6 +260,13 @@ Each stage is one pull request that leaves the gate green.
    `Crit!` plate stands on the caster's rim, and a caster in the middle of a row comes home under it: both are
    written under the storyboard's **Left**. At 320 px a plaque of a round's end crosses the screen's left edge.
    `/reviewers` was not run on this pull request.
+   *Read again (2026-11-30, #1314)*: the reviewers ran on this stage's diff once it was on `main` (code, host, pages,
+   design, copy, the `rules-keeper`). Fixed: a scenario cut at its last round no longer started, because its
+   checkpoint held the mutation round past the cap that the board no longer names (`ScenarioCheckpoint` leaves the
+   schedule out of what it compares); the board an agent imagines named the schedule its own way
+   (`PlayerBoardStateProjection.MutationRounds` says it for both); under 360 px the receipt hid its counts with no
+   next round to say in their place. The rulebook stands. `Pick sent.` after the last pick stays in the brief, marked
+   as a line no player reads. What the reading left is #1325.
 4. **F4, a spell's details in place.** `/ux-pass` on the spell choice: the brief, the (i) and its popover, hover
    where there is one, the film at 320, 390 and 1280 px. Tests: `battle-spellbook.spec.js`, `battle-tempo.spec.js`,
    `battle-mutations.spec.js`, `battle-windows.spec.js`, axe on the open popover.
@@ -270,7 +277,7 @@ Each stage is one pull request that leaves the gate green.
    window and one of the family (`battle/src/spell-detail.ts`, `battle/src/windows.ts`): the same `spellCard` in full,
    with the chips of the place it was opened from, the crit note and `Learned from <mutations>`, read from the
    creature's acquired mutations as the host served them (`learnedFrom`, `table/battle-spellbook.js`); a starting
-   spell has no such line. Nothing is picked: the face still picks, and the target estimate stays. Under 760 px the
+   spell has no such line. Opening the detail picks nothing: the face still picks, and the target estimate stays. Under 760 px the
    detail is a sheet at the screen's foot, never taller than the docked sheet it covers. From 760 px it stands beside
    the docked choice, over the field, level with its face, and not "anchored to the face" as this plan wrote: under
    the face's row it covered the next row's spells, and the walk at 1280 px could not press one. Where a mouse hovers,
@@ -291,6 +298,10 @@ Each stage is one pull request that leaves the gate green.
    `label-content-name-mismatch` were there before and are F5's. `/reviewers`, `/browser-check` beyond the seven spec
    files the change touches, and the design system's page (`/design-system`, for the new token and icon) were not run
    in this session: it ran out of budget.
+   *Read again (2026-11-30, #1316, #1317)*: the reviewers ran on this stage's diff (code, pages, design, copy, the
+   `rules-keeper`). Fixed: the hover's rest is counted from the pointer's last move, not from its way onto the face,
+   so a pointer still crossing a face opens nothing. The design system's page is #1318. What the reading left is
+   #1325.
 5. **F5, the match at 1280 px.** The journey walked wide, its sheet, the fixes that are a wrap or a repeat, an
    issue for each finding that is a layout. Tests: the walk's measures at the new width, the specs of each part
    fixed.
