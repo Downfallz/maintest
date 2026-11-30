@@ -1060,9 +1060,12 @@ uv run --project learning playtest-tempo runs/playtest/<id>/ ...
 ```
 
 Recorded sessions read for the tempos people took: the share of their creatures at Instinct, round by round, and
-their casts that could crit made at Instinct, the two numbers `evaluate` writes of a bot under `tempo`. Only steps
-a person decided are counted; each seat is printed beside the sum; a session nobody finished has no steps and is
-listed as left out. `-o` writes the reading (F6 of docs/tabletop/first-playtest-plan.md).
+the share of their casts that could crit that were made at Instinct. `evaluate` writes the same two numbers for a
+bot under `tempo`, where a cast could crit by the caster's chance and the spell's; here it is the card's chance
+alone. Only steps a person decided are counted. The sums count creatures and casts, not people, so each seat is
+printed beside the sum and no interval is given. A share of nothing prints `-`, where an evaluation writes 0. A
+session nobody finished has no steps and is listed as left out. `-o` writes the reading (F6 of
+docs/tabletop/first-playtest-plan.md).
 
 ### declaration-reading.py
 

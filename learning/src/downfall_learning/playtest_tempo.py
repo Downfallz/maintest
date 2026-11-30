@@ -1,11 +1,15 @@
-"""The tempos people took in recorded playtests, and the criticals they gave up for acting first.
+"""The tempos people took in recorded playtests, and the crits they gave up by acting first.
 
 F6 of docs/tabletop/first-playtest-plan.md reads the tempo trade on the bots: every evaluation writes each
 agent's share of creatures at Instinct, round by round, and its casts that could crit made at Instinct
-(``tempo`` in ``evaluation.json``). A person may weigh the trade otherwise, and the bots cannot say how. This
-reads the same two numbers from the sessions people played, from each session's ``steps.jsonl``, whose steps
-name who decided them (docs/learning/artifacts.md), and its ``catalogue.json``, the cards the match was played
-with.
+(``tempo`` in ``evaluation.json``). A person may weigh the trade differently, and the bots cannot show how.
+This module reads the same two numbers from the sessions people played, from each session's ``steps.jsonl``,
+whose steps name who decided them (docs/learning/artifacts.md), and its ``catalogue.json``, the cards the
+match was played with.
+
+**The sums count creatures and casts, not people.** One person's choices resemble each other, a person on both
+seats of a hotseat table is two seats, and a round's row can rest on one seat. So each seat is printed beside
+the sum, and no interval is given: a share of a few seats is a description of those seats.
 
 **Only what a person decided is counted.** A step a bot decided, or one that does not say who decided it, is
 left out, and so is a cast whose creature had its tempo chosen by someone else that round (a seat handed over
@@ -15,7 +19,7 @@ between the tempos and the slot): the trade read here is one person choosing a t
 listed as left out rather than read from its trace, which does not say who decided.
 
 **A cast could crit when its card's chance is above zero.** The engine adds the caster's own chance to the
-spell's (``CritCapable``); the catalogue carries the spell's alone. Every creature's own chance is nought in
+spell's (``CritCapable``); the catalogue carries the spell's alone. Every creature's own chance is zero in
 the content played so far, so the two agree; a session played on content where it is not would undercount.
 """
 
@@ -90,6 +94,8 @@ class Session:
     seats: list[Seat] = field(default_factory=list)
     left_out: str | None = None
     unreadable: int = 0
+    #: Steps that do not say who decided them, in a session where others do: left out, and counted.
+    nobody_said: int = 0
 
 
 def share(part: int, whole: int) -> float | None:
@@ -160,6 +166,7 @@ def load_session(directory: Path) -> Session:
                 seat.crit_capable_casts += 1
                 seat.crit_capable_at_instinct += taken == INSTINCT
     session.seats = [seats[key] for key in sorted(seats)]
+    session.nobody_said = read - said
     if not session.seats:
         session.left_out = NO_STEPS if not read else NOBODY_SAID if not said else NO_PERSON
     return session
@@ -201,6 +208,8 @@ def read_tempo(sessions: Iterable[Session]) -> dict:
         "critCapableAtInstinct": at_instinct,
         "critCapableAtInstinctShare": share(at_instinct, capable),
         "castsWithoutATempo": sum(seat.casts_without_a_tempo for seat in seats),
+        "stepsNobodySaid": sum(session.nobody_said for session in sessions if session.seats),
+        "names": len({seat.decided_by for seat in seats}),
         "seats": [seat.summary() for seat in seats],
     }
 
@@ -221,16 +230,24 @@ def format_tempo(reading: dict) -> str:
         )
 
     lines = [
-        f"{reading['sessions']} session(s), {len(reading['seats'])} seat(s) played by a person.",
+        f"{reading['sessions']} session(s), {len(reading['seats'])} seat(s) played by a person, "
+        f"under {reading['names']} name(s).",
         *(f"Left out: {left['session']} ({left['reason']})." for left in reading["leftOut"]),
         "",
         f"Creatures at Instinct: {tempos(reading)}.",
         f"Casts that could crit, made at Instinct: {crits(reading)}.",
     ]
+    if reading["seats"]:
+        lines.append(
+            "The sums count creatures and casts, not people, and a cast could crit by its card's chance "
+            "alone. No interval is given."
+        )
+    if reading["stepsNobodySaid"]:
+        lines.append(f"{reading['stepsNobodySaid']} step(s) that do not say who decided them are left out.")
     if reading["castsWithoutATempo"]:
         lines.append(
             f"{reading['castsWithoutATempo']} cast(s) that could crit are not counted: "
-            "the person did not choose that creature's tempo."
+            "someone else chose that creature's tempo."
         )
     if reading["rounds"]:
         lines += ["", "| Round | At Instinct |", "| --- | --- |"]

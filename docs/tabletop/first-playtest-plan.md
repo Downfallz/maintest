@@ -364,9 +364,14 @@ Each stage is one pull request that leaves the gate green.
    overlap are cut. The overlap was not unsteady: the walks that reported it ran on trees without F6.
    *The lookahead and the pool (2026-11-30, #1328)*: read in the
    [journal's second entry of 2026-11-30](../learning/journal/2026-11-30-02-the-lookahead-held-to-instinct-holds-level-held-to-precision-scores-a-quarter.md).
-   *The reader of human games (2026-11-30, #1328)*: `playtest-tempo` reads the same two numbers from recorded
-   sessions (`docs/reference/commands.md`), from the steps a person decided, each seat beside the sum. On 20 recorded
-   Greedy matches it counts what the traces count. No human game is read yet: the host holds none.
+   *The reader of games people played (2026-11-30, #1328)*: `playtest-tempo` reads from recorded sessions the two
+   numbers an evaluation writes for a bot, the share at Instinct and the casts that could crit made at Instinct
+   (`docs/reference/commands.md`). It counts the steps a person decided, each seat beside the sum. Its parsing was
+   checked once, by hand: on `simulate --matches 20 --seed 7 --p1 greedy --p2 greedy --record`, with every step
+   relabelled as a person's and a catalogue made from `data/dst`, its counts equal those of the traces' events (356
+   tempos at Instinct and 494 at Precision; 78 of 508 casts that could crit at Instinct). That is a check of the
+   reading, not a measure of anything. No game played by a person has
+   been read yet: the host holds none.
 
 F1 to F3 are words and one line of projection: a session each. F4 and F5 are a pass each. F6 can run beside them,
 since it touches no page.

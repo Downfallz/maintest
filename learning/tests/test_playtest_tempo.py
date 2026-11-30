@@ -157,6 +157,23 @@ def test_each_seat_stands_beside_the_sum(tmp_path: Path) -> None:
     ]
 
 
+def test_a_step_that_does_not_say_who_decided_it_is_left_out_and_counted(tmp_path: Path) -> None:
+    steps = [tempo(0, "Quick"), tempo(1, "Quick", by=None)]
+
+    reading = read_tempo([load_session(session(tmp_path, "a", steps))])
+
+    assert reading["instinct"] == 1
+    assert reading["stepsNobodySaid"] == 1
+
+
+def test_one_person_on_both_seats_is_two_seats_under_one_name(tmp_path: Path) -> None:
+    steps = [tempo(0, "Quick"), tempo(0, "Standard", slot="Player2")]
+
+    reading = read_tempo([load_session(session(tmp_path, "a", steps))])
+
+    assert (len(reading["seats"]), reading["names"]) == (2, 1)
+
+
 @pytest.mark.parametrize(
     ("steps", "reason"),
     [
@@ -204,7 +221,7 @@ def test_the_command_prints_the_reading_and_writes_it(tmp_path: Path, capsys: py
 
     assert code == 0
     printed = capsys.readouterr()
-    assert "1 session(s), 1 seat(s) played by a person." in printed.out
+    assert "1 session(s), 1 seat(s) played by a person, under 1 name(s)." in printed.out
     assert f"Left out: b ({NO_STEPS})." in printed.out
     assert "Creatures at Instinct: 50% (1 of 2)." in printed.out
     assert "| a | Player1 | human:mk | 50% (1 of 2) | 50% (1 of 2) |" in printed.out
