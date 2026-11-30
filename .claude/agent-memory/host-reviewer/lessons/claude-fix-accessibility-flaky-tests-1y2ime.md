@@ -1,0 +1,2 @@
+- A TimeProvider subclass that overrides only GetUtcNow (MovableClock in MicrosoftSignInTests, AccountApiTests) still runs `new CancellationTokenSource(delay, clock)` on the wall clock: the base CreateTimer is a system timer. Only a FakeTimeProvider moves a patience (#1284 PR, ac6a7a0).
+- TableComposer.NotifyEachAsync tells the seats one by one in seat order: a test that stops the worker at the first bell leaves the second unwritten (#1292), and a "this seat is told nothing" test is vacuous unless that seat comes before the one it waits on (#1292 PR, ac6a7a0).
