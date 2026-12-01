@@ -1557,7 +1557,7 @@ internal sealed class LobbyApi(TableRegistry registry, TableComposer composer, T
 
         if (Replay is not { } replay || (Results ?? composer.Results) is not { } results)
         {
-            return Problem(404, "Lobby.NoReplay", "The game keeps no recording of finished games.");
+            return Problem(404, "Lobby.NoReplay", "The game keeps no recording of finished matches.");
         }
 
         var played = (await results.ListForAsync(me)).Any(result => result.Table == id);

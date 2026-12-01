@@ -144,30 +144,39 @@ The recap a player reads on coming back to a game (docs/tabletop/async-recap-pla
 
 ## The game
 
-A player's page names the server it talks to "the game", never "host", and "this table" only for a match's table
-(#1288, the owner's word, 2026-12-01). A request that never arrived says **Could not reach the game. Try again.**, a
-refusal with no sentence of its own **The game answered 500. Try again.**, and a route the game does not serve says
-so in the same words (**The game keeps no notices.**). The host's own refusals to a player (`AccountApi`,
-`LobbyApi`, `TableApi`, `TableServer`) say it too. `table/terminology.test.js` refuses "host" and "push service" in
-the string literals of every page of `table/` and in the text of its HTML pages. The admin pages and the pilot's
-speak to the operator, for whom "host" is the right word, and keep it.
+A player's page names the server it talks to "the game", never "host" (the operator's word for it), and says "this
+table" only of a match's table (#1288, the owner's word, 2026-12-01). A request that never arrived says **Could not
+reach the game. Try again.**, a refusal with no sentence of its own **The game answered 500. Try again.**, and a
+route the game does not serve says so in the same words (**The game keeps no notices.**). A match the game does not
+record is a match, not a game: **The game is not recording matches.**
+
+The host's refusals to a player say it too: `HttpHost`'s 500, `AccountApi`, `LobbyApi`, `TableApi`, `TableServer`,
+`ScenariosApi`, `ScenarioPractices` and `PushTest`. `table/terminology.test.js` refuses "host" and "push service" in
+the string literals of every page script of `table/` and `battle/src/`, in the text of the HTML pages, and in the
+sentences of those host files. The admin pages, the pilot's, the console's practice link and the session viewer
+speak to the operator and keep "host".
 
 | What the page shows | Player-facing EN | Player-facing FR |
 | --- | --- | --- |
 | The game could not be reached | **Could not reach the game. Try again.** | **Impossible de joindre le jeu. Réessayez.** |
 | The game refused without a sentence of its own | **The game answered 500. Try again.** (the status) | **Le jeu a répondu 500. Réessayez.** |
 | A route the game does not serve (the bell) | **The game keeps no notices.** | **Le jeu ne garde aucune notification.** |
-| The battle view's last result | **Confirmed by the game** | **Confirmé par le jeu** |
+| The battle view's last result (its eyebrow in capitals) | **Confirmed by the game** | **Confirmé par le jeu** |
+| A game that records nothing (the lobby) | **The game is not recording matches.** | **Le jeu n'enregistre pas les parties.** |
 
 ## Notifications
 
-What a notification service answers is said as "notification service", never "push service", and its refusal as
-"the game", never "host" (#1233, #1288). Settings, the seat page and the battle view say a refusal in one sentence, the
+What a notification service answers is said as "notification service", never "push service", and a refusal by the
+server as "the game", never "host" (#1233, #1288). Settings, the seat page and the battle view say a refusal in one sentence, the
 host's (`PushTest.UnknownServiceMessage`). The other sentences of the notification pages say "the game" and
 "notification service" too (#1266). The pages' fallbacks are `push.js`'s (`UNREACHABLE`, `answeredWith`,
 `BROWSER_REFUSED`), which Settings (through `reachProblem`), the seat page and the battle view share; Settings shows
-the game's own sentence only when its answer carried one (`accountRequest`'s `own`). `table/terminology.test.js`
-refuses "host" and "push service" in every player page (## The game). The push routes' and push tests' sentences are `PushTest`'s constants. A page names its own control: Settings' switch is "Pop-ups on this device", the seat page's and the battle
+the game's own sentence only when its answer carried one (`accountRequest`'s `own`), and "Could not reach the game" only for a
+fetch that never arrived (`accountRequest`'s `unreached`), never for a bug of the page's own. `table/terminology.test.js`
+refuses "host" and "push service" in every player page (## The game). The push routes' and push tests' sentences are
+`PushTest`'s constants.
+
+A page names its own control: Settings' switch is "Pop-ups on this device", the seat page's and the battle
 view's button "Notify me when it's my turn". A sentence about the browser's feature says "notifications"; one about
 what appears on the screen says "pop-ups", as Settings does.
 

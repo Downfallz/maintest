@@ -213,8 +213,9 @@ test('a test on a push service the host does not send to turns the switch off an
   assert.match(h.elements['device-result'].textContent, /not one the game can send to/);
 });
 
-test('a test that never reaches the table says so in the player\'s words, not the browser\'s (#1266)', async () => {
-  const h = harness({ testRefused: new TypeError('Failed to fetch') });
+test('a test that never reaches the game says so in the player\'s words, not the browser\'s (#1266)', async () => {
+  // As `accountRequest` throws it for a fetch that never arrived (#1288).
+  const h = harness({ testRefused: Object.assign(new TypeError('Failed to fetch'), { unreached: true }) });
   h.devices.setAccount({ id: 'acct_mark' });
   await settled();
 

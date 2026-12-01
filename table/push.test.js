@@ -78,13 +78,17 @@ test('a test answer means the host forgot the subscription when it is gone or on
   assert.equal(testForgot(), false);
 });
 
-test('a request that never reached the table says so, and a refusal says the table\'s own sentence (#1266)', () => {
-  assert.equal(reachProblem(new TypeError('Failed to fetch')), UNREACHABLE);
-  assert.equal(reachProblem(new TypeError('NetworkError when attempting to fetch resource.')), UNREACHABLE);
+test('a request that never reached the game says so, and a refusal says the game\'s own sentence (#1266, #1288)', () => {
+  assert.equal(reachProblem(Object.assign(new TypeError('Failed to fetch'), { unreached: true })), UNREACHABLE);
+  assert.equal(reachProblem(Object.assign(new TypeError('NetworkError when attempting to fetch resource.'), { unreached: true })), UNREACHABLE);
   assert.equal(reachProblem(new Error('')), UNREACHABLE);
   assert.equal(reachProblem(undefined), UNREACHABLE);
   assert.equal(reachProblem(Object.assign(new Error('The game sends no notifications.'), { status: 404, own: true })), 'The game sends no notifications.');
   assert.equal(reachProblem(Object.assign(new Error('The game answered 503. Try again.'), { status: 503, own: false })), 'The game answered 503.');
   assert.equal(UNREACHABLE, 'Could not reach the game. Try again.');
   assert.equal(answeredWith(503), 'The game answered 503.');
+});
+
+test('a bug of the page\'s own code is not read as a game out of reach (#1288)', () => {
+  assert.equal(reachProblem(new TypeError('Cannot read properties of undefined (reading \'id\')')), 'Cannot read properties of undefined (reading \'id\')');
 });

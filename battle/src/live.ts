@@ -347,7 +347,7 @@ function status(state: string, detail?: string) {
     $('retry').hidden = false;
   } else if (!view) {
     text('load-title', state === 'stale' ? 'Waiting for the connection' : 'Opening your board');
-    text('load-detail', 'The host is verifying this seat and loading its current board.');
+    text('load-detail', 'The game is verifying this seat and loading its current board.');
     $('retry').hidden = state !== 'stale';
   }
   combat.setOnline(state === 'live'); planning.setOnline(state === 'live');
@@ -909,7 +909,7 @@ $('opponent-friend').addEventListener('click', async () => {
   button.disabled = true; $('opponent-problem').hidden = true;
   try {
     const response = await request('/api/friends/requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: name }) });
-    if (!response.ok) throw new Error((await response.json().catch(() => null))?.message ?? 'The host did not answer. Try again.');
+    if (!response.ok) throw new Error((await response.json().catch(() => null))?.message ?? 'The game did not answer. Try again.');
     await loadOpponent();
   } catch (error) {
     text('opponent-problem', (error as Error).message); $('opponent-problem').hidden = false;

@@ -49,7 +49,7 @@ export function noticeButton({ supported, keyed, permission, subscribed, busy, p
     return { hidden: false, disabled: true, offered: true, label: 'Notifications need the home screen', hint: 'On iPhone: Share, Add to Home Screen, then open the table from there to be told when it is your turn.' };
   }
   if (!supported && secure === false) {
-    return { hidden: false, disabled: true, offered: false, label: 'Notifications need https', hint: 'The game is served over plain http, where no browser takes a push: the hosted table, or this computer at localhost, can notify.' };
+    return { hidden: false, disabled: true, offered: false, label: 'Notifications need https', hint: 'This page is served over plain http, where no browser takes a push. Open the hosted game, or this computer at localhost, to be notified.' };
   }
   if (!supported) {
     return { hidden: false, disabled: true, offered: true, label: 'This browser cannot notify you', hint: 'Open the table in Chrome, Firefox or Safari to be told when it is your turn: the browser built into a chat or social app cannot show notifications.' };
@@ -61,7 +61,7 @@ export function noticeButton({ supported, keyed, permission, subscribed, busy, p
   return { hidden: false, disabled: Boolean(busy), offered: true, label: 'Notify me when it\'s my turn', hint: 'Even with the screen off or the browser closed.' };
 }
 
-// What the notification pages say when this table cannot be reached, or refuses without a sentence of its own
+// What the notification pages say when the game cannot be reached, or refuses without a sentence of its own
 // (player-terminology.md, ## Notifications, #1266): Settings, the seat page and the battle view say it alike.
 export const UNREACHABLE = 'Could not reach the game. Try again.';
 export const answeredWith = status => `The game answered ${status}.`;
@@ -71,15 +71,16 @@ export const answeredWith = status => `The game answered ${status}.`;
 export const BROWSER_REFUSED = 'This browser could not turn notifications on. Try again.';
 
 /**
- * What a failed request of a notification page says: the host's own sentence (`own`, set by `accountRequest` for a
+ * What a failed request of a notification page says: the game's own sentence (`own`, set by `accountRequest` for a
  * refusal that carries its code), `answeredWith` its status when it carried none (a proxy's empty 502), UNREACHABLE
- * when the request never reached it (`fetch` fails with a TypeError whose words are the browser's, "Failed to fetch"),
+ * when the request never reached it (`unreached`, set by `accountRequest` when `fetch` itself failed, whose words are
+ * the browser's, "Failed to fetch"; a TypeError of the page's own code keeps its words, #1288),
  * and BROWSER_REFUSED when the browser would not subscribe.
  */
 export function reachProblem(error) {
   if (error?.status) return error.own ? error.message : answeredWith(error.status);
   if (typeof DOMException === 'function' && error instanceof DOMException) return BROWSER_REFUSED;
-  return !error?.message || error instanceof TypeError ? UNREACHABLE : error.message;
+  return !error?.message || error.unreached ? UNREACHABLE : error.message;
 }
 
 // What the two test notices say together, for the phone to read against what appeared. The page shows one

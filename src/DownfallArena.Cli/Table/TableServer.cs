@@ -215,19 +215,19 @@ internal sealed class TableServer : IDisposable
     {
         if (_stored is not { } stored || id.Length == 0 || id.Contains('/', StringComparison.Ordinal) || id.Contains('\\', StringComparison.Ordinal) || id == "." || id == "..")
         {
-            return StudioResponse.OfPlainText(404, $"No session '{id}' at this host.");
+            return StudioResponse.OfPlainText(404, $"No session '{id}' is recorded.");
         }
 
         try
         {
             var artifacts = await stored.ArtifactsAsync(id);
             return artifacts.Count == 0
-                ? StudioResponse.OfPlainText(404, $"No session '{id}' at this host.")
+                ? StudioResponse.OfPlainText(404, $"No session '{id}' is recorded.")
                 : StudioResponse.OfText(200, StudioResponse.Html, ViewerPage.Render(StudioHost.ViewerDirectory, id, artifacts));
         }
         catch (Exception exception) when (exception is ArgumentException or DirectoryNotFoundException or FileNotFoundException or InvalidDataException)
         {
-            return Unread(id, exception, $"No session '{id}' at this host.");
+            return Unread(id, exception, $"No session '{id}' is recorded.");
         }
     }
 

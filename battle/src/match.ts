@@ -119,7 +119,7 @@ async function playAgain(plan: NonNullable<Rematch>) {
   if (plan.link) { location.assign(plan.link); return; }
   const response = await fetch('/api/lobby/tables', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(plan.request), signal: AbortSignal.timeout(15000) });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.message || `The host answered ${response.status}. Try again.`);
+  if (!response.ok) throw new Error(body.message || `The game answered ${response.status}. Try again.`);
   const seats = (body.seats ?? []) as { seat: string; token: string }[];
   try { activateSeats(seats, localStorage); } catch { /* The link below still carries the seats. */ }
   location.assign(`${presentationPath('battle')}?${new URLSearchParams(seats.map(one => [one.seat, one.token]))}`);
