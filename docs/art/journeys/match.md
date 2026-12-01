@@ -61,7 +61,9 @@ What holds for every screen of the journey:
   walk now presses Settings). The menu and the account menu, open, stand above a docked sheet. Once the round's
   phase word reached 11 px, the bar with the bell needed about 410 px: from 360 to 409 the menu covered Settings (15 px
   at 390 while the round read COMMAND). So the bell joins the menu under 420 px; History leaves the bar under 360
-  only (#1276).
+  only (#1276). A window 500 px tall at most, up to 1306 px wide, takes the short landscape header, which keeps the
+  bar's 104 px for the site: there the bell joins the menu too, and the menu and the account stand 44 px each, 4 px
+  apart (M5 of `docs/art/match-frame-follow-ups-plan.md`, #1324). At 1280 by 480 the bell lay on Settings before.
 - **The round's start and end in the bar** (F2 of `docs/tabletop/first-playtest-plan.md`, "A round a player reads
   has two phases"). The small word under the round's number names a phase only while a player decides or watches a
   cast (`COMMAND`, `COMBAT`, and `WAITING` before both are seated). At a round's start it says what the start gave,

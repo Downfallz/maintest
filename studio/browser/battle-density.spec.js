@@ -139,7 +139,7 @@ test.describe('the round\'s bar on a wide screen', () => {
   for (const [width, height = 800] of [[1440], [1280], [1280, 480], [1200], [1024], [900], [800], [760], [700], [620]]) {
     test(`the round's bar holds at ${width} by ${height}, at rest and with the spell choice docked beside the field`, async ({ page }, info) => {
       test.skip(info.project.name !== 'desktop', 'The wide frame is read on the desktop profile.');
-      for (const docked of width < 760 ? [false] : height < 500 ? [true] : [false, true]) {
+      for (const docked of width < 760 ? [false] : [false, true]) {
         await page.setViewportSize({ width, height });
         await signedInSeat(page, docked ? acting : { ...acting, waitingFor: null });
         await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', docked);
@@ -154,9 +154,8 @@ test.describe('the round\'s bar on a wide screen', () => {
           const chip = document.getElementById('opponent-open'), edge = docked ? box(document.getElementById('combat-dialog')).left : innerWidth;
           const word = document.querySelector('#round-phase > :is(.round-short, .round-full):not(:empty)');
           return {
-            // A window 500 px tall at most takes the short landscape header, whose account button was under 44 px
-            // before this stage: the bar's own controls are read there, the site's are not.
-            small: [...controls, ...(innerHeight > 500 ? site : [])].filter(node => box(node).width < 44 || box(node).height < 44).map(named),
+            // The site's menu, bell and account hold 44 px too, the short landscape header's included (#1324).
+            small: [...controls, ...site].filter(node => box(node).width < 44 || box(node).height < 44).map(named),
             // A word of the card drawn past the card's own edge lies on its neighbour without the two boxes meeting.
             spilled: [...chip.querySelectorAll('*')].filter(node => shown(node) && box(node).right > box(chip).right + 1).map(named),
             covered: [...controls, ...(innerWidth >= 1200 && innerHeight > 500 ? site : [])].filter(node => box(node).right > edge + 1).map(named),
@@ -165,7 +164,10 @@ test.describe('the round\'s bar on a wide screen', () => {
             form: [...document.querySelectorAll('#round-phase > span')].filter(shown).map(named).join(),
           };
         }, docked);
-        const read = { small: [], spilled: [], covered: [], cut: [], site: 3 };
+        // A window 500 px tall at most takes the short landscape header: the bell joins the menu there, as on a phone
+        // under 420 px, and the menu and the account keep the bar's 104 px (#1324, question 5).
+        const short = height <= 500;
+        const read = { small: [], spilled: [], covered: [], cut: [], site: short ? 2 : 3 };
         await expect.poll(bar, { message: `at ${width} px, ${docked ? 'docked' : 'at rest'}`, timeout: 10000 }).toMatchObject(read);
         // The long form is said wherever the bar has its room: at rest from 760 px, and beside a sheet on a wide
         // screen; a bar a sheet left 470 px says the short one, as a phone does.
@@ -175,6 +177,14 @@ test.describe('the round\'s bar on a wide screen', () => {
         if (width < 760) expect((await bar()).form, `at ${width} px`).toBe('round-short');
         if (docked && width <= 900) expect((await bar()).form, `at ${width} px`).toBe('round-short');
         await expect.poll(() => frameReading(page), { message: `at ${width} px, ${docked ? 'docked' : 'at rest'}`, timeout: 10000 }).toMatchObject({ overlaps: [] });
+        if (short && !docked) {
+          // The bell's count is drawn on the menu's button, and the menu holds the bell's entry.
+          await expect(page.locator('#inbox-open')).toBeHidden();
+          await page.locator('#home-menu-toggle').click();
+          await expect(page.locator('#inbox-open-menu')).toBeVisible();
+          await page.locator('#inbox-open-menu').click();
+          await expect(page.locator('#inbox-dialog')).toBeVisible();
+        }
       }
     });
   }

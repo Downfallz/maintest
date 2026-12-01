@@ -1,6 +1,6 @@
 # Plan: the match's frame after F6
 
-Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 to M4 are built; M5 to M7 are not.
+Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 to M5 are built; M6 and M7 are not.
 
 ## What the owner asked for
 
@@ -159,6 +159,14 @@ Seven stages. The walk changes first, since every later stage films with it and 
 5. **M5, the short landscape header.** The menu, the bell and the account fit at 1280 by 480 (#1324), by the owner's
    answer (question 5). Tests: `battle-density.spec.js` reads 1280 by 480 at rest, and the site's buttons at 44 px
    under 501 px of height.
+
+   *Built (2026-12-01)*: in the short landscape header (a window 500 px tall at most, up to 1306 px wide) the bell
+   joins the site menu as it does under 420 px: its count on the menu's button, its Notifications entry in the menu.
+   The bar keeps its 104 px. The header's own 12 px padding and 14 px gap had made the menu and the account 128 px
+   wide, so even without the bell the menu lay on Settings: they now stand 44 px each, 4 px apart and from the ends,
+   100 px in all. `battle-density.spec.js` reads 1280 by 480 at rest and docked, the site's buttons at 44 px at every
+   height, two of them where the header is short, and opens the bell from the menu there. Left: no phone held
+   sideways was filmed; its header is the same rule, held by the specs that read it.
 6. **M6, the detail and the leftovers.** Drop `title = spell.name` (#1325, the owner's change). `firstLine` on the
    last mutation round. The (i) clear of a compact card's rows and of a last availability row, with a fixture with no
    effect lines. "Learned from" built once. The detail's close listener first. `#aebbb4` becomes `--muted`. The French
