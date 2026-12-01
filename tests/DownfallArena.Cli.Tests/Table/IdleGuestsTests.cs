@@ -1,4 +1,5 @@
 using DownfallArena.Application.Accounts;
+using DownfallArena.Application.Accounts.Friends;
 using DownfallArena.Application.Accounts.Ports;
 using DownfallArena.Cli.Table;
 using DownfallArena.Infrastructure.Accounts;
@@ -35,6 +36,10 @@ public sealed class IdleGuestsTests : IDisposable
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     private IdleGuests Guests() => new(_accounts, _activity, _preferences, _clock);
+
+    /// <summary>The devices, bells and friends kept beside the accounts, which the pass sweeps for an account that is gone.</summary>
+    private (AccountDevices Devices, AccountNoticeLog Bell, Friends Friends) Kept() =>
+        (new AccountDevices(new FileDeviceStore(_root), _clock), new AccountNoticeLog(new FileNoticeStore(_root), _clock), new Friends(new FileFriendStore(_root), _accounts, _clock));
 
     private async Task<Account> GuestAsync() => (await new AccountRegistry(_accounts, _clock).MakeGuestAsync(Cancel)).Value;
 
@@ -210,6 +215,90 @@ public sealed class IdleGuestsTests : IDisposable
         (await _preferences.GetTutorialsAsync(broken, Cancel)).Done.ShouldBe(["sc-repo-tutorial-your-first-combat"]);
         (await _activity.FindAsync(broken, Cancel)).ShouldNotBeNull();
         (await _activity.FindAsync(gone, Cancel)).ShouldBeNull();
+    }
+
+    /// <summary>
+    /// A player's own deletion that stopped after the account went leaves its devices, its bell and its friends: the
+    /// pass forgets them, and the link a friend holds to it. An account still there, or unreadable, keeps its own (#1286).
+    /// </summary>
+    [Fact]
+    public async Task The_devices_bell_and_friends_a_deleted_account_left_behind_are_forgotten_and_the_others_kept()
+    {
+        var registry = new AccountRegistry(_accounts, _clock);
+        var gone = (await registry.RegisterAsync(new ExternalIdentity(ExternalIdentity.Development, "mark"), "MarkF", Cancel)).Value;
+        var friend = (await registry.RegisterAsync(new ExternalIdentity(ExternalIdentity.Development, "julie"), "Julie", Cancel)).Value;
+        var broken = AccountId.New();
+        await File.WriteAllTextAsync(Path.Combine(_root, "accounts", $"{broken.Value}.json"), "{ not an account", Cancel);
+        var (devices, bell, friends) = Kept();
+        foreach (var id in new[] { gone.Id, friend.Id, broken })
+        {
+            await devices.AddAsync(id, new PushDevice($"https://fcm.googleapis.com/fcm/send/{id.Value}", "key", "auth", _clock.GetUtcNow()), Cancel);
+            await bell.AddAsync(id, new Notice(NoticeKind.MatchOver, "Victory", "You won.", "/lobby", $"match:{id.Value}"), Cancel);
+        }
+
+        (await friends.AskAsync(gone.Id, friend.Username.Value, Cancel)).IsSuccess.ShouldBeTrue();
+        await _accounts.DeleteAsync(gone.Id, Cancel);
+        var said = new List<string>();
+        var pass = new IdleGuests(_accounts, _activity, _preferences, _clock) { Said = said.Add, Devices = devices, Notices = bell, Friends = friends };
+
+        await pass.RemoveAsync(_clock.GetUtcNow());
+
+        (await devices.ListAsync(gone.Id, Cancel)).ShouldBeEmpty();
+        (await bell.ListAsync(gone.Id, Cancel)).ShouldBeEmpty();
+        (await friends.ListAsync(gone.Id, Cancel)).ShouldBe(FriendList.Empty);
+        (await friends.ListAsync(friend.Id, Cancel)).Incoming.ShouldBeEmpty();
+        foreach (var kept in new[] { friend.Id, broken })
+        {
+            (await devices.ListAsync(kept, Cancel)).ShouldNotBeEmpty();
+            (await bell.ListAsync(kept, Cancel)).ShouldNotBeEmpty();
+        }
+    }
+
+    /// <summary>
+    /// An account made after the pass listed the accounts is read again before anything of its is forgotten: its first
+    /// device, notice and friend request stay (#1286, as #1253 for the settings).
+    /// </summary>
+    [Fact]
+    public async Task An_account_made_after_the_listing_keeps_its_devices_bell_and_friends()
+    {
+        var registry = new AccountRegistry(_accounts, _clock);
+        var made = (await registry.RegisterAsync(new ExternalIdentity(ExternalIdentity.Development, "mark"), "MarkF", Cancel)).Value;
+        var friend = (await registry.RegisterAsync(new ExternalIdentity(ExternalIdentity.Development, "julie"), "Julie", Cancel)).Value;
+        var (devices, bell, friends) = Kept();
+        await devices.AddAsync(made.Id, new PushDevice("https://fcm.googleapis.com/fcm/send/new-phone", "key", "auth", _clock.GetUtcNow()), Cancel);
+        await bell.AddAsync(made.Id, new Notice(NoticeKind.MatchOver, "Victory", "You won.", "/lobby", "match:new"), Cancel);
+        (await friends.AskAsync(made.Id, friend.Username.Value, Cancel)).IsSuccess.ShouldBeTrue();
+        var pass = new IdleGuests(new ListedBeforeStore(_accounts, made.Id), _activity, _preferences, _clock) { Devices = devices, Notices = bell, Friends = friends };
+
+        await pass.RemoveAsync(_clock.GetUtcNow());
+
+        (await devices.ListAsync(made.Id, Cancel)).ShouldNotBeEmpty();
+        (await bell.ListAsync(made.Id, Cancel)).ShouldNotBeEmpty();
+        (await friends.ListAsync(made.Id, Cancel)).Outgoing.ShouldNotBeEmpty();
+        (await friends.ListAsync(friend.Id, Cancel)).Incoming.ShouldNotBeEmpty();
+    }
+
+    /// <summary>One store that cannot be listed costs its own sweep alone, said once; the other two still go (#1286).</summary>
+    [Fact]
+    public async Task Devices_that_cannot_be_listed_still_let_the_bell_and_friends_of_a_deleted_account_go_and_say_so()
+    {
+        var registry = new AccountRegistry(_accounts, _clock);
+        var gone = (await registry.RegisterAsync(new ExternalIdentity(ExternalIdentity.Development, "mark"), "MarkF", Cancel)).Value;
+        var friend = (await registry.RegisterAsync(new ExternalIdentity(ExternalIdentity.Development, "julie"), "Julie", Cancel)).Value;
+        var (_, bell, friends) = Kept();
+        var failing = Substitute.For<IDeviceStore>();
+        failing.ListAccountsAsync(Arg.Any<CancellationToken>()).Returns<Task<IReadOnlyList<AccountId>>>(_ => throw new IOException("out of service (a test)"));
+        await bell.AddAsync(gone.Id, new Notice(NoticeKind.MatchOver, "Victory", "You won.", "/lobby", "match:gone"), Cancel);
+        (await friends.AskAsync(gone.Id, friend.Username.Value, Cancel)).IsSuccess.ShouldBeTrue();
+        await _accounts.DeleteAsync(gone.Id, Cancel);
+        var said = new List<string>();
+        var pass = new IdleGuests(_accounts, _activity, _preferences, _clock) { Said = said.Add, Devices = new AccountDevices(failing, _clock), Notices = bell, Friends = friends };
+
+        await pass.RemoveAsync(_clock.GetUtcNow());
+
+        said.ShouldHaveSingleItem().ShouldStartWith("  Guests: the devices could not be listed");
+        (await bell.ListAsync(gone.Id, Cancel)).ShouldBeEmpty();
+        (await friends.ListAsync(friend.Id, Cancel)).Incoming.ShouldBeEmpty();
     }
 
     [Fact]

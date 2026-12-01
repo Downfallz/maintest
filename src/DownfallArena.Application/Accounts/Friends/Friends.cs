@@ -168,6 +168,9 @@ public sealed class Friends
         }
     }
 
+    /// <summary>The accounts that have a list kept: what the hourly job sweeps for the accounts that are gone (#1286).</summary>
+    public Task<IReadOnlyList<AccountId>> AccountsAsync(CancellationToken cancellationToken = default) => _store.ListAccountsAsync(cancellationToken);
+
     /// <summary>The account is going (ADR 0122): no list of its own, and no link to it on anybody else's.</summary>
     public async Task ForgetAsync(AccountId me, CancellationToken cancellationToken = default)
     {
@@ -177,8 +180,7 @@ public sealed class Friends
             var mine = await _store.ListAsync(me, cancellationToken);
             foreach (var other in mine.Friends.Concat(mine.Incoming).Concat(mine.Outgoing).Select(link => link.Other).Distinct())
             {
-                var theirs = await _store.ListAsync(other, cancellationToken);
-                await _store.SaveAsync(other, theirs.Without(me), cancellationToken);
+                await UnlinkGoneAsync(other, me, cancellationToken);
             }
 
             await _store.ForgetAsync(me, cancellationToken);
@@ -187,6 +189,25 @@ public sealed class Friends
         {
             Writes.Release();
         }
+    }
+
+    /// <summary>How many writes in a row taking a gone account off a list may lose to others before it gives up.</summary>
+    public const int Tries = 8;
+
+    // Over the version read: the hourly job runs this in a process of its own, beside the API's writes to the same
+    // list, and the lock above holds one process only (#1286). A write that loses reads the list again.
+    private async Task UnlinkGoneAsync(AccountId other, AccountId gone, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; attempt < Tries; attempt++)
+        {
+            var read = await _store.ReadAsync(other, cancellationToken);
+            if (!read.List.Links(gone) || await _store.SaveIfUnchangedAsync(other, read.List.Without(gone), read.Version, cancellationToken))
+            {
+                return;
+            }
+        }
+
+        throw new IOException($"The friends of account {other} lost {Tries} writes in a row to others.");
     }
 
     private static int Pending(FriendList list) => list.Incoming.Count + list.Outgoing.Count;

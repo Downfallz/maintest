@@ -97,6 +97,9 @@ public sealed class AccountDevices
         return removed;
     }
 
+    /// <summary>The accounts that have devices kept: what the hourly job sweeps for the accounts that are gone (#1286).</summary>
+    public Task<IReadOnlyList<AccountId>> AccountsAsync(CancellationToken cancellationToken = default) => _store.ListAccountsAsync(cancellationToken);
+
     /// <summary>Every device goes: the account signed out everywhere, or is being deleted.</summary>
     public Task ForgetAsync(AccountId account, CancellationToken cancellationToken = default) => _store.ForgetAsync(account, cancellationToken);
 

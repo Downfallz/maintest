@@ -139,6 +139,33 @@ public sealed class TableTendCompositionTests : IAsyncDisposable
         (await host.Accounts.FreshAsync(player, Cancel)).ShouldNotBeNull();
     }
 
+    /// <summary>
+    /// A deletion that stopped after the account went leaves its devices, its bell and its friendships: the job forgets
+    /// them, and the link on the other player's list with them (#1286).
+    /// </summary>
+    [Fact]
+    public async Task The_job_forgets_the_devices_bell_and_friends_a_deleted_account_left_behind()
+    {
+        var host = await HostAsync();
+        var (mark, markId) = await SignInAsync(host, "MarkF");
+        var (_, bastienId) = await SignInAsync(host, "bastien");
+        (await host.Friends!.HandleAsync("POST", "/api/friends/requests", """{"username":"bastien"}""", Signed(mark))).Status.ShouldBe(200);
+        await host.Accounts!.Devices!.AddAsync(markId, new PushDevice("https://fcm.googleapis.com/fcm/send/left-behind", "key", "auth", DateTimeOffset.UtcNow), Cancel);
+        await host.Accounts.NoticeLog!.AddAsync(markId, News, Cancel);
+        await host.AccountStore!.DeleteAsync(markId, Cancel);
+        var job = await JobAsync();
+
+        await TableTend.TendAsync(job.Chores, DateTimeOffset.UtcNow);
+
+        (await host.Accounts.Devices.ListAsync(markId, Cancel)).ShouldBeEmpty();
+        (await host.Accounts.NoticeLog.ListAsync(markId, Cancel)).ShouldBeEmpty();
+        // Read from the store: the route may leave out a link to an account that is gone, which is still kept at rest.
+        var friends = await ArtifactStores.OpenFriendsAsync(Record, Cancel);
+        (await friends.ListAsync(bastienId, Cancel)).Incoming.ShouldBeEmpty();
+        (await friends.ListAccountsAsync(Cancel)).ShouldNotContain(markId);
+        (await host.AccountStore.FindAsync(bastienId, Cancel)).ShouldNotBeNull();
+    }
+
     [Fact]
     public async Task Without_push_keys_a_game_the_job_times_out_is_kept_in_each_player_s_bell()
     {

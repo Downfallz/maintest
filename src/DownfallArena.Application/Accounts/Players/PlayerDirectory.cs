@@ -6,7 +6,7 @@ namespace DownfallArena.Application.Accounts.Players;
 
 /// <summary>
 /// The operator's list of players (ADR 0174), read whole from what is already kept and never kept twice: every
-/// account, its activity, its finished games and the ladder. Sorting by games or by a visit needs every account read
+/// account, read one at a time, its activity, its finished games and the ladder. Sorting by games or by a visit needs every account read
 /// once, which a host of tens to hundreds of accounts affords.
 /// </summary>
 public sealed class PlayerDirectory
@@ -31,9 +31,32 @@ public sealed class PlayerDirectory
     }
 
     /// <summary>Every account with its activity, its games and its standing, in no particular order.</summary>
-    public async Task<IReadOnlyList<PlayerSummary>> ListAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<PlayerSummary>> ListAsync(CancellationToken cancellationToken = default) =>
+        (await ReadAsync(cancellationToken)).Players;
+
+    /// <summary>
+    /// Every account that reads, with its activity, its games and its standing, in no particular order, and the ids of
+    /// the accounts whose document does not: one at a time, so one document that does not read is that one's alone (#1333).
+    /// </summary>
+    public async Task<PlayerListing> ReadAsync(CancellationToken cancellationToken = default)
     {
-        var accounts = await _accounts.ListAsync(cancellationToken);
+        var accounts = new List<Account>();
+        var unread = new List<AccountId>();
+        foreach (var id in await _accounts.ListIdsAsync(cancellationToken))
+        {
+            try
+            {
+                if (await _accounts.FindAsync(id, cancellationToken) is { } account)
+                {
+                    accounts.Add(account);
+                }
+            }
+            catch (Exception failure) when (failure is System.Text.Json.JsonException or InvalidDataException or FormatException or ArgumentException)
+            {
+                unread.Add(id);
+            }
+        }
+
         var activity = (await _activity.ListAsync(cancellationToken)).ToDictionary(kept => kept.Account);
         var results = _results is null ? [] : await _results.ListAsync(cancellationToken);
         var standings = Standings.Compute(results, _clock.GetUtcNow()).Players.ToDictionary(standing => standing.Account);
@@ -42,7 +65,7 @@ public sealed class PlayerDirectory
             .Where(result => result.Voided is null)
             .SelectMany(result => result.Seats.Where(seat => seat.Account is not null).Select(seat => (Account: seat.Account!.Value, Seat: seat, Result: result)))
             .ToLookup(entry => entry.Account);
-        return [.. accounts.Select(account => Summarize(account, activity.GetValueOrDefault(account.Id), played[account.Id], standings.GetValueOrDefault(account.Id)))];
+        return new PlayerListing([.. accounts.Select(account => Summarize(account, activity.GetValueOrDefault(account.Id), played[account.Id], standings.GetValueOrDefault(account.Id)))], unread);
     }
 
     /// <summary>One account as the list shows it, or null when there is no such account.</summary>

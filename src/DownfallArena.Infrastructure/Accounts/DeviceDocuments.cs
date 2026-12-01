@@ -17,7 +17,15 @@ internal static class DeviceDocuments
 {
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
-    public static string PathOf(AccountId account) => $"devices/{account.Value}.json";
+    public const string Prefix = "devices/";
+
+    public static string PathOf(AccountId account) => $"{Prefix}{account.Value}.json";
+
+    /// <summary>The account a document's name is the list of devices of, or none for a name no list of devices has (#1286).</summary>
+    public static AccountId? AccountOf(string name) =>
+        name.StartsWith(Prefix, StringComparison.Ordinal) && name.EndsWith(".json", StringComparison.Ordinal) && AccountId.TryParse(name[Prefix.Length..^".json".Length], out var account)
+            ? account
+            : null;
 
     /// <summary>
     /// The devices as a document, keeping what <paramref name="before" />, the document they were read from, holds that

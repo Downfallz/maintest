@@ -2,7 +2,7 @@ namespace DownfallArena.Application.Accounts;
 
 /// <summary>
 /// What a notice to an account is about (notifications plan, ADR 0201). Four kinds wait for the player and the bell
-/// already lists them from what waits; the other four are news, kept in the account's notice log, since nothing
+/// already lists them from what waits; the other five are news, kept in the account's notice log, since nothing
 /// else would show them once their push is missed. The names are the wire's (<see cref="NoticeKinds.Name" />).
 /// </summary>
 public enum NoticeKind
@@ -30,4 +30,7 @@ public enum NoticeKind
 
     /// <summary>A match ended: won, lost, a draw, voided.</summary>
     MatchOver,
+
+    /// <summary>A way to sign in was added to the account or removed from it (#1218): in the bell only, never pushed.</summary>
+    SignIn,
 }

@@ -119,6 +119,16 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
     }
   });
 
+  /**
+   * A removal answered 401, signed out (#1334): the session it carried is one an earlier try ended, its answer lost, so the
+   * way may be gone. The lobby asks for the sign-in, and Settings opens on the list after, with a line that says so.
+   */
+  function signInAgainAfter(provider) {
+    forgetRecentSignIn(session);
+    keepWaysNote(session, `Signed in again. ${wayName(provider)} may already be removed. Check the list above.`);
+    win.location.assign('/lobby');
+  }
+
   /** What a refusal says, the sign in again it asks for, and the list read again: the change may have gone through. */
   function refused(error) {
     say('ways-problem', error.message);
@@ -176,6 +186,7 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
         el('ways-note').focus?.();
       } catch (error) {
         button.disabled = false;
+        if (error.status === 401) { signInAgainAfter(provider); return; }
         if (error.code !== 'Account.IdentityNotLinked') { refused(error); return; }
         // The way went already, by an earlier try whose answer was lost or from another device (#1289): the list
         // is read again, and the line says what the player asked for is so.

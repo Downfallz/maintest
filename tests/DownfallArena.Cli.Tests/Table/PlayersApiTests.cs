@@ -94,6 +94,23 @@ public sealed class PlayersApiTests : IDisposable
     }
 
     [Fact]
+    public async Task An_account_document_that_cannot_be_read_is_named_and_the_list_still_answers()
+    {
+        var accounts = await AccountsAsync();
+        await SignInAsync(accounts, "Mark");
+        await SignInAsync(accounts, "Julie");
+        var broken = AccountId.New();
+        await File.WriteAllTextAsync(Path.Combine(_root, "accounts", $"{broken.Value}.json"), "{ not an account", Cancel);
+        var said = new List<string>();
+
+        var answer = await Players(accounts, said.Add).HandleAsync("GET", PlayersApi.Prefix, "", null, "op");
+
+        answer.Status.ShouldBe(200);
+        Json(answer).GetProperty("total").GetInt32().ShouldBe(2);
+        said.ShouldHaveSingleItem().ShouldStartWith($"  Account {broken}: its document could not be read");
+    }
+
+    [Fact]
     public async Task The_list_is_searched_sorted_and_paged_as_its_address_asks()
     {
         var accounts = await AccountsAsync();

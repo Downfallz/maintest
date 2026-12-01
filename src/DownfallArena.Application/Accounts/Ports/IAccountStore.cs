@@ -12,8 +12,8 @@ public interface IAccountStore
     Task<Account?> FindAsync(AccountId id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Every account, in no particular order: what the operator's list of players reads (ADR 0174). It reads each
-    /// one, which is what a host of tens to hundreds of accounts affords.
+    /// Every account, in no particular order, each one read. One document that does not read fails the whole listing,
+    /// so a reader that must go on past it lists <see cref="ListIdsAsync" /> and reads each one (#1285, #1333).
     /// </summary>
     Task<IReadOnlyList<Account>> ListAsync(CancellationToken cancellationToken = default);
 

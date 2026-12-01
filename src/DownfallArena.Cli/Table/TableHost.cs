@@ -638,7 +638,13 @@ internal static class TableHost
             // cache needs nothing: a guest that old was last read far longer ago than the cache keeps an account.
             Guests = signedIn is null
                 ? null
-                : new IdleGuests(signedIn.Store, signedIn.Activity, signedIn.Api.Preferences, clock),
+                : new IdleGuests(signedIn.Store, signedIn.Activity, signedIn.Api.Preferences, clock)
+                {
+                    // What a player's own deletion that stopped partway left (#1286), as the job's pass sweeps it.
+                    Devices = signedIn.Api.Devices,
+                    Notices = signedIn.Api.NoticeLog,
+                    Friends = signedIn.Friendships,
+                },
         };
         admin.Jobs = new JobsApi(tendLog, clock, async (now, progress) =>
         {

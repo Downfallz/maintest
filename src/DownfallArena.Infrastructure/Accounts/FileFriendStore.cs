@@ -46,6 +46,27 @@ public sealed class FileFriendStore : IFriendStore
         File.Move(staged, path, overwrite: true);
     }
 
+    public async Task<FriendListRead> ReadAsync(AccountId account, CancellationToken cancellationToken = default)
+    {
+        var (text, version) = await ConditionalFile.ReadAsync(FullPath(account), cancellationToken);
+        return new FriendListRead(text is null ? FriendList.Empty : FriendDocuments.Read(text), version);
+    }
+
+    public Task<bool> SaveIfUnchangedAsync(AccountId account, FriendList list, string? version, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        return ConditionalFile.WriteAsync(FullPath(account), FriendDocuments.IsEmpty(list) ? null : FriendDocuments.Write(list), version, cancellationToken);
+    }
+
+    public Task<IReadOnlyList<AccountId>> ListAccountsAsync(CancellationToken cancellationToken = default)
+    {
+        var directory = Path.Combine(RootDirectory, FriendDocuments.Prefix);
+        IReadOnlyList<AccountId> accounts = Directory.Exists(directory)
+            ? [.. Directory.EnumerateFiles(directory).Select(file => FriendDocuments.AccountOf(FriendDocuments.Prefix + Path.GetFileName(file))).OfType<AccountId>()]
+            : [];
+        return Task.FromResult(accounts);
+    }
+
     public Task ForgetAsync(AccountId account, CancellationToken cancellationToken = default)
     {
         File.Delete(FullPath(account));
