@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { actionCue } from '../../table/battle-playback.js';
 import { WINDUP_MS, IMPACT_MS, SETTLE_MS, REDUCED_MS } from '../../table/battle-timing.js';
 import { mountSpellScene, spellFrame, presentSpell, renderedEffects, actorPosition, critWord } from './battle-spell-scene.js';
+import { rimColumn } from '../../table/battle-layout.js';
 import { returningBattlePlayer } from './battle-help-fixture.js';
 import { fitsViewport } from './fit.js';
 test.beforeEach(returningBattlePlayer);
@@ -81,8 +82,11 @@ test('Crit! stands clear of every figure\'s rim, above its caster\'s head or bes
       const word = await critWord(page);
       expect(word.covered, `${width} by ${height}, caster ${caster}`).toEqual([]);
       expect(word.left).toBeGreaterThanOrEqual(0); expect(word.right).toBeLessThanOrEqual(word.field[0]); expect(word.top).toBeGreaterThanOrEqual(0);
-      // A quarter of it at least over its caster's own column: over a neighbour it would read as the neighbour's critical.
-      const over = Math.min(word.right, word.column[1]) - Math.max(word.left, word.column[0]);
+      // At least a quarter of it over its caster's own column: over a neighbour it would read as the neighbour's critical.
+      // The column the scene searched with is its caster's (rimColumn, tested in table/battle-layout.test.js).
+      const { figure } = word, column = rimColumn(figure.x, figure.art, figure.scale, figure.flipped, 1.13);
+      expect(word.placed).toEqual(column);
+      const over = Math.min(word.right, column.right) - Math.max(word.left, column.left);
       expect(over).toBeGreaterThanOrEqual((word.right - word.left) / 4 - .5);
     }
   }
@@ -96,7 +100,9 @@ test('Crit! is drawn under its caster while the caster is away from home, and ov
   await presentSpell(page, { ...frame, crit: undefined }, 'decision'); await presentSpell(page, { ...frame, crit: undefined }, 'windup');
   await page.clock.runFor(WINDUP_MS); await presentSpell(page, frame, 'impact'); await page.clock.runFor(320);
   const struck = await critWord(page);
+  // Under the caster and under both of its acting rims, as drawn.
   expect(struck.away).toBe(true); expect(struck.depth).toBeLessThan(struck.casterDepth);
+  expect(struck.rims).toHaveLength(2); for (const rim of struck.rims) expect(struck.depth).toBeLessThan(rim);
   await page.clock.runFor(IMPACT_MS);
   const home = await critWord(page);
   expect(home.away).toBe(false); expect(home.depth).toBe(2000);

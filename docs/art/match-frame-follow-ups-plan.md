@@ -102,13 +102,13 @@ Seven stages. The walk changes first, since every later stage films with it and 
    its caster is away from home, the word is drawn under it. A round's end plaque over a creature at the field's edge
    is shifted inside the field, 4 px clear (`insideShift`).
 
-   The live page's short field is 336 px tall at 568. At 390 the word stood on the top-right opponent's spikes; it
-   now stands beside its head. At 320 it was already clear. The plaque started at −12 px at 320 and at 0 at 390; it
-   now starts at 4 px. `battle-playback.spec.js` reads the word against every figure's rim, on the pictures' alpha,
+   On a 568 px screen the live page's short field is 336 px tall. At 390 px the word stood on the top-right opponent's
+   spikes; it now stands beside its head. At 320 px it was already clear. At 320 px the plaque started at −12 px, and
+   at 390 px at 0. It now starts at 4 px at both. `battle-playback.spec.js` reads the word against every figure's rim, on the pictures' alpha,
    at 320 and 390 by 336, at the projects' sizes, and at 1440. It also reads the word's depth on a melee return, and
    the plaques at 320, 390 and 1440.
 
-   Left: the bench's film never reaches the "beside" place, since its field at 390 by 700 lays the figures out too
+   Left open: the bench's film never reaches the "beside" place, since its field at 390 by 700 lays the figures out too
    small. The word's open side is the right of every figure, whichever way it faces: for an opponent it stands over
    the hind end. That rule is older than this stage. The plaques' height over the head is M3's. The `ux-designer`
    has not walked `round-end` again since the shift.

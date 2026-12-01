@@ -1,15 +1,16 @@
 import type Phaser from 'phaser';
+import { RIM_DROP, RIM_GROWTH } from './acting-halo';
 
 // What a figure lends the measure: its image (texture, origin, flip), its place and its own scale at rest.
 type Standing = { image: Phaser.GameObjects.Image; home: { x: number; y: number }; scale: number; alive: boolean };
 type Mask = { alpha: Uint8ClampedArray; width: number; height: number };
 
-// How far the outer rim grows past the figure, and how much lower it stands (acting-halo.ts).
-const GROW = 1.13, DROP = 4;
 // A picture's alpha is read at an eighth of its size: a figure's texture pixel is a tenth of a screen pixel or less, so
 // the mask still sees a screen pixel, and three creature pictures cost a few hundred kilobytes, not thirty megabytes.
 const SHRINK = 8, OPAQUE = 40;
-// The plate is read on a grid this many pixels apart: a word of 40 by 20 px is 200 reads a figure.
+// The plate is read on a grid this many pixels apart: a word of 40 by 20 px is 200 reads a figure. The grid reaches one
+// step past each edge of the plate, so a place between two points, the mask's coarser reads and the breath's few
+// pixels leave the plate clear of a rim rather than touching it.
 const GRID = 2;
 
 // How much of a plate lies on the figures' outer rims at rest (docs/art/storyboards/movement.md, "A critical's word"):
@@ -26,10 +27,10 @@ export class RimCover {
       if (!figure.alive) continue;
       const { image } = figure, mask = this.mask(image);
       if (!mask) continue;
-      const scale = figure.scale * GROW, flip = image.flipX ? -1 : 1;
-      for (let x = plate.left; x <= plate.right; x += GRID) for (let y = plate.top; y <= plate.bottom; y += GRID) {
+      const scale = figure.scale * RIM_GROWTH, flip = image.flipX ? -1 : 1;
+      for (let x = plate.left - GRID; x <= plate.right + GRID; x += GRID) for (let y = plate.top - GRID; y <= plate.bottom + GRID; y += GRID) {
         const across = (x - figure.home.x) / scale * flip + image.originX * image.width;
-        const down = (y - figure.home.y - DROP) / scale + image.originY * image.height;
+        const down = (y - figure.home.y - RIM_DROP) / scale + image.originY * image.height;
         if (across < 0 || down < 0 || across >= image.width || down >= image.height) continue;
         const at = Math.floor(down * mask.height / image.height) * mask.width + Math.floor(across * mask.width / image.width);
         if (mask.alpha[at] > OPAQUE) points++;

@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import { calloutSpot } from '../../table/battle-layout.js';
+import { calloutSpot, rimColumn } from '../../table/battle-layout.js';
+import { RIM_GROWTH } from './acting-halo';
 
 /** How much of a plate lies on a figure's outer rim at rest: the scene measures it (`BattleScene#rimCover`). */
 export type Covers = (plate: { left: number; top: number; right: number; bottom: number }) => number;
@@ -17,8 +18,6 @@ type Spot = { image: Phaser.GameObjects.Image; home: { x: number; y: number; siz
 // and lands softly, without travelling.
 const SETTLE_MS = 200;
 const easeOut = (progress: number) => 1 - (1 - progress) ** 3;
-// How far the acting halo's outer rim grows past the figure (acting-halo.ts): the word stands clear of it.
-const RIM_GROWTH = 1.13;
 // The word's colours: the page's ink on the field labels' dark plate. Gold stays the acting and target marker's, and a
 // gold word over the gold rim read as part of it.
 const CRIT_INK = '#ece9dc', PLATE = '#0b1519d9';
@@ -29,7 +28,7 @@ const SHARP = 2;
 const OVER = 2000, UNDER = .0006;
 
 export class CritMark {
-  private shown: { crit: Crit; label: Phaser.GameObjects.Text; born: number; spot: Spot; size: number; place: { key: string; x: number; y: number } | null } | null = null;
+  private shown: { crit: Crit; label: Phaser.GameObjects.Text; born: number; spot: Spot; size: number; place: { key: string; x: number; y: number; column: { left: number; right: number } | null } | null } | null = null;
   // The time of the last frame drawn.
   private time = 0;
 
@@ -72,11 +71,9 @@ export class CritMark {
     if (one.place?.key !== key) {
       const rise = (art.ground[1] - art.bounds[1]) * scale * RIM_GROWTH;
       // The caster's column: its outer rim's span across, the picture flipped for an opponent.
-      const flip = one.spot.image.flipX ? -1 : 1;
-      const edges = [art.bounds[0], art.bounds[2]].map(edge => home.x + (edge - art.ground[0]) * scale * RIM_GROWTH * flip);
-      const column = { left: Math.min(...edges), right: Math.max(...edges) };
-      const { x, y } = calloutSpot(home, one.label.width, this.scene.scale.width, { rise, wordsHeight: one.label.height, column, covers: this.covers });
-      one.place = { key, x, y };
+      const column = rimColumn(home.x, art, scale, one.spot.image.flipX, RIM_GROWTH);
+      const spot = calloutSpot(home, one.label.width, this.scene.scale.width, { rise, wordsHeight: one.label.height, column, covers: this.covers });
+      one.place = { key, x: spot.x, y: spot.y, column: spot.column };
     }
     const landed = reduced ? 1 : easeOut(Math.min(1, Math.max(0, (time - one.born) / SETTLE_MS)));
     // A caster away from home (a lunge and its way back) passes over the word: drawn just under the caster and its

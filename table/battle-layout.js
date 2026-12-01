@@ -79,7 +79,8 @@ export function calloutSpot(home, wordsWidth, fieldWidth, head = null) {
   const wanted = head ? home.y - head.rise - CALLOUT_CLEAR - head.wordsHeight / 2 : home.y - home.size * .92;
   const limit = size * .7, y = Math.max(limit, wanted);
   const type = Math.max(14, Math.min(20, Math.round(home.size * .13)));
-  const spot = { x, y, size, type, place: 'above' };
+  // The column it searched within goes back with the place, for the view to keep and a test to read.
+  const spot = { x, y, size, type, place: 'above', column: head?.column ?? null };
   if (!head?.covers || wanted >= limit) return spot;
   const covered = at => head.covers({ left: at - wordsWidth / 2, right: at + wordsWidth / 2, top: y - head.wordsHeight / 2, bottom: y + head.wordsHeight / 2 });
   let best = { x, covered: covered(x) };
@@ -98,6 +99,21 @@ export function calloutSpot(home, wordsWidth, fieldWidth, head = null) {
     }
   }
   return { ...spot, x: best.x, place: best.x === x ? 'above' : 'beside' };
+}
+
+// The span across of a figure's outer rim at rest, its column in its row: the visible box of its art (`bounds`, left,
+// top, right, bottom in the texture) about its feet (`ground`), at its scale, grown as the rim is (`growth`), mirrored
+// for a figure drawn flipped.
+/**
+ * @param {number} homeX
+ * @param {{ bounds: readonly number[], ground: readonly number[] }} art
+ * @param {number} scale
+ * @param {boolean} flipped
+ * @param {number} growth
+ */
+export function rimColumn(homeX, art, scale, flipped, growth) {
+  const edges = [art.bounds[0], art.bounds[2]].map(edge => homeX + (edge - art.ground[0]) * scale * growth * (flipped ? -1 : 1));
+  return { left: Math.min(...edges), right: Math.max(...edges) };
 }
 
 // How far to shift a row of words (`left` to `right`, a plaque over a creature) so it stands whole inside the field

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isPortrait, placements, strikeApproach, calloutSpot, insideShift } from './battle-layout.js';
+import { isPortrait, placements, strikeApproach, calloutSpot, insideShift, rimColumn } from './battle-layout.js';
 
 const sizes = { phone: [390, 760], phoneLandscape: [844, 300], narrow: [320, 480], desktop: [1440, 850], short: [720, 420] };
 
@@ -141,6 +141,7 @@ test('a caster\'s Crit! that cannot stand above its head slides beside it, onto 
   // The nearest clear side: the right edge of the rim (290) is nearer the word's open-side place (249) than the left.
   assert.ok(beside.x - 22 >= 290 && beside.x - 22 < 294, 'the nearest clear place, in 4 px steps');
   // Nothing covered where it stands: it stays there.
+  assert.equal(beside.column, null, 'no column given, none searched within');
   const clear = calloutSpot(home, 44, field, { ...head, covers: () => 0 });
   assert.equal(clear.place, 'above'); assert.equal(clear.x, 200 + 117 * .42);
   // Room above: the word stands over the rim and never asks what it covers.
@@ -170,6 +171,16 @@ test('a caster\'s Crit! keeps a quarter of its plate over its caster\'s column: 
   // Clear where the plate still touches the column: the nearest such place, as without the column.
   const near = calloutSpot(home, 44, field, { ...head, covers: rect => (rect.left < 240 ? 1 : 0) });
   assert.ok(near.x - 22 >= 240 && near.x - 22 < 244, `the nearest clear place (${near.x})`);
+});
+
+test('a figure\'s column is its art\'s visible span about its feet, grown as the rim is, mirrored when it is flipped', () => {
+  const art = { bounds: [100, 50, 900, 1000], ground: [300, 1000] };
+  // At scale .1 and grown 1.13: 200 texture px left of the feet, 600 right of them.
+  const column = rimColumn(500, art, .1, false, 1.13);
+  assert.ok(Math.abs(column.left - (500 - 22.6)) < 1e-9 && Math.abs(column.right - (500 + 67.8)) < 1e-9);
+  // An opponent is drawn flipped: the long side is on its left.
+  const flipped = rimColumn(500, art, .1, true, 1.13);
+  assert.ok(Math.abs(flipped.left - (500 - 67.8)) < 1e-9 && Math.abs(flipped.right - (500 + 22.6)) < 1e-9);
 });
 
 test('a plaque over a creature at the field\'s edge is shifted the least that keeps it whole inside the field', () => {

@@ -849,14 +849,17 @@ function effectChips(node: HTMLElement, chips: EffectChip[]) {
 // own places, which no shift or entering animation moves, after the chips change and after the scene places creatures.
 function keepPlaquesInside() {
   const field = document.querySelector('#phaser-mount canvas')?.getBoundingClientRect();
-  for (const holder of document.querySelectorAll<HTMLElement>('#actor-layer .creature-effect')) {
+  // Every box is read before any shift is written, so the page lays out once, not once a creature.
+  const shifts = [...document.querySelectorAll<HTMLElement>('#actor-layer .creature-effect')].map(holder => {
     const chips = [...holder.children] as HTMLElement[];
-    if (holder.hidden || !chips.length || !field?.width) { holder.style.removeProperty('--inside'); continue; }
+    if (holder.hidden || !chips.length || !field?.width) return { holder, shift: 0 };
     const box = holder.getBoundingClientRect(), shifted = Number.parseFloat(holder.style.getPropertyValue('--inside')) || 0;
     const left = box.left - shifted + Math.min(...chips.map(chip => chip.offsetLeft));
     const right = box.left - shifted + Math.max(...chips.map(chip => chip.offsetLeft + chip.offsetWidth));
     // Offsets are whole pixels: a pixel each side covers their rounding.
-    const shift = insideShift(left - 1, right + 1, field.left, field.right);
+    return { holder, shift: insideShift(left - 1, right + 1, field.left, field.right) };
+  });
+  for (const { holder, shift } of shifts) {
     if (shift) holder.style.setProperty('--inside', `${shift}px`); else holder.style.removeProperty('--inside');
   }
 }

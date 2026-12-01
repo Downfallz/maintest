@@ -42,7 +42,7 @@ export const actorPosition = page => page.evaluate(() => {
   return { x: actor.image.x, y: actor.image.y, homeX: actor.home.x, homeY: actor.home.y };
 });
 // The caster's `Crit!` as the scene draws it: its plate, its depth and its caster's, whether that caster is away from
-// home, the span across of its outer rim (its column), and how many points of the plate (on a 2 px grid) lie on each figure's outer rim at rest: the figure's own
+// home, the column its search was given, and how many points of the plate (on a 2 px grid) lie on each figure's outer rim at rest: the figure's own
 // image grown 1.13 about its feet (battle/src/acting-halo.ts), read in its texture's alpha.
 export const critWord = page => page.evaluate(() => {
   const scene = window.artScene, shown = scene.critMark.shown;
@@ -59,8 +59,9 @@ export const critWord = page => page.evaluate(() => {
     }
     return [figure.id, points];
   }).filter(([, points]) => points > 0);
-  const { bounds, ground } = caster.art, flip = caster.image.flipX ? -1 : 1;
-  const edges = [bounds[0], bounds[2]].map(edge => caster.home.x + (edge - ground[0]) * caster.scale * 1.13 * flip);
-  return { column: [Math.min(...edges), Math.max(...edges)], centre: plate.centerX, left: plate.x, right: plate.right, top: plate.y, bottom: plate.bottom, depth: shown.label.depth, casterDepth: caster.image.depth,
+  // The column the scene gave the word's search, and what to compute it from apart (`rimColumn`), and the acting rims'
+  // depths as drawn.
+  return { placed: shown.place?.column ?? null, figure: { x: caster.home.x, art: { bounds: caster.art.bounds, ground: caster.art.ground }, scale: caster.scale, flipped: caster.image.flipX },
+    rims: scene.halo.rims.filter(rim => rim.visible).map(rim => rim.depth), centre: plate.centerX, left: plate.x, right: plate.right, top: plate.y, bottom: plate.bottom, depth: shown.label.depth, casterDepth: caster.image.depth,
     away: Math.hypot(caster.image.x - caster.home.x, caster.image.y - caster.home.y) > .5, covered, field: [scene.scale.width, scene.scale.height] };
 });

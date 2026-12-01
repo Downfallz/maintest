@@ -785,11 +785,11 @@ bake the drawing to a texture first, or filter a container.
   figure by, so the label covers no figure's silhouette, its own or a neighbour's, and stays whole inside the field.
   Its text is sized against the figure, not the screen: about 13% of the figure's height, from 14 to 20 px
   (*house*), one step above the figure's name. The plate pads the text (6 by 2 px, *house*) and carries the contrast:
-  the text reads on the plate whatever the ground behind it. Its place is tried in order: above the figure, its
-  bottom edge 6 px (*house*) over the figure's outer rim; where the field's top cuts that, at the field's top limit,
-  slid sideways in 4 px steps (*house*) to the nearest place that covers no silhouette, a quarter of it at least
-  still over the figure's own column, so it is never read as a neighbour's. A figure that moves through the label's place while it is away from
-  home is drawn over it: the label stays, the figure wins. It does not move, glow or flash, and it takes less of the
+  the text reads on the plate whatever the ground behind it. Its place is tried in order. First, above the figure, its
+  bottom edge 6 px (*house*) over the figure's outer rim. Where the field's top cuts that, it stands at the field's
+  top limit and slides sideways in 4 px steps (*house*) to the nearest place that covers no silhouette, with at least
+  a quarter of it still over the figure's own column, so it is never read as a neighbour's. A figure that moves
+  through the label's place while it is away from home is drawn over it: the label stays, the figure wins. It does not move, glow or flash, and it takes less of the
   eye than what it labels.
 - **Source**: [Xbox Accessibility Guideline 102: Contrast](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/102),
   Microsoft: text is "its own UI element that can be overlaid on top of images", with "semi-opaque to opaque
@@ -800,20 +800,22 @@ bake the drawing to a texture first, or filter a container.
 - **Phaser**: `Phaser.GameObjects.Text`, its plate drawn by the text itself
   (`Phaser.Types.GameObjects.Text.TextStyle.backgroundColor`, `.padding`), drawn at twice its size
   (`Phaser.GameObjects.Text#setResolution`) and drawn again only when its size changes. Its plate is
-  `Phaser.GameObjects.Text#getBounds`; a figure's silhouette is read in its texture's alpha
-  (`Phaser.Textures.TextureManager#getPixelAlpha`), after a first test against the figure's box
-  (`Phaser.Geom.Rectangle.Overlaps`). Under a figure away from home, `Phaser.GameObjects.Text#setDepth` sets it just
+  `Phaser.GameObjects.Text#getBounds`. A figure's silhouette is read in its texture's alpha: the frame
+  (`Phaser.Textures.Frame#cutX`, `Phaser.Textures.Frame#cutWidth`, its `Phaser.Textures.Frame#source`) drawn once to a small canvas and
+  read back with the browser's `getImageData`, not with `Phaser.Textures.TextureManager#getPixelAlpha`, which draws
+  and reads one pixel a call. Under a figure away from home, `Phaser.GameObjects.Text#setDepth` sets it just
   under that figure's `Phaser.GameObjects.Image#depth`.
-- **Cost**: one text object and one draw call (its own texture; on a phone each texture is its own batch). The place
-  is computed once per label and per layout, never per frame: `Phaser.Textures.TextureManager#getPixelAlpha` draws
-  one pixel to a canvas and reads it back on each call, so the samples are few (a 2 px grid, *house*) and only where
-  the plate meets a figure's box.
-- **Reduced motion**: the label is simply there, in the same place and size, for as long as what it labels is read.
+- **Cost**: one text object and one draw call (its own texture; on a phone each texture is its own batch). Each
+  picture's alpha is read once, at an eighth of its size (*house*): a figure's texture pixel is a tenth of a screen
+  pixel or less, so the mask still sees a screen pixel, and three creature pictures cost a few hundred kilobytes. The
+  place is computed once per label and per layout, never per frame, on a 2 px grid (*house*) that reaches one step
+  past the plate's edges. The depth is set on every drawn frame, as the acting rims' is.
+- **Reduced motion**: the label is there, in the same place and size, for as long as what it labels is read.
   No entry and no slide: its place is set, never animated.
 - **Here**: a critical's `Crit!` on its caster (`battle/src/crit-mark.ts`, placed by `calloutSpot` in
   `table/battle-layout.js`; [the storyboard](storyboards/movement.md#a-criticals-word)). The page's own plates over a
   creature (`.creature-effect`, the chips of a spell's outcome or a turnover, `table/battle.css`) are HTML, not the
-  canvas's, but keep the same rule for the field's edges: whole inside it, shifted sideways, never moved
+  canvas's, but keep the same rule for the field's edges: whole inside it, shifted sideways, never up or down
   ([a turnover's plaques](storyboards/movement.md#a-turnovers-plaques)). M2 of
   `docs/art/match-frame-follow-ups-plan.md` builds both.
 
