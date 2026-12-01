@@ -8,8 +8,9 @@ namespace DownfallArena.Application.Accounts.Friends;
 /// Friendships (ADR 0129): one player asks another by their exact name, the other accepts or declines, and until
 /// then it is a request on both lists. Asking somebody who already asked you accepts. Declining, withdrawing and
 /// removing are silent and leave neither side with a link. Every change writes two documents, the asker's then the
-/// other's, under the one lock all account writes take: one host runs one replica (ADR 0080), and a change that
-/// stopped between its two writes is put right by the next change between the two.
+/// other's, under the one lock all account writes take, and each over the version read: the hourly job writes these
+/// lists from a process of its own (#1286, #1344). A change that stopped between its two writes is put right by the
+/// next change between the two.
 /// </summary>
 public sealed class Friends
 {
@@ -62,47 +63,7 @@ public sealed class Friends
         await Writes.WaitAsync(cancellationToken);
         try
         {
-            // Checked again under the lock, on both sides: an account deleted since the name was resolved is nobody
-            // to ask, and a request that signed in before its own account went must not write that account back.
-            if (await _accounts.FindAsync(other, cancellationToken) is null || await _accounts.FindAsync(me, cancellationToken) is null)
-            {
-                return Result.Failure<FriendAsked>(FriendErrors.NoSuchPlayer);
-            }
-
-            var mine = await _store.ListAsync(me, cancellationToken);
-            var theirs = await _store.ListAsync(other, cancellationToken);
-            if (mine.Has(other) || theirs.Has(me))
-            {
-                // One side only is a change that stopped halfway: both sides are made to agree.
-                await LinkAsync(me, mine, other, theirs, cancellationToken);
-                return Result.Failure<FriendAsked>(FriendErrors.AlreadyFriends);
-            }
-
-            if (mine.AskedBy(other) || theirs.Asked(me))
-            {
-                if (FriendsFull(mine, theirs))
-                {
-                    return Result.Failure<FriendAsked>(FriendErrors.TooMany);
-                }
-
-                await LinkAsync(me, mine, other, theirs, cancellationToken);
-                return Result.Success(new FriendAsked(other, Accepted: true));
-            }
-
-            if (mine.Asked(other) && theirs.AskedBy(me))
-            {
-                return Result.Failure<FriendAsked>(FriendErrors.AlreadyAsked);
-            }
-
-            if (Pending(mine) >= MostLinks || Pending(theirs) >= MostLinks)
-            {
-                return Result.Failure<FriendAsked>(FriendErrors.TooMany);
-            }
-
-            var now = _clock.GetUtcNow();
-            await _store.SaveAsync(me, mine.Without(other) with { Outgoing = [.. mine.Outgoing.Where(link => link.Other != other), new FriendLink(other, now)] }, cancellationToken);
-            await _store.SaveAsync(other, theirs.Without(me) with { Incoming = [.. theirs.Incoming.Where(link => link.Other != me), new FriendLink(me, now)] }, cancellationToken);
-            return Result.Success(new FriendAsked(other, Accepted: false));
+            return await DecidedAsync(() => AskOnceAsync(me, other, cancellationToken), me, other);
         }
         finally
         {
@@ -116,25 +77,7 @@ public sealed class Friends
         await Writes.WaitAsync(cancellationToken);
         try
         {
-            if (await _accounts.FindAsync(other, cancellationToken) is null || await _accounts.FindAsync(me, cancellationToken) is null)
-            {
-                return Result.Failure(FriendErrors.NoSuchPlayer);
-            }
-
-            var mine = await _store.ListAsync(me, cancellationToken);
-            var theirs = await _store.ListAsync(other, cancellationToken);
-            if (!mine.AskedBy(other) && !theirs.Asked(me))
-            {
-                return mine.Has(other) ? Result.Failure(FriendErrors.AlreadyFriends) : Result.Failure(FriendErrors.NoSuchRequest);
-            }
-
-            if (FriendsFull(mine, theirs))
-            {
-                return Result.Failure(FriendErrors.TooMany);
-            }
-
-            await LinkAsync(me, mine, other, theirs, cancellationToken);
-            return Result.Success();
+            return await DecidedAsync(() => AcceptOnceAsync(me, other, cancellationToken), me, other);
         }
         finally
         {
@@ -151,16 +94,7 @@ public sealed class Friends
         await Writes.WaitAsync(cancellationToken);
         try
         {
-            var mine = await _store.ListAsync(me, cancellationToken);
-            var theirs = await _store.ListAsync(other, cancellationToken);
-            if (!mine.Links(other) && !theirs.Links(me))
-            {
-                return false;
-            }
-
-            await _store.SaveAsync(me, mine.Without(other), cancellationToken);
-            await _store.SaveAsync(other, theirs.Without(me), cancellationToken);
-            return true;
+            return await DecidedAsync(() => UnlinkOnceAsync(me, other, cancellationToken), me, other);
         }
         finally
         {
@@ -215,12 +149,121 @@ public sealed class Friends
     /// <summary>Whether one more friendship would take either account past <see cref="MostLinks" /> friends.</summary>
     private static bool FriendsFull(FriendList mine, FriendList theirs) => mine.Friends.Count >= MostLinks || theirs.Friends.Count >= MostLinks;
 
-    private async Task LinkAsync(AccountId me, FriendList mine, AccountId other, FriendList theirs, CancellationToken cancellationToken)
+    // One decision on both lists as they are, written over the versions read: the hourly job takes a gone account off
+    // these lists from a process of its own, which the lock above does not hold (#1344). A write that loses is the
+    // whole decision read and made again; a first write that went through is a change stopped halfway, which the next
+    // decision between the two puts right.
+    private static async Task<T> DecidedAsync<T>(Func<Task<(bool Lost, T Answer)>> once, AccountId me, AccountId other)
     {
-        var since = mine.Friends.Concat(theirs.Friends).FirstOrDefault(link => link.Other == other || link.Other == me)?.Since ?? _clock.GetUtcNow();
-        await _store.SaveAsync(me, mine.Without(other) with { Friends = [.. mine.Friends.Where(link => link.Other != other), new FriendLink(other, since)] }, cancellationToken);
-        await _store.SaveAsync(other, theirs.Without(me) with { Friends = [.. theirs.Friends.Where(link => link.Other != me), new FriendLink(me, since)] }, cancellationToken);
+        for (var attempt = 0; attempt < Tries; attempt++)
+        {
+            var (lost, answer) = await once();
+            if (!lost)
+            {
+                return answer;
+            }
+        }
+
+        throw new IOException($"The friends of accounts {me} and {other} lost {Tries} writes in a row to others.");
     }
+
+    private async Task<(bool Lost, Result<FriendAsked> Answer)> AskOnceAsync(AccountId me, AccountId other, CancellationToken cancellationToken)
+    {
+        // Checked again under the lock, on both sides: an account deleted since the name was resolved is nobody
+        // to ask, and a request that signed in before its own account went must not write that account back.
+        if (await _accounts.FindAsync(other, cancellationToken) is null || await _accounts.FindAsync(me, cancellationToken) is null)
+        {
+            return (false, Result.Failure<FriendAsked>(FriendErrors.NoSuchPlayer));
+        }
+
+        var mineRead = await _store.ReadAsync(me, cancellationToken);
+        var theirsRead = await _store.ReadAsync(other, cancellationToken);
+        var (mine, theirs) = (mineRead.List, theirsRead.List);
+        if (mine.Has(other) || theirs.Has(me))
+        {
+            // One side only is a change that stopped halfway: both sides are made to agree.
+            return (!await LinkAsync(me, mineRead, other, theirsRead, cancellationToken), Result.Failure<FriendAsked>(FriendErrors.AlreadyFriends));
+        }
+
+        if (mine.AskedBy(other) || theirs.Asked(me))
+        {
+            if (FriendsFull(mine, theirs))
+            {
+                return (false, Result.Failure<FriendAsked>(FriendErrors.TooMany));
+            }
+
+            return (!await LinkAsync(me, mineRead, other, theirsRead, cancellationToken), Result.Success(new FriendAsked(other, Accepted: true)));
+        }
+
+        if (mine.Asked(other) && theirs.AskedBy(me))
+        {
+            return (false, Result.Failure<FriendAsked>(FriendErrors.AlreadyAsked));
+        }
+
+        // Without the request between the two: one on one side only is this request stopped halfway, not one more.
+        if (Pending(mine.Without(other)) >= MostLinks || Pending(theirs.Without(me)) >= MostLinks)
+        {
+            return (false, Result.Failure<FriendAsked>(FriendErrors.TooMany));
+        }
+
+        var now = _clock.GetUtcNow();
+        var asked = await SaveBothAsync(
+            me, mineRead, mine.Without(other) with { Outgoing = [.. mine.Outgoing.Where(link => link.Other != other), new FriendLink(other, now)] },
+            other, theirsRead, theirs.Without(me) with { Incoming = [.. theirs.Incoming.Where(link => link.Other != me), new FriendLink(me, now)] },
+            cancellationToken);
+        return (!asked, Result.Success(new FriendAsked(other, Accepted: false)));
+    }
+
+    private async Task<(bool Lost, Result Answer)> AcceptOnceAsync(AccountId me, AccountId other, CancellationToken cancellationToken)
+    {
+        if (await _accounts.FindAsync(other, cancellationToken) is null || await _accounts.FindAsync(me, cancellationToken) is null)
+        {
+            return (false, Result.Failure(FriendErrors.NoSuchPlayer));
+        }
+
+        var mineRead = await _store.ReadAsync(me, cancellationToken);
+        var theirsRead = await _store.ReadAsync(other, cancellationToken);
+        var (mine, theirs) = (mineRead.List, theirsRead.List);
+        if (!mine.AskedBy(other) && !theirs.Asked(me))
+        {
+            return (false, mine.Has(other) ? Result.Failure(FriendErrors.AlreadyFriends) : Result.Failure(FriendErrors.NoSuchRequest));
+        }
+
+        if (FriendsFull(mine, theirs))
+        {
+            return (false, Result.Failure(FriendErrors.TooMany));
+        }
+
+        return (!await LinkAsync(me, mineRead, other, theirsRead, cancellationToken), Result.Success());
+    }
+
+    private async Task<(bool Lost, bool Answer)> UnlinkOnceAsync(AccountId me, AccountId other, CancellationToken cancellationToken)
+    {
+        var mineRead = await _store.ReadAsync(me, cancellationToken);
+        var theirsRead = await _store.ReadAsync(other, cancellationToken);
+        if (!mineRead.List.Links(other) && !theirsRead.List.Links(me))
+        {
+            return (false, false);
+        }
+
+        return (!await SaveBothAsync(me, mineRead, mineRead.List.Without(other), other, theirsRead, theirsRead.List.Without(me), cancellationToken), true);
+    }
+
+    private async Task<bool> LinkAsync(AccountId me, FriendListRead mineRead, AccountId other, FriendListRead theirsRead, CancellationToken cancellationToken)
+    {
+        var (mine, theirs) = (mineRead.List, theirsRead.List);
+        var since = mine.Friends.Concat(theirs.Friends).FirstOrDefault(link => link.Other == other || link.Other == me)?.Since ?? _clock.GetUtcNow();
+        return await SaveBothAsync(
+            me, mineRead, mine.Without(other) with { Friends = [.. mine.Friends.Where(link => link.Other != other), new FriendLink(other, since)] },
+            other, theirsRead, theirs.Without(me) with { Friends = [.. theirs.Friends.Where(link => link.Other != me), new FriendLink(me, since)] },
+            cancellationToken);
+    }
+
+    /// <summary>The asker's list, then the other's, each over the version read; false as soon as one loses to another write.</summary>
+    private async Task<bool> SaveBothAsync(
+        AccountId me, FriendListRead mineRead, FriendList mine, AccountId other, FriendListRead theirsRead, FriendList theirs, CancellationToken cancellationToken) =>
+        await _store.SaveIfUnchangedAsync(me, mine, mineRead.Version, cancellationToken)
+        && await _store.SaveIfUnchangedAsync(other, theirs, theirsRead.Version, cancellationToken);
 
     /// <summary>The account with that name, or none: a name nobody holds, a name whose account is gone, or not a name at all.</summary>
     private async Task<AccountId?> ResolveAsync(string? name, CancellationToken cancellationToken)

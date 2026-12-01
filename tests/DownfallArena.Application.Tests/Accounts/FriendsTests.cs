@@ -232,6 +232,33 @@ public sealed class FriendsTests
         (await _friends.ListAsync(_mark, Cancel)).ShouldBe(FriendList.Empty);
     }
 
+    /// <summary>
+    /// The hourly pass takes a gone account off a list between the API's read of that list and its write (#1344): the
+    /// API's write is over the version read, so it decides again on the list as it now is and does not bring the
+    /// gone account's link back.
+    /// </summary>
+    [Fact]
+    public async Task A_friend_write_from_a_list_read_before_the_sweep_does_not_bring_a_gone_accounts_link_back()
+    {
+        var gone = Register("gone");
+        await _friends.AskAsync(gone, "bastien", Cancel);
+        await _friends.AcceptAsync(_bastien, gone, Cancel);
+        _accounts.Accounts.Remove(gone);
+        _store.BeforeWritingTo = (_bastien, async () =>
+        {
+            var theirs = await _store.ListAsync(_bastien, Cancel);
+            await _store.SaveAsync(_bastien, theirs.Without(gone), Cancel);
+            await _store.ForgetAsync(gone, Cancel);
+        });
+
+        var asked = await _friends.AskAsync(_mark, "bastien", Cancel);
+
+        asked.IsSuccess.ShouldBeTrue();
+        var theirs = await _friends.ListAsync(_bastien, Cancel);
+        theirs.Links(gone).ShouldBeFalse();
+        theirs.Incoming.Select(link => link.Other).ShouldBe([_mark]);
+    }
+
     private sealed class InMemoryFriends : IFriendStore
     {
         private readonly Dictionary<AccountId, FriendList> _held = [];
@@ -243,11 +270,28 @@ public sealed class FriendsTests
         public Task<FriendList> ListAsync(AccountId account, CancellationToken cancellationToken = default) =>
             Task.FromResult(_held.GetValueOrDefault(account, FriendList.Empty));
 
-        public Task SaveAsync(AccountId account, FriendList list, CancellationToken cancellationToken = default)
+        /// <summary>What another process writes just before the next write to that account's list, once.</summary>
+        public (AccountId Account, Func<Task> Then)? BeforeWritingTo { get; set; }
+
+        public async Task SaveAsync(AccountId account, FriendList list, CancellationToken cancellationToken = default)
+        {
+            await MeanwhileAsync(account);
+            Write(account, list);
+        }
+
+        private async Task MeanwhileAsync(AccountId account)
+        {
+            if (BeforeWritingTo is { } meanwhile && meanwhile.Account == account)
+            {
+                BeforeWritingTo = null;
+                await meanwhile.Then();
+            }
+        }
+
+        private void Write(AccountId account, FriendList list)
         {
             _held[account] = list;
             _versions[account] = _versions.GetValueOrDefault(account) + 1;
-            return Task.CompletedTask;
         }
 
         public Task<FriendListRead> ReadAsync(AccountId account, CancellationToken cancellationToken = default) =>
@@ -260,12 +304,13 @@ public sealed class FriendsTests
                 await other();
             }
 
+            await MeanwhileAsync(account);
             if ((_held.ContainsKey(account) ? $"{_versions[account]}" : null) != version)
             {
                 return false;
             }
 
-            await SaveAsync(account, list, cancellationToken);
+            Write(account, list);
             return true;
         }
 

@@ -8,6 +8,7 @@ using DownfallArena.Infrastructure.Learning;
 using DownfallArena.Infrastructure.Matches;
 using DownfallArena.SharedKernel.Identifiers;
 using Microsoft.Extensions.Time.Testing;
+using NSubstitute;
 
 namespace DownfallArena.Cli.Tests.Table;
 
@@ -213,6 +214,32 @@ public sealed class TableTendTests : IDisposable
         var ended = await job.Held(table.Id).ShouldNotBeNull().Session.Outcome;
         ended.Value.ShouldBe(new Domain.Matches.MatchOutcome(Domain.Matches.PlayerSlot.Player1, Domain.Matches.MatchEndReason.TimedOut));
         (await _hosted.Composer.JournalAsync(table.Id, Cancel)).ShouldNotBeNull().Entries[^1].ShouldBeOfType<TimeoutEntry>().Late.ShouldBe([Domain.Matches.PlayerSlot.Player2]);
+    }
+
+    /// <summary>
+    /// The suspended accounts' seats are offered after the stages that end games (#1348): a failure the stage does not
+    /// catch costs that stage, never the hour's timeouts before it.
+    /// </summary>
+    [Fact]
+    public async Task A_failure_offering_the_suspended_seats_does_not_stop_that_hours_timeouts()
+    {
+        using var host = _hosted.Registry();
+        var table = await BegunAsync(host);
+        await PassAsync(table, table.Seats[0]);
+        await table.RecordAsync(Cancel);
+        using var job = await _hosted.RestartedAsync();
+        var lobby = new LobbyApi(job, _hosted.Composer, TimeProvider.System);
+        var accounts = Substitute.For<Application.Accounts.Ports.IAccountStore>();
+        accounts.ListIdsAsync(Arg.Any<CancellationToken>()).Returns<Task<IReadOnlyList<AccountId>>>(_ => throw new InvalidOperationException("a bug (a test)"));
+        TableTend.Tended? reached = null;
+
+        await Should.ThrowAsync<InvalidOperationException>(() => TableTend.TendAsync(
+            new(job, lobby, TimeProvider.System) { Composer = _hosted.Composer, Suspended = new SuspendedSeats(accounts, lobby) },
+            DateTimeOffset.UtcNow + TimeSpan.FromHours(25),
+            done => reached = done));
+
+        reached.ShouldNotBeNull().TimedOut.ShouldBe([table.Id]);
+        (await job.Held(table.Id).ShouldNotBeNull().Session.Outcome).Value.Reason.ShouldBe(Domain.Matches.MatchEndReason.TimedOut);
     }
 
     /// <summary>Both players asked at once, and both let the time run out: the game ends drawn (ADR 0169).</summary>
