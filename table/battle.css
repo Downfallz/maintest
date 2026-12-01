@@ -16,11 +16,12 @@
 #timeline li > button > span { display: block; white-space: nowrap; }
 #timeline li[data-state="Completed"] { opacity: .7; }
 /* A mouse with no sideways wheel reaches every card (#1319): arrows at the row's ends while it overflows, and a
-   vertical wheel over the row turns sideways (order.ts). A touch screen swipes, and keeps the room. */
+   vertical wheel over the row turns sideways (order.ts). A touch screen swipes, and keeps the room; so does a row
+   under 620 px, where two arrows would leave it one card: the wheel reaches the rest. */
 .timeline-step { display: none; flex: none; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--gold); }
 .timeline-step:disabled { color: var(--muted); opacity: .45; }
 .timeline-step:focus-visible { outline: 2px solid var(--gold); outline-offset: -4px; }
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) and (min-width: 620px) {
   #battle .timeline-wrap[data-overflow="true"] .timeline-step { display: grid; }
   #battle .timeline-wrap[data-overflow="true"] .timeline-step:not(:disabled):hover { background: #ffffff12; }
 }

@@ -278,10 +278,11 @@ Left at 1280 px:
 **M4, the order row and the dock at 1280 px** ([the match's frame after F6](../match-frame-follow-ups-plan.md),
 questions 3 and 4). Settles #1319 and #1320.
 
-With a mouse (a fine pointer that hovers), and only while the row overflows, the order row has an arrow at each end:
-`Earlier in the order` and `Later in the order`, 44 px. The arrow at an end is muted and disabled; one spent under
-the keyboard hands its focus to the other. A press moves the row by most of its width. A vertical wheel over the row
-scrolls it sideways until its end, then scrolls the page again. A touch screen keeps the swipe and has no arrows.
+With a mouse (a fine pointer that hovers), from 620 px and only while the row overflows, the order row has an arrow at
+each end: `Earlier in the order` and `Later in the order`, 44 px. The arrow at an end is muted and disabled; one spent
+under the keyboard hands its focus to the other. A press moves the row by most of its width. A vertical wheel over the
+row scrolls it sideways until its end, then scrolls the page again. A touch screen keeps the swipe and has no arrows;
+under 620 px two arrows would leave the row one card, so the wheel alone reaches the rest.
 On `targets`, from 620 px, where the estimate, titled with the spell, stands beside the heading, the heading shows
 the caster alone (`Creature 2`). A screen reader still hears `Creature 2 · Brace`. A phone stacks the two and shows
 both.
@@ -291,9 +292,9 @@ show on `order-of-play`, `spell-choice` and `targets`, the back one muted at the
 alone over Confirm cast. Words: 120, 121 and 140 on the three screens (`targets` was 141). No target under 44 px.
 One more control is counted where the forward arrow is enabled (25, 33, 23).
 
-The critique found the actor's entry cut by the forward arrow beside the docked spell sheet. The row now centres
-the actor again whenever the row's width changes, as it does when the actor's turn comes. The wheel and a press
-are read in the specs (`battle-order.spec.js`), not seen on a still.
+The critique found the actor's entry cut by the forward arrow beside the docked spell sheet. Where the row has its
+arrows, it now centres the actor again when the row's width changes and the actor no longer stands whole in it. The
+wheel and a press are read in the specs (`battle-order.spec.js`), not seen on a still.
 
 ## The order of play revealed (`order-of-play`)
 

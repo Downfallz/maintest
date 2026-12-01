@@ -424,3 +424,15 @@ test('on a phone the order row keeps no arrows: a swipe moves it', async ({ page
   await expect(page.locator('#timeline li').first()).toBeVisible();
   await expect(page.locator('#timeline-back')).toBeHidden(); await expect(page.locator('#timeline-forward')).toBeHidden();
 });
+test('under 620 px a mouse gets no arrows, as two would leave the row one card: its wheel still turns the row', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'A mouse, in a narrow window.');
+  await page.setViewportSize({ width: 480, height: 800 });
+  await mount(page);
+  const strip = page.locator('#timeline');
+  await expect.poll(() => strip.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true);
+  await expect(page.locator('#timeline-back')).toBeHidden(); await expect(page.locator('#timeline-forward')).toBeHidden();
+  await strip.evaluate(node => { node.scrollLeft = 0; });
+  const { x, y, width, height } = await strip.boundingBox();
+  await page.mouse.move(x + width / 2, y + height / 2); await page.mouse.wheel(0, 100); await page.clock.runFor(400);
+  await expect.poll(() => strip.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+});

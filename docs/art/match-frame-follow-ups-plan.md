@@ -138,12 +138,14 @@ Seven stages. The walk changes first, since every later stage films with it and 
    spec that reaches the sixth card with a mouse beside a docked sheet; a spec that finds the spell's name once on
    `targets` from 760 px, and the estimate still titled on a phone.
 
-   *Built (2026-12-01)*: with a mouse (a fine pointer that hovers), and only while it overflows, the order row has an
+   *Built (2026-12-01)*: with a mouse (a fine pointer that hovers), from 620 px and while it overflows, the order row has an
    arrow at each end, 44 px, the one at an end muted and disabled (`#timeline-back`, `#timeline-forward`). A press
    moves the row by most of its width; an arrow spent under the keyboard hands its focus to the other. A vertical
    wheel over the row scrolls it sideways with `scrollBy`, since the row's snap points pull a direct `scrollLeft`
    change back, until its end, then scrolls the page again. A touch screen keeps its swipe and no arrows. The row
-   centres the acting creature when its turn comes and again whenever its width changes, as when a sheet docks.
+   centres the acting creature when its turn comes; where it has its arrows, it centres it again when its width
+   changes and the creature no longer stands whole, as when a sheet docks. Under 620 px the arrows would leave one
+   card, and the access walk reads a card scrolled out of a narrowed row as overlapping Order (M7): the wheel alone.
    While targets are chosen, the heading shows the caster alone from 620 px, not 760: the estimate already stands
    beside it from 620 px. The spell is clipped out of sight there, so a screen reader still hears it.
 

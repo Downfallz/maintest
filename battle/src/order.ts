@@ -66,14 +66,27 @@ export function orderControls(reveal: ReturnType<typeof createBattleOrderReveal>
     // scrollBy, not scrollLeft: the row's snap points pull a direct change back to where it was (a 100 px notch).
     event.preventDefault(); strip.scrollBy({ left: delta, behavior: 'auto' });
   }, { passive: false });
-  // The creature acting is centred when the turn moves, and again when the row's width changes (a sheet docks beside
-  // it, the arrows come): never while the player scrolls it.
+  // The creature acting is centred when the turn moves, never while the player scrolls the row. When the row's width
+  // changes (a sheet docks beside it, the arrows come), it is centred again only if it no longer stands whole in it.
   function centre() {
     const current = strip.querySelector<HTMLElement>('[aria-current="step"]');
     if (current) strip.scrollLeft = Math.max(0, current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2);
   }
+  function keepWhole() {
+    const current = strip.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!current) return;
+    const row = strip.getBoundingClientRect(), card = current.getBoundingClientRect();
+    if (card.left < row.left - 1 || card.right > row.right + 1) centre();
+  }
   let width = 0;
-  new ResizeObserver(() => { if (strip.clientWidth !== width) { width = strip.clientWidth; centre(); } steps(); }).observe(strip);
+  // Only where the row has its arrows (a mouse, from 620 px), whose room is what cut the actor beside a docked sheet.
+  new ResizeObserver(() => {
+    if (strip.clientWidth !== width) {
+      if (strip.clientWidth > 0 && getComputedStyle(forward).display !== 'none') keepWhole();
+      width = strip.clientWidth;
+    }
+    steps();
+  }).observe(strip);
   const openers = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-order-open]'));
   openers.forEach(button => button.addEventListener('click', () => show()));
   el('order-close').addEventListener('click', () => dialog.close());
