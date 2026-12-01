@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { JOURNEYS, SIGHTS, account, attack } from '../scripts/ux/journeys.mjs';
@@ -63,6 +63,15 @@ test('the match films a round\'s end after the second round, and before the wind
   const { screens } = JOURNEYS.find(journey => journey.id === 'match');
   const at = screens.indexOf('round-end');
   assert.deepEqual(screens.slice(at - 1, at + 2), ['second-round', 'round-end', 'settings']);
+});
+
+// #1331 made the page lay a cast out again for a resize its dock owed, so the walk no longer holds its requests a
+// network away to cover for it (#1337): what it films is the page answered at once, as on every other screen.
+test('the walk holds none of the page\'s requests a network away', () => {
+  // The paints alone hold a slow phone's network (`SLOW_PHONE`, paint.mjs): they measure a first paint, not a walk.
+  const scripts = readdirSync(new URL('../scripts/ux/', import.meta.url)).filter(name => name.endsWith('.mjs') && name !== 'paint.mjs');
+  assert.ok(scripts.includes('journeys.mjs'), 'the walk\'s scripts are read');
+  for (const name of scripts) assert.doesNotMatch(read(`scripts/ux/${name}`), /emulateNetworkConditions|aNetworkAway|NETWORK_MS/, name);
 });
 
 // The walk knows the end is read by the bar's own words (roundBar, table/battle-upkeep.js), in the short form of a
