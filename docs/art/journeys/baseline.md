@@ -246,49 +246,48 @@ At 390 by 844:
 
 ## The match
 
+The match's lines are the walk of M1 of [the match's frame after F6](../match-frame-follow-ups-plan.md), 2026-12-01:
+the first without the walk's network away (#1337), on its branch from `main` at `87559ec`, the second of five walks
+at each width. The five measure the same on every screen but the shift, which moves by a hundredth; the access walk
+finds the same lines five times, and under less motion nothing travels. The walk of `28f2dc2` (2026-11-19) and
+`round-end`'s first film (#1308, 2026-11-28) are in this page's history. At both widths the walk pressed every
+control as a player would: nothing was out of reach.
+
 At 320 by 568:
 
 | Screen | Height | Words | Filled actions | Pictures | Smallest text | Words under 11 px | Targets under 44 px | Targets under 24 px | Overlaps | Animating | Shift | axe |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| upkeep | 157 px, a window | 11 | 1 | none | 13 px | 0 | 0 of 3 | 0 | 0 | 0 | 0.03 | nothing |
-| phase-tip | 328 px, a window | 152 | 0 | 2 background | 9 px | 4 | 1 of 5 | 1 | 0 | 0 | 0.03 | nothing |
-| mutation-tree | 568 px | 97 | 0 | 3 background, the canvas | 8 px | 31 | 0 of 21 | 0 | 4 | 0 | 0.03 | label-content-name-mismatch (10), target-size (2) |
-| tempo-sheet | 568 px | 128 | 0 | 4 background, the canvas | 8 px | 57 | 0 of 21 | 0 | 3 | 0 | 0.03 | label-content-name-mismatch (8), target-size (2) |
-| order-of-play | 568 px | 112 | 0 | 3 background, the canvas | 7 px | 63 | 0 of 23 | 0 | 7 | 0 | 0.03 | label-content-name-mismatch (11), target-size (2) |
-| result-read | 568 px | 93 | 0 | 3 background, the canvas | 7 px | 65 | 0 of 22 | 0 | 7 | 0 | 0.03 | label-content-name-mismatch (11), target-size (2) |
-| spell-choice | 568 px | 149 | 0 | 2 background, the canvas | 7 px | 64 | 0 of 27 | 0 | 7 | 0 | 0.03 | label-content-name-mismatch (11), target-size (2) |
-| targets | 568 px | 121 | 0 | 4 background, the canvas | 7 px | 66 | 0 of 21 | 0 | 7 | 0 | 0.03 | label-content-name-mismatch (12), target-size (2) |
-| second-round | 568 px | 133 | 0 | 4 background, the canvas | 8 px | 60 | 0 of 21 | 0 | 3 | 1 | 0.32 | label-content-name-mismatch (8), target-size (2) |
-| round-end | 568 px | 79 | 0 | 3 background, the canvas | 11 px | 0 | 0 of 22 | 0 | 0 | 0 | 0.17 | nothing |
-| settings | 1051 px, a window | 150 | 0 | 1 background | 11 px | 0 | 3 of 8 | 3 | 0 | 0 | 0.32 | nothing |
-| concede | 326 px, a window | 15 | 0 | 1 background | 16 px | 0 | 0 of 2 | 0 | 0 | 0 | 0.32 | nothing |
-| match-result | 542 px, a window | 112 | 1 | 1 img, 2 background; 1 sent over twice their size | 9 px | 20 | 6 of 12 | 0 | 4 | 0 | 0.32 | nothing |
-
-Out of a player's reach at this size. The walk's script made these choices so the rest could be filmed:
-
-- after mutation-tree: #planning-creatures [data-creature="1"] could not be pressed
-- after mutation-tree: #planning-creatures [data-creature="2"] could not be pressed
-- after second-round: #settings could not be pressed
-- round-end joined the walk on 2026-11-28 (#1308): its two lines are its first film, on the build of F3 of
-  `docs/tabletop/first-playtest-plan.md`, not on this page's commit.
+| upkeep | 196 px, a window | 16 | 1 | none | 13 px | 0 | 0 of 3 | 0 | 0 | 0 | 0.01 | nothing |
+| phase-tip | 328 px, a window | 81 | 0 | 2 background | 11 px | 0 | 1 of 6 | 1 | 0 | 0 | 0.01 | nothing |
+| mutation-tree | 568 px | 57 | 0 | 3 img, 3 background, the canvas; 1 sent under their size | 11 px | 0 | 0 of 19 | 0 | 0 | 0 | 0.01 | nothing |
+| tempo-sheet | 568 px | 99 | 0 | 4 img, 4 background, the canvas | 11 px | 0 | 0 of 23 | 0 | 1 | 0 | 0.01 | nothing |
+| order-of-play | 568 px | 93 | 0 | 1 img, 3 background, the canvas | 11 px | 0 | 0 of 21 | 0 | 0 | 0 | 0.01 | nothing |
+| result-read | 568 px | 75 | 0 | 1 img, 3 background, the canvas | 11 px | 0 | 0 of 21 | 0 | 0 | 0 | 0.01 | nothing |
+| spell-choice | 568 px | 97 | 0 | 6 img, 2 background, the canvas | 11 px | 0 | 0 of 29 | 0 | 2 | 0 | 0.01 | nothing |
+| targets | 568 px | 114 | 0 | 2 img, 4 background, the canvas | 11 px | 0 | 0 of 19 | 0 | 0 | 0 | 0.01 | nothing |
+| second-round | 568 px | 104 | 0 | 4 img, 4 background, the canvas | 11 px | 0 | 0 of 23 | 0 | 1 | 0 | 0.05 | nothing |
+| round-end | 568 px | 78 | 0 | 3 background, the canvas | 11 px | 0 | 1 of 22 | 0 | 0 | 0 | 0.19 | nothing |
+| settings | 1382 px, a window | 202 | 0 | 1 background | 11 px | 0 | 3 of 8 | 3 | 0 | 0 | 0.19 | nothing |
+| concede | 326 px, a window | 15 | 0 | 1 background | 16 px | 0 | 0 of 2 | 0 | 0 | 0 | 0.19 | nothing |
+| match-result | 853 px, a window | 114 | 1 | 2 img, 2 background; 1 sent over twice their size; 1 sent under their size | 11 px | 0 | 0 of 12 | 0 | 0 | 0 | 0.19 | nothing |
 
 At 390 by 844:
 
 | Screen | Height | Words | Filled actions | Pictures | Smallest text | Words under 11 px | Targets under 44 px | Targets under 24 px | Overlaps | Animating | Shift | axe |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| upkeep | 113 px, a window | 11 | 1 | none | 13 px | 0 | 0 of 3 | 0 | 0 | 0 | 0.04 | nothing |
-| phase-tip | 489 px, a window | 152 | 0 | 2 background | 9 px | 4 | 1 of 5 | 1 | 0 | 0 | 0.04 | nothing |
-| mutation-tree | 844 px | 105 | 0 | 3 background, the canvas | 7 px | 33 | 0 of 24 | 0 | 0 | 0 | 0.04 | label-content-name-mismatch (10) |
-| tempo-sheet | 844 px | 130 | 0 | 4 background, the canvas | 7 px | 59 | 0 of 21 | 0 | 0 | 0 | 0.04 | label-content-name-mismatch (8) |
-| order-of-play | 844 px | 116 | 0 | 3 background, the canvas | 7 px | 67 | 0 of 23 | 0 | 0 | 0 | 0.04 | label-content-name-mismatch (11) |
-| result-read | 844 px | 97 | 0 | 3 background, the canvas | 7 px | 69 | 0 of 22 | 0 | 0 | 0 | 0.04 | label-content-name-mismatch (11) |
-| spell-choice | 844 px | 151 | 0 | 2 background, the canvas | 7 px | 66 | 0 of 27 | 0 | 1 | 0 | 0.04 | label-content-name-mismatch (11) |
-| targets | 844 px | 125 | 0 | 4 background, the canvas | 7 px | 70 | 0 of 21 | 0 | 1 | 0 | 0.04 | label-content-name-mismatch (12) |
-| second-round | 844 px | 135 | 0 | 4 background, the canvas | 7 px | 62 | 0 of 21 | 0 | 1 | 1 | 0.22 | label-content-name-mismatch (8) |
-| round-end | 844 px | 95 | 0 | 3 background, the canvas | 11 px | 0 | 0 of 23 | 0 | 0 | 0 | 0.10 | nothing |
-| settings | 933 px, a window | 150 | 0 | 1 background | 11 px | 0 | 3 of 8 | 3 | 0 | 1 | 0.22 | nothing |
-| concede | 228 px, a window | 15 | 0 | 1 background | 16 px | 0 | 0 of 2 | 0 | 0 | 1 | 0.22 | nothing |
-| match-result | 818 px, a window | 112 | 1 | 1 img, 2 background; 1 sent over twice their size | 9 px | 20 | 6 of 12 | 0 | 3 | 0 | 0.22 | nothing |
+| upkeep | 134 px, a window | 16 | 1 | none | 13 px | 0 | 0 of 3 | 0 | 0 | 0 | 0.01 | nothing |
+| phase-tip | 489 px, a window | 81 | 0 | 2 background | 11 px | 0 | 1 of 6 | 1 | 0 | 0 | 0.01 | nothing |
+| mutation-tree | 844 px | 82 | 0 | 3 img, 3 background, the canvas; 1 sent under their size | 11 px | 0 | 0 of 24 | 0 | 0 | 0 | 0.01 | nothing |
+| tempo-sheet | 844 px | 109 | 0 | 4 img, 4 background, the canvas | 11 px | 0 | 0 of 24 | 0 | 0 | 0 | 0.01 | nothing |
+| order-of-play | 844 px | 109 | 0 | 1 img, 3 background, the canvas | 11 px | 0 | 0 of 22 | 0 | 0 | 0 | 0.01 | nothing |
+| result-read | 844 px | 91 | 0 | 1 img, 3 background, the canvas | 11 px | 0 | 0 of 22 | 0 | 0 | 0 | 0.01 | nothing |
+| spell-choice | 844 px | 109 | 0 | 6 img, 2 background, the canvas | 11 px | 0 | 0 of 30 | 0 | 4 | 0 | 0.01 | nothing |
+| targets | 844 px | 128 | 0 | 2 img, 4 background, the canvas | 11 px | 0 | 0 of 20 | 0 | 0 | 0 | 0.01 | nothing |
+| second-round | 844 px | 114 | 0 | 4 img, 4 background, the canvas | 11 px | 0 | 0 of 24 | 0 | 0 | 0 | 0.03 | nothing |
+| round-end | 844 px | 94 | 0 | 3 background, the canvas | 11 px | 0 | 1 of 23 | 0 | 0 | 0 | 0.11 | nothing |
+| settings | 1226 px, a window | 202 | 0 | 1 background | 11 px | 0 | 3 of 8 | 3 | 0 | 0 | 0.11 | nothing |
+| concede | 228 px, a window | 15 | 0 | 1 background | 16 px | 0 | 0 of 2 | 0 | 0 | 0 | 0.11 | nothing |
+| match-result | 838 px, a window | 114 | 1 | 2 img, 2 background; 1 sent over twice their size; 1 sent under their size | 11 px | 0 | 0 of 12 | 0 | 0 | 0 | 0.11 | nothing |
 
 ## The match's windows
 
