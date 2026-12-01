@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { UNREACHABLE, answeredWith, reach, reachLine, readText } from './reach.js';
+import { UNREACHABLE, answeredWith, ownMessage, reach, reachLine, readText } from './reach.js';
 
 test('the two fallbacks say "the game", and each says to try again', () => {
   assert.equal(UNREACHABLE, 'Could not reach the game. Try again.');
@@ -43,4 +43,13 @@ test('an answer cut off while it was read is marked unreached, and a frozen fail
   const frozen = await reach(async () => { throw Object.freeze(new TypeError('Failed to fetch')); }).catch(caught => caught);
   assert.equal(frozen.unreached, true);
   assert.equal(reachLine(frozen), UNREACHABLE);
+});
+
+test('the game\'s own sentence is a JSON message or a line of text, and a page of HTML is a proxy\'s (#1341)', () => {
+  assert.equal(ownMessage('{"message":"That table is full."}'), 'That table is full.');
+  assert.equal(ownMessage('{"error":"Seat.NotWaiting"}'), null);
+  assert.equal(ownMessage('This table is not recording a session, so it has nowhere to keep a note.\n'), 'This table is not recording a session, so it has nowhere to keep a note.');
+  assert.equal(ownMessage('<!DOCTYPE html><title>502 Bad gateway</title>'), null);
+  assert.equal(ownMessage(''), null);
+  assert.equal(ownMessage(undefined), null);
 });

@@ -5,7 +5,7 @@
 
 import { undressScene, wearScene } from './picture.js';
 import { CODE_FLOWS, startCodeFlow, takeTicket } from './codeflow.js';
-import { answeredWith, reach, reachLine, readText } from './reach.js';
+import { answeredWith, ownMessage, reach, reachLine, readText } from './reach.js';
 
 const NAME = /^[A-Za-z][A-Za-z0-9_-]{2,19}$/;
 const GOOGLE_SCRIPT = 'https://accounts.google.com/gsi/client';
@@ -118,10 +118,10 @@ export async function accountRequest(path, body, fetchImpl = globalThis.fetch.bi
   let result, json = true;
   try { result = text ? JSON.parse(text) : {}; } catch { result = { message: text }; json = false; }
   if (!response.ok) {
-    // Whether the words are the host's own sentence: a body that is not JSON is a proxy's page (a 52x), whose words are
-    // not shown (#1341); the page says `answeredWith` its status instead.
+    // Whether the words are the host's own sentence in JSON, which a notification page says (push.js). A line of text
+    // is the game's too; a page of HTML is a proxy's (a 52x), whose words are not shown (#1341).
     const own = json && typeof result.message === 'string' && result.message !== '';
-    const error = new Error(own ? result.message : answeredWith(response.status));
+    const error = new Error(ownMessage(text) ?? answeredWith(response.status));
     error.code = result.error;
     error.status = response.status;
     error.own = own;

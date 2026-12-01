@@ -30,9 +30,8 @@ export async function readText(response) {
 }
 
 /**
- * The answer's JSON, read through `readText`. A body that is not JSON is a proxy's page, not the game's (a 52x of
- * Cloudflare, an ingress's "upstream request timeout"): it fails with `answeredWith` its status, never with the
- * browser's parse error.
+ * The answer's JSON, read through `readText`. A body that is not JSON is no answer this page can read: it fails with
+ * `answeredWith` its status, never with the browser's parse error.
  */
 export async function readJson(response) {
   const text = await readText(response);
@@ -40,15 +39,22 @@ export async function readJson(response) {
 }
 
 /**
- * The game's own sentence in a refusal's body, or null: only a JSON body is the game's. A line of text or an HTML page
- * is a proxy's, and its words are not shown.
+ * The game's own sentence in a refusal's body, or null. The game answers a refusal as JSON with a `message`, or as one
+ * line of plain text (`StudioResponse.OfPlainText`). A page of HTML is a proxy's (a 52x of Cloudflare, an error page
+ * in front of the game): its words are not shown, and the page says `answeredWith` its status instead.
  */
 export function ownMessage(text) {
+  if (typeof text !== 'string' || text.trim() === '') return null;
   try {
     const message = JSON.parse(text)?.message;
     return typeof message === 'string' && message !== '' ? message : null;
-  } catch { return null; }
+  } catch {
+    return isPage(text) ? null : text.trim();
+  }
 }
+
+// A body that is a page, not a sentence: markup, or longer than any line the game writes.
+const isPage = text => /^\s*</.test(text) || text.length > 500;
 
 /** What a failed request says: UNREACHABLE when it never arrived or has no words, else its own words. */
 export function reachLine(error) {

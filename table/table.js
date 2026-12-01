@@ -137,7 +137,7 @@ async function lobbyPost(path, body) {
   const response = await reach(fetch, path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (response.status === 401) signInFirst();
   const text = await readText(response);
-  // A proxy's page (a 52x) is no answer of the game's: its status is said, never the browser's parse error (#1341).
+  // A proxy's page (a 52x) is no answer of the game's: its status is said, never its markup or a parse error (#1341).
   if (!response.ok) throw Object.assign(new Error(ownMessage(text) ?? answeredWith(response.status)), { status: response.status });
   return text ? JSON.parse(text) : {};
 }

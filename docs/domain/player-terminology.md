@@ -154,8 +154,8 @@ The two fallbacks are written once, in `table/reach.js` (`UNREACHABLE`, `answere
 them from there, the battle view too (#1341). A request a page sends goes through `reach`, and its answer is read
 through `readText` or `readJson`: they mark a request that never arrived, or was cut off on its way back,
 `unreached`. A page says a failure with `reachLine`, which gives **Could not reach the game. Try again.** for it and
-never the browser's own words ("Failed to fetch"). Only a JSON body is the game's: a proxy's page in front of it (a 52x
-of Cloudflare, an ingress's "upstream request timeout") is said by its status, never in its words (`ownMessage`).
+never the browser's own words ("Failed to fetch"). The game refuses in JSON or in a line of text; a page of HTML in
+front of it (a 52x of Cloudflare) is said by its status, never in its markup (`ownMessage`).
 `table/terminology.test.js` refuses a second copy of either sentence, or a variant of it, in a player page, and a page
 that shows a failure's own message instead of going through `reachLine`.
 

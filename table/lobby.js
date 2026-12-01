@@ -37,7 +37,7 @@ export async function lobbyRequest(path, body, token, fetchImpl = globalThis.fet
   if (body !== undefined) { headers['Content-Type'] = 'application/json'; options.body = JSON.stringify(body); }
   const response = await reach(fetchImpl, path, options);
   const text = await readText(response);
-  // A refusal's words are the game's only in JSON: a proxy's page (a 52x) says its status instead (#1341).
+  // A refusal's words are the game's in JSON or a line of text: a proxy's page (a 52x) says its status instead (#1341).
   if (!response.ok) throw new Error(ownMessage(text) ?? answeredWith(response.status));
   let result;
   try { result = text ? JSON.parse(text) : {}; } catch { result = { message: text }; }
