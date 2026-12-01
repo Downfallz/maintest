@@ -5,6 +5,7 @@ import { textureAt } from '../../table/battle-layout.js';
 // What a figure lends the measure: its image (texture, origin, flip), its place and its own scale at rest.
 type Standing = { image: Phaser.GameObjects.Image; home: { x: number; y: number }; scale: number; alive: boolean };
 type Mask = { alpha: Uint8ClampedArray; width: number; height: number };
+type Plate = { left: number; top: number; right: number; bottom: number };
 
 // A picture's alpha is read at an eighth of its size: a figure's texture pixel is a tenth of a screen pixel or less, so
 // the mask still sees a screen pixel, and three creature pictures cost a few hundred kilobytes, not thirty megabytes.
@@ -18,24 +19,27 @@ const GRID = 2;
 // the points of the plate, on a grid, where a rim's picture is opaque. The rim is the figure's own image grown about its
 // feet, so the measure reads each picture's alpha, once a picture.
 export class RimCover {
-  private masks = new Map<string, Mask | null>();
+  private readonly masks = new Map<string, Mask | null>();
 
   constructor(private readonly scene: Phaser.Scene) {}
 
-  covers(figures: Iterable<Standing>, plate: { left: number; top: number; right: number; bottom: number }) {
+  covers(figures: Iterable<Standing>, plate: Plate) {
     let points = 0;
-    for (const figure of figures) {
-      if (!figure.alive) continue;
-      const { image } = figure, mask = this.mask(image);
-      if (!mask) continue;
-      const scale = figure.scale * RIM_GROWTH;
-      const drawn = { originX: image.originX, originY: image.originY, width: image.width, height: image.height, flipped: image.flipX };
-      for (let x = plate.left - GRID; x <= plate.right + GRID; x += GRID) for (let y = plate.top - GRID; y <= plate.bottom + GRID; y += GRID) {
-        const { u: across, v: down } = textureAt(x - figure.home.x, y - figure.home.y - RIM_DROP, scale, drawn);
-        if (across < 0 || down < 0 || across >= image.width || down >= image.height) continue;
-        const at = Math.floor(down * mask.height / image.height) * mask.width + Math.floor(across * mask.width / image.width);
-        if (mask.alpha[at] > OPAQUE) points++;
-      }
+    for (const figure of figures) if (figure.alive) points += this.figureCover(figure, plate);
+    return points;
+  }
+
+  // The grid's points on one figure's outer rim at rest.
+  private figureCover(figure: Standing, plate: Plate) {
+    const { image } = figure, mask = this.mask(image);
+    if (!mask) return 0;
+    const scale = figure.scale * RIM_GROWTH;
+    const drawn = { originX: image.originX, originY: image.originY, width: image.width, height: image.height, flipped: image.flipX };
+    let points = 0;
+    for (let x = plate.left - GRID; x <= plate.right + GRID; x += GRID) for (let y = plate.top - GRID; y <= plate.bottom + GRID; y += GRID) {
+      const { u, v } = textureAt(x - figure.home.x, y - figure.home.y - RIM_DROP, scale, drawn);
+      if (u >= 0 && v >= 0 && u < image.width && v < image.height
+        && mask.alpha[Math.floor(v * mask.height / image.height) * mask.width + Math.floor(u * mask.width / image.width)] > OPAQUE) points++;
     }
     return points;
   }

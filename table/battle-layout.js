@@ -83,22 +83,26 @@ export function calloutSpot(home, wordsWidth, fieldWidth, head = null) {
   const spot = { x, y, size, type, place: 'above', column: head?.column ?? null };
   if (!head?.covers || wanted >= limit) return spot;
   const covered = at => head.covers({ left: at - wordsWidth / 2, right: at + wordsWidth / 2, top: y - head.wordsHeight / 2, bottom: y + head.wordsHeight / 2 });
+  const found = nearestClear(x, x >= home.x ? 1 : -1, covered, slide, fieldWidth);
+  return { ...spot, x: found, place: found === x ? 'above' : 'beside' };
+}
+
+// The nearest place to `x` that `covered` finds clear, outward in `CALLOUT_STEP` px steps, the `open` side first on a
+// tie: the side of the head the word stands on, unless the field's edge turned it. `slide` keeps a place where it may
+// stand; a side it stopped is not tried again. With no clear place, the least covered one.
+function nearestClear(x, open, covered, slide, travel) {
   let best = { x, covered: covered(x) };
-  if (!best.covered) return spot;
-  // Outward from today's place, its open side first: the side of the head it stands on, unless the field's edge
-  // turned it. A side that reached the edge is not tried again.
-  const open = x >= home.x ? 1 : -1, ends = [false, false];
-  for (let step = CALLOUT_STEP; !(ends[0] && ends[1]); step += CALLOUT_STEP) {
+  const ends = [false, false];
+  for (let step = CALLOUT_STEP; best.covered && step <= travel; step += CALLOUT_STEP) {
     for (const [side, sign] of [open, -open].entries()) {
-      if (ends[side]) continue;
-      const at = slide(x + sign * step);
+      if (ends[side] || !best.covered) continue;
+      const at = slide(x + sign * step), cover = covered(at);
       ends[side] = at !== x + sign * step;
-      const cover = covered(at);
-      if (!cover) return { ...spot, x: at, place: 'beside' };
       if (cover < best.covered) best = { x: at, covered: cover };
     }
+    if (ends[0] && ends[1]) break;
   }
-  return { ...spot, x: best.x, place: best.x === x ? 'above' : 'beside' };
+  return best.x;
 }
 
 // The span across of a figure's outer rim at rest, its column in its row: the visible box of its art (`bounds`, left,
