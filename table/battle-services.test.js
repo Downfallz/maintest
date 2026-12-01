@@ -98,7 +98,7 @@ test('a subscription the browser already held is kept when the host refuses a se
   h.calls.length = 0;
   await h.control.toggle();
   assert.equal(h.calls.includes('unsubscribe'), false, 'the account\'s device keeps its subscription');
-  assert.equal(h.control.model().message, 'This table could not save notifications. Try again.');
+  assert.equal(h.control.model().message, 'The game could not save notifications. Try again.');
 });
 test('a push service the host does not send to is said without asking for a retry that cannot work (#1175)', async () => {
   const h = harness();
@@ -116,12 +116,12 @@ test('a push service the host does not send to, with no sentence of the host\'s,
   h.transport.push = async () => ({ ok: false, status: 400, body: { error: 'Lobby.UnknownPushService' } });
   await tick();
   await h.control.toggle();
-  assert.equal(h.control.model().message, 'This browser\'s notification service is not one this table can send to. Try another browser.');
+  assert.equal(h.control.model().message, 'This browser\'s notification service is not one the game can send to. Try another browser.');
 });
 test('a test on a push service the host does not send to lets the subscription go and hides the test (#1209)', async () => {
   const h = harness({ held: true }); await tick();
-  h.transport.pushTest = async () => { h.calls.push('host-test'); return { ok: false, status: 400, body: { error: 'Lobby.UnknownPushService', message: 'This browser\'s notification service is not one this table can send to. Try another browser.' } }; };
+  h.transport.pushTest = async () => { h.calls.push('host-test'); return { ok: false, status: 400, body: { error: 'Lobby.UnknownPushService', message: 'This browser\'s notification service is not one the game can send to. Try another browser.' } }; };
   await h.control.test();
   assert.deepEqual(h.calls.slice(-2), ['host-test', 'unsubscribe']);
-  assert.equal(h.control.model().testShown, false); assert.match(h.control.model().message, /not one this table can send to/);
+  assert.equal(h.control.model().testShown, false); assert.match(h.control.model().message, /not one the game can send to/);
 });

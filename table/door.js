@@ -245,7 +245,7 @@ export function mountDoor(doc, { search = globalThis.location?.search ?? '', ask
       leaving = true;
       if (link) { try { session?.setItem?.(OFFERED_KEY, '1'); } catch { /* Opened from the press all the same. */ } go(link); } else go('/');
     } catch (error) {
-      problem.textContent = error?.status ? error.message : 'Could not reach the host. Check the connection and try again.';
+      problem.textContent = error?.status ? error.message : 'Could not reach the game. Check the connection and try again.';
       problem.hidden = false;
     } finally {
       // A page on its way to the lesson keeps the button as it is: a second press would ask again.

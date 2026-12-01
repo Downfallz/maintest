@@ -48,7 +48,7 @@ export async function openPractice(id, request, { fresh = false } = {}) {
   }
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(body.message || `The host answered ${response.status}.`);
+    const error = new Error(body.message || `The game answered ${response.status}.`);
     error.status = response.status;
     throw error;
   }

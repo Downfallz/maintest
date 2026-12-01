@@ -60,7 +60,7 @@ function purchaseText(choice, catalogue) {
 
 // A cast has a frame before and one after; an interlude has one reference frame, or none at all.
 function replayNote(action, stage) {
-  if (action?.final) return 'Final public battlefield confirmed by the host.';
+  if (action?.final) return 'Final public battlefield confirmed by the game.';
   if (!action?.frame) return 'No battlefield was recorded for this event.';
   if (action.interlude) return 'Reference: the battlefield as this round’s combat began, after the round’s start and its mutations.';
   return `${stage === 'before' ? 'Before' : 'After'} the recorded action`;
@@ -163,7 +163,7 @@ export function createBattleMatch({ connection, onChange }) {
       const answer = await connection.concede();
       if (context !== generation) return;
       if (answer?.ok) conceded = true;
-      else error = answer?.body?.message ?? 'The host could not confirm the concession. Check the refreshed board.';
+      else error = answer?.body?.message ?? 'The game could not confirm the concession. Check the refreshed board.';
     } catch { if (context === generation) error = 'Connection lost. Check the refreshed result before trying again.'; }
     finally { if (context === generation) { busy = false; emit(); } }
   }

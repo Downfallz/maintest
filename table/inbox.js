@@ -140,7 +140,7 @@ export function mountInbox(doc, { storage = null, request = accountRequest, win 
       button.disabled = true;
       problem();
       try { await act(); }
-      catch (error) { problem(error.message || 'Could not reach the host. Try again.'); }
+      catch (error) { problem(error.message || 'Could not reach the game. Try again.'); }
       finally { busy = false; button.disabled = false; }
     });
     return button;

@@ -137,7 +137,7 @@ async function lobbyPost(path, body) {
   if (response.status === 401) signInFirst();
   const text = await response.text();
   const answer = text ? JSON.parse(text) : {};
-  if (!response.ok) throw Object.assign(new Error(answer.message ?? `The host answered ${response.status}.`), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(answer.message ?? `The game answered ${response.status}.`), { status: response.status });
   return answer;
 }
 
@@ -279,7 +279,7 @@ async function toBattle(held) {
 
 function enter(held, practice) {
   if (held.length === 0) {
-    setPhase(practice ? 'Choose a practice scenario below.' : 'Type the code the host printed, or open the link it printed.');
+    setPhase(practice ? 'Choose a practice scenario below.' : 'Type the code you were given, or open the link you were given.');
     return;
   }
 
@@ -515,7 +515,7 @@ async function note(state, body) {
     line.hidden = false;
     return false;
   }
-  line.textContent = answer.ok ? noted(body.kind) : (answer.body?.message ?? `The host answered ${answer.status}.`);
+  line.textContent = answer.ok ? noted(body.kind) : (answer.body?.message ?? `The game answered ${answer.status}.`);
   line.hidden = false;
   return answer.ok;
 }
@@ -648,7 +648,7 @@ async function poll(state) {
 
     if (!answer.ok) {
       state.rendered = null;
-      setPhase(answer.body?.message ?? `The host answered ${answer.status}.`);
+      setPhase(answer.body?.message ?? `The game answered ${answer.status}.`);
       return;
     }
 
@@ -679,7 +679,7 @@ async function poll(state) {
     state.views = [];
     element('table').hidden = true;
     element('pass').hidden = true;
-    setPhase('This browser holds no seat at this table. Type the code the host printed.');
+    setPhase('This browser holds no seat at this table. Type the code you were given.');
     return;
   }
 
@@ -1115,7 +1115,7 @@ function setupLeave(state) {
       forget(storage, current.seat);
       globalThis.location.assign('/');
     } catch (error) {
-      element('leave-problem').textContent = error.message || 'Could not reach the host. Try again.';
+      element('leave-problem').textContent = error.message || 'Could not reach the game. Try again.';
       element('leave-problem').hidden = false;
     } finally { state.leaving = false; element('leave-yes').disabled = false; }
   });
@@ -1287,7 +1287,7 @@ async function concede(state) {
   try {
     const answer = await current.transport.concede();
     if (!answer.ok) {
-      problem.textContent = answer.body?.message ?? `The host answered ${answer.status}.`;
+      problem.textContent = answer.body?.message ?? `The game answered ${answer.status}.`;
       problem.hidden = false;
       return;
     }
@@ -1295,7 +1295,7 @@ async function concede(state) {
     resetConcede();
     await refresh(state);
   } catch {
-    problem.textContent = 'Could not reach the host. Check your connection and try again.';
+    problem.textContent = 'Could not reach the game. Check your connection and try again.';
     problem.hidden = false;
   } finally {
     state.conceding = false;
@@ -2514,9 +2514,9 @@ async function replayMatch(state, current) {
   if (state.matchFeed?.seat !== current.seat) {
     let answer;
     try { answer = await current.transport.seat(0); }
-    catch { answer = { ok: false, body: { message: 'Could not reach the host. Try again.' } }; }
+    catch { answer = { ok: false, body: { message: 'Could not reach the game. Try again.' } }; }
     if (!answer.ok) {
-      setPhase(answer.body?.message ?? `The host answered ${answer.status}.`);
+      setPhase(answer.body?.message ?? `The game answered ${answer.status}.`);
       return;
     }
     state.matchFeed = { seat: current.seat, entries: answer.body?.feed ?? [] };
@@ -3140,7 +3140,7 @@ function stepDock(step, board) {
 
 function upkeepEnergy(state) {
   const amount = state.catalogue?.rules?.energyPerRound;
-  return Number.isInteger(amount) ? `+${amount} ϟ per living creature.` : 'Round energy applied by the host.';
+  return Number.isInteger(amount) ? `+${amount} ϟ per living creature.` : 'Round energy applied by the game.';
 }
 
 function upkeepPreview(state) {
@@ -4057,7 +4057,7 @@ async function submit(state, current, decision) {
     // stops a tap validated against one question from landing on the next of the same shape.
     const answer = await current.transport.decide({ ...decision, asked: current.view.waitingAsked ?? null });
     if (!answer.ok) {
-      state.error = answer.body?.message ?? `The host answered ${answer.status}.`;
+      state.error = answer.body?.message ?? `The game answered ${answer.status}.`;
       return;
     }
 
@@ -4070,7 +4070,7 @@ async function submit(state, current, decision) {
     state.stepSeen ??= new Map();
     state.stepSeen.set(current.seat, Math.max(state.stepSeen.get(current.seat) ?? -1, latestResolution(current.view.roundEvents) ?? -1));
   } catch {
-    state.error = 'Could not reach the host. Check your connection before trying again.';
+    state.error = 'Could not reach the game. Check your connection before trying again.';
   } finally {
     state.sending = false;
     element('decision').setAttribute('aria-busy', 'false');

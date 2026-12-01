@@ -49,7 +49,7 @@ export function noticeButton({ supported, keyed, permission, subscribed, busy, p
     return { hidden: false, disabled: true, offered: true, label: 'Notifications need the home screen', hint: 'On iPhone: Share, Add to Home Screen, then open the table from there to be told when it is your turn.' };
   }
   if (!supported && secure === false) {
-    return { hidden: false, disabled: true, offered: false, label: 'Notifications need https', hint: 'This table is served over plain http, where no browser takes a push: the hosted table, or this computer at localhost, can notify.' };
+    return { hidden: false, disabled: true, offered: false, label: 'Notifications need https', hint: 'The game is served over plain http, where no browser takes a push: the hosted table, or this computer at localhost, can notify.' };
   }
   if (!supported) {
     return { hidden: false, disabled: true, offered: true, label: 'This browser cannot notify you', hint: 'Open the table in Chrome, Firefox or Safari to be told when it is your turn: the browser built into a chat or social app cannot show notifications.' };
@@ -63,8 +63,8 @@ export function noticeButton({ supported, keyed, permission, subscribed, busy, p
 
 // What the notification pages say when this table cannot be reached, or refuses without a sentence of its own
 // (player-terminology.md, ## Notifications, #1266): Settings, the seat page and the battle view say it alike.
-export const UNREACHABLE = 'Could not reach this table. Try again.';
-export const answeredWith = status => `This table answered ${status}.`;
+export const UNREACHABLE = 'Could not reach the game. Try again.';
+export const answeredWith = status => `The game answered ${status}.`;
 
 // What a notification page says when the browser itself refuses to subscribe (a DOMException from `pushManager`):
 // its own words name the "push service", the engineers' word.
@@ -111,7 +111,7 @@ export async function showOwnNotice(registration, scope = globalThis) {
   const permission = scope.Notification?.permission;
   if (permission && permission !== 'granted') return `the browser says notifications are ${permission} for this site`;
   try {
-    await registration.showNotification('Notifications work on this phone', { body: 'Shown by the page itself. A notification from this table should follow.', tag: 'test:page', icon: '/icon-192.png', badge: '/notification-badge.png' });
+    await registration.showNotification('Notifications work on this phone', { body: 'Shown by the page itself. A notification from the game should follow.', tag: 'test:page', icon: '/icon-192.png', badge: '/notification-badge.png' });
   } catch (error) {
     return error?.message || String(error);
   }

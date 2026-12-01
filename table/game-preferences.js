@@ -125,7 +125,7 @@ export function mountGameSettings(doc, storage, { request = accountRequest } = {
     // This browser keeps the choice at once, and the page follows it, without waiting for the host's answer.
     saveLocalSettings(storage, value); told();
     saving = saving.then(() => saveSettings(storage, value, { account, request })).then(() => problem(null),
-      error => problem(`Saved in this browser only: ${error?.message ?? 'the host did not answer'}.`));
+      error => problem(`Saved in this browser only: ${error?.message ?? 'the game did not answer'}.`));
   });
   show(localSettings(storage));
   // Whether the host keeps them is the host's answer, read again whenever the player signs in or out.

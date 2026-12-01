@@ -120,7 +120,7 @@ export function createBattleCombat({ connection, onChange, visible = () => true 
       if (current !== generation || question !== key) return;
       if (answer?.ok) { answered = question; clearDraft(); }
       else {
-        error = answer?.body?.message ?? 'The host could not confirm this action. Reopen the controls after the board refreshes.';
+        error = answer?.body?.message ?? 'The game could not confirm this action. Reopen the controls after the board refreshes.';
         opened = false; chosen = null; picked = []; acknowledgement = null;
       }
     } catch {

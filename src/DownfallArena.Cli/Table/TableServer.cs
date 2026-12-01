@@ -319,35 +319,35 @@ internal sealed class TableServer : IDisposable
         if (AccountApi.Names(path))
         {
             return _accounts is null
-                ? StudioResponse.OfPlainText(404, "Players do not sign in at this host (--accounts off).")
+                ? StudioResponse.OfPlainText(404, "Players do not sign in to this game (--accounts off).")
                 : await _accounts.HandleAsync(method, path, body, account);
         }
 
         if (FriendsApi.Names(path))
         {
             return _friends is null
-                ? StudioResponse.OfPlainText(404, "Players do not sign in at this host (--accounts off), so nobody has friends here.")
+                ? StudioResponse.OfPlainText(404, "Players do not sign in to this game (--accounts off), so nobody has friends here.")
                 : await _friends.HandleAsync(method, path, body, account);
         }
 
         if (LeaderboardApi.Names(path))
         {
             return _leaderboard is null
-                ? StudioResponse.OfPlainText(404, "This host keeps no ladder: players do not sign in here (--accounts off).")
+                ? StudioResponse.OfPlainText(404, "The game keeps no ladder: players do not sign in here (--accounts off).")
                 : await _leaderboard.HandleAsync(method, account);
         }
 
         if (StatsApi.Names(path))
         {
             return _stats is null
-                ? StudioResponse.OfPlainText(404, "This host keeps no statistics: players do not sign in here (--accounts off).")
+                ? StudioResponse.OfPlainText(404, "The game keeps no statistics: players do not sign in here (--accounts off).")
                 : await _stats.HandleAsync(method, account);
         }
 
         if (ScenariosApi.Names(path))
         {
             return Scenarios is null
-                ? StudioResponse.OfPlainText(404, "This host keeps no scenarios to practise: it records nothing, or players do not sign in here.")
+                ? StudioResponse.OfPlainText(404, "The game keeps no scenarios to practise: it records nothing, or players do not sign in here.")
                 : await Scenarios.HandleAsync(method, path, account);
         }
 
@@ -355,7 +355,7 @@ internal sealed class TableServer : IDisposable
         {
             if (Feedback is null)
             {
-                return StudioResponse.OfPlainText(404, "This host keeps no feedback: it records nothing.");
+                return StudioResponse.OfPlainText(404, "The game keeps no feedback: it records nothing.");
             }
 
             // A seat whose table is still being rebuilt would read as no seat at all. Asking whether one is muted reads
@@ -467,7 +467,7 @@ internal sealed class TableServer : IDisposable
         || ScenariosApi.Names(path) || FeedbackApi.Names(path) || AdminApi.Names(path) || path.StartsWith(LobbyApi.Prefix, StringComparison.Ordinal);
 
     private static StudioResponse StartingUp() =>
-        StudioResponse.OfPlainText(503, "This host is starting: its tables are being rebuilt. Try again in a moment.") with
+        StudioResponse.OfPlainText(503, "The game is starting: its tables are being rebuilt. Try again in a moment.") with
         {
             Headers = [new KeyValuePair<string, string>("Retry-After", "5")],
         };

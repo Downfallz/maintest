@@ -304,7 +304,7 @@ internal sealed class ScenarioPractices(TableComposer composer, ScenarioStore st
             }
             else if (_byToken.Count >= Most)
             {
-                return (null, new Refusal("Scenario.Busy", "Too many practices are being played on this host right now. Try again in a few minutes.", 503), null);
+                return (null, new Refusal("Scenario.Busy", "Too many practices are being played right now. Try again in a few minutes.", 503), null);
             }
 
             var (content, shared) = await composer.PlayedOnAsync(document.Content, cancellationToken);
@@ -314,7 +314,7 @@ internal sealed class ScenarioPractices(TableComposer composer, ScenarioStore st
             var stepped = shared with { Turns = _turns };
             if (!string.Equals(content.Version, document.Content, StringComparison.Ordinal))
             {
-                return (null, new Refusal("Scenario.ContentGone", "The content this scenario was cut on is no longer kept at this host.", 409), null);
+                return (null, new Refusal("Scenario.ContentGone", "The content this scenario was cut on is no longer kept by the game.", 409), null);
             }
 
             var cut = document.Scenario.Cut;

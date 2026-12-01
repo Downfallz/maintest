@@ -94,7 +94,7 @@ function createSinglePlanning({ connection, onChange, visible = () => true }) {
           answered = key; clear(); opened = more;
         }
       }
-      else { clear(); error = result?.body?.message ?? 'The host could not confirm this choice. Check the refreshed board.'; }
+      else { clear(); error = result?.body?.message ?? 'The game could not confirm this choice. Check the refreshed board.'; }
     } catch {
       if (context === generation) { clear(); error = 'Connection lost. The choice may have arrived; check the refreshed board before trying again.'; }
     } finally { if (context === generation) { sending = false; emit(); } }

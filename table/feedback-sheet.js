@@ -92,7 +92,7 @@ export function catchPageErrors(target, errors) {
   });
 }
 
-const DID_NOT_ANSWER = 'The host did not answer. Your words are kept here: try again.';
+const DID_NOT_ANSWER = 'The game did not answer. Your words are kept here: try again.';
 
 /** The sentence a refusal reads as. The host's codes are stable (FeedbackErrors, FeedbackApi); its words are shown only for Invalid, which names the field. */
 export function refusalSentence(status, answer, { inGame = false } = {}) {
@@ -109,7 +109,7 @@ export function refusalSentence(status, answer, { inGame = false } = {}) {
     case 'Feedback.NotYourSeat': return 'This seat belongs to another player.';
     case 'Feedback.Invalid': return answer.message || 'Check what you wrote and try again.';
     case 'Feedback.Unavailable': return 'Your feedback could not be kept just now. Try again in a few minutes.';
-    default: return status === 404 ? 'This table keeps no feedback.' : DID_NOT_ANSWER;
+    default: return status === 404 ? 'The game keeps no feedback.' : DID_NOT_ANSWER;
   }
 }
 

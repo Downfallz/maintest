@@ -227,7 +227,7 @@ test('a second short 429 says the host\'s message, with the way back, and is not
 
 test('a wait longer than five seconds, none said, a 503 the host did not write, or another refusal is not tried again', async () => {
   // A 503 with no host code is a proxy's or the platform's: the host may have spent the code already.
-  for (const refusal of [busy(429, 6), busy(503, null), busy(401, 1), busy(503, 1, null), new Error('The host answered 500. Try again.')]) {
+  for (const refusal of [busy(429, 6), busy(503, null), busy(401, 1), busy(503, 1, null), new Error('The game answered 500. Try again.')]) {
     let asked = 0, waited = false;
 
     const outcome = await finishCodeFlow({ win: windowAt('?code=abc&state=st'), doc: page(), storage: tab(kept), request: async () => { asked += 1; throw refusal; }, pause: async () => { waited = true; } });

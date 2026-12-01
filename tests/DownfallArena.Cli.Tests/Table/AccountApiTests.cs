@@ -239,7 +239,7 @@ public sealed class AccountApiTests : IDisposable
 
     private const string Subscription = """{"endpoint":"https://fcm.googleapis.com/fcm/send/phone","keys":{"p256dh":"BAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0-P0A","auth":"AAECAwQFBgcICQoLDA0ODw"}}""";
     /// <summary>The one sentence a player reads when their browser's notification service is refused (#1233).</summary>
-    private const string PlayersRefusal = "This browser's notification service is not one this table can send to. Try another browser.";
+    private const string PlayersRefusal = "This browser's notification service is not one the game can send to. Try another browser.";
 
     /// <summary>An API whose host keeps devices and has push keys: the lobby's "Notify me on this device" reaches it.</summary>
     private async Task<(AccountApi Api, AccountDevices Devices, DeviceSender Sender)> NotifyingAsync()
@@ -427,9 +427,9 @@ public sealed class AccountApiTests : IDisposable
         var tested = await silent.HandleAsync("POST", "/api/account/push/test", "{}", Signed(session));
 
         subscribed.Status.ShouldBe(404);
-        Json(subscribed).GetProperty("message").GetString().ShouldBe("This table sends no notifications.");
+        Json(subscribed).GetProperty("message").GetString().ShouldBe("The game sends no notifications.");
         tested.Status.ShouldBe(404);
-        Json(tested).GetProperty("message").GetString().ShouldBe("This table sends no notifications.");
+        Json(tested).GetProperty("message").GetString().ShouldBe("The game sends no notifications.");
     }
 
     [Fact]

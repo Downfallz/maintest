@@ -298,7 +298,7 @@ internal sealed class LobbyApi(TableRegistry registry, TableComposer composer, T
     {
         if (!composer.Records)
         {
-            return Problem(409, "This host is not saving games. Ask the operator to enable recording before opening a table.");
+            return Problem(409, "The game is not recording matches. Ask the operator to enable recording before opening a table.");
         }
 
         var opening = JsonSerializer.Deserialize<Opening>(body, Web);
@@ -383,7 +383,7 @@ internal sealed class LobbyApi(TableRegistry registry, TableComposer composer, T
                 }
 
                 Said($"  A table could not be composed: {HttpHost.OneLine(failure)}");
-                return Problem(503, "Lobby.Unplayable", "This host cannot open a table: its content does not load. Tell the operator.");
+                return Problem(503, "Lobby.Unplayable", "The game cannot open a table: its content does not load. Tell the operator.");
             }
 
             table.OpenSeats = opponent == "person" ? ["player2"] : [];
@@ -456,7 +456,7 @@ internal sealed class LobbyApi(TableRegistry registry, TableComposer composer, T
     {
         if (Friends is not { } friends || account is not { } me)
         {
-            return Problem(404, "Lobby.NoFriends", "Players do not keep friends at this host.");
+            return Problem(404, "Lobby.NoFriends", "Players do not keep friends in this game.");
         }
 
         if (!AccountId.TryParse(friendId, out var friend) || friend == me)
@@ -852,7 +852,7 @@ internal sealed class LobbyApi(TableRegistry registry, TableComposer composer, T
     /// </summary>
     private StudioResponse Events(AccountId? account) =>
         Changes is not { } changes
-            ? Problem(404, "This host streams no lobby.")
+            ? Problem(404, "The game streams no lobby.")
             : StudioResponse.OfStream(
                 "text/event-stream; charset=utf-8",
                 (stream, cancellationToken) => changes.StreamAsync(stream, account, cancellationToken),
@@ -866,7 +866,7 @@ internal sealed class LobbyApi(TableRegistry registry, TableComposer composer, T
     {
         if (Relay is not { } relay)
         {
-            return Problem(404, "This host relays nothing: read the lobby's events.");
+            return Problem(404, "The game relays nothing: read the lobby's events.");
         }
 
         try
@@ -1557,7 +1557,7 @@ internal sealed class LobbyApi(TableRegistry registry, TableComposer composer, T
 
         if (Replay is not { } replay || (Results ?? composer.Results) is not { } results)
         {
-            return Problem(404, "Lobby.NoReplay", "This host keeps no recording of finished games.");
+            return Problem(404, "Lobby.NoReplay", "The game keeps no recording of finished games.");
         }
 
         var played = (await results.ListForAsync(me)).Any(result => result.Table == id);
@@ -1821,7 +1821,7 @@ internal sealed class LobbyApi(TableRegistry registry, TableComposer composer, T
     {
         if (account is not { } owner)
         {
-            return SignInRequired(account) ?? Problem(404, "Players do not sign in at this host.");
+            return SignInRequired(account) ?? Problem(404, "Players do not sign in to this game.");
         }
 
         var tokens = JsonSerializer.Deserialize<ResumeRequest>(body, Web)?.Tokens;

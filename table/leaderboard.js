@@ -282,10 +282,10 @@ async function load(doc) {
   try {
     const response = await fetch('/api/leaderboard', { credentials: 'same-origin' });
     if (response.status === 404) {
-      doc.getElementById('ladder-status').textContent = 'This host keeps no ladder: players do not sign in here.';
+      doc.getElementById('ladder-status').textContent = 'The game keeps no ladder: players do not sign in here.';
       return;
     }
-    if (!response.ok) throw new Error(`The host answered ${response.status}. Try again.`);
+    if (!response.ok) throw new Error(`The game answered ${response.status}. Try again.`);
     problem.hidden = true;
     drawLadder(doc, await response.json(), { first: !loaded });
     loaded = true;

@@ -485,14 +485,17 @@ test('a moment\'s old word is found as a label of one word and in a tutorial\'s 
   ]);
 });
 
-// The notification modules speak of "this table" and of a "notification service" (player-terminology.md,
-// ## Notifications, #1233, #1266): the host and the push service are the engineers' words.
-const NOTIFICATION_MODULES = ['table/push.js', 'table/devices.js', 'table/battle-services.js'];
-const ENGINEERS_WORDS = /\bhosts?\b|\bpush[\s-]*services?\b/i;
-
-// The seat page's own test of its notifications, in table.js: that function alone, as the page's other sentences
-// about the host are not yet settled (player-terminology.md).
-const NOTIFICATION_FUNCTIONS = [{ path: 'table/table.js', name: 'testNotices' }];
+// Every page a player reads speaks of "the game" and of a "notification service" (player-terminology.md,
+// ## The game, ## Notifications, #1233, #1266, #1288): the host and the push service are the engineers' words. The
+// admin pages and the pilot's speak to the operator, for whom "host" is the right word; the derived pictures hold no sentence.
+const PLAYER_MODULES = () => readdirSync(join(root, 'table'))
+  .filter(file => file.endsWith('.js') && !file.endsWith('.test.js') && !/^(admin|pilot)(-|\.)/.test(file))
+  .filter(file => !['page-art.js', 'battle-page-art.js'].includes(file))
+  .map(file => `table/${file}`);
+const PLAYER_PAGES = () => readdirSync(join(root, 'table'))
+  .filter(file => file.endsWith('.html') && !['admin.html', 'pilot.html'].includes(file))
+  .map(file => `table/${file}`);
+const ENGINEERS_WORDS = /(?<![\w-])hosts?(?![\w-])|\bpush[\s-]*services?\b/i;
 
 /** The source of a top-level function, from its declaration to the closing brace at the start of a line. */
 function functionSource(source, name) {
@@ -503,27 +506,35 @@ function functionSource(source, name) {
 
 const engineersWords = source => literals(source).map(({ text }) => text).filter(text => ENGINEERS_WORDS.test(text));
 
-test('no sentence of the notification modules tells a player "host" or "push service"', () => {
+// A page's text, its tags, comments and scripts taken out: what a person reads of the markup.
+const pageText = html => html
+  .replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ')
+  .replace(/<[^>]*\b(?:alt|title|aria-label|placeholder|content)="([^"]*)"[^>]*>/gi, ' $1 ').replace(/<[^>]+>/g, ' ');
+
+test('no sentence of a player page tells a player "host" or "push service"', () => {
   const found = [
-    ...NOTIFICATION_MODULES.flatMap(path => engineersWords(read(path)).map(text => `${path}: "${text}"`)),
-    ...NOTIFICATION_FUNCTIONS.flatMap(({ path, name }) => engineersWords(functionSource(read(path), name)).map(text => `${path} ${name}: "${text}"`)),
+    ...PLAYER_MODULES().flatMap(path => engineersWords(read(path)).map(text => `${path}: "${text}"`)),
+    ...PLAYER_PAGES().filter(path => ENGINEERS_WORDS.test(pageText(read(path)))).map(path => `${path}: the page's text`),
   ];
   assert.deepEqual(found, []);
 });
 
-test('the seat page\'s test is read whole, and a "host" put back in it is found', () => {
-  const body = functionSource(read('table/table.js'), 'testNotices');
-
-  assert.match(body, /^async function testNotices\(state\) \{/);
-  assert.match(body, /UNREACHABLE/);
-  assert.match(body, /\n\}\n$/);
-  assert.deepEqual(engineersWords(body.replace('UNREACHABLE;', "'Could not reach the host. Try again.';")), ['Could not reach the host. Try again.']);
+test('the player pages are every page but the admin\'s, and the scan reaches the seat page and the bell', () => {
+  const modules = PLAYER_MODULES();
+  for (const path of ['table/table.js', 'table/inbox.js', 'table/account.js', 'table/lobby.js', 'table/push.js', 'table/battle-services.js']) {
+    assert.ok(modules.includes(path), path);
+  }
+  assert.ok(!modules.some(path => /admin/.test(path)), 'an admin page is the operator\'s');
+  assert.ok(PLAYER_PAGES().includes('table/lobby.html'));
+  assert.ok(!PLAYER_PAGES().includes('table/admin.html'));
+  assert.deepEqual(engineersWords(read('table/table.js').replace('UNREACHABLE;', "'Could not reach the host. Try again.';")).slice(-1), ['Could not reach the host. Try again.']);
 });
 
-test('the notification modules\' scanner finds "host" and "push service" in every spelling, and not in "hosted"', () => {
+test('the player pages\' scanner finds "host" and "push service" in every spelling, and not in "hosted" or an id', () => {
   for (const text of ['Could not reach the host.', 'The HOST answered', 'Two Hosts', 'gone from its push service', 'Push-Service', 'push  services']) {
     assert.ok(ENGINEERS_WORDS.test(text), text);
   }
   assert.ok(!ENGINEERS_WORDS.test('the hosted table, or this computer at localhost, can notify.'));
+  assert.ok(!ENGINEERS_WORDS.test('<p id="host-notice" class="host-notice">'), 'an id is not a sentence');
   assert.deepEqual(literals("// the host\nconst a = 'Could not reach the host. Try again.'; b = /host/;").map(({ text }) => text), ['Could not reach the host. Try again.']);
 });

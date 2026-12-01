@@ -116,7 +116,7 @@ export async function accountRequest(path, body, fetchImpl = globalThis.fetch.bi
   let result, json = true;
   try { result = text ? JSON.parse(text) : {}; } catch { result = { message: text }; json = false; }
   if (!response.ok) {
-    const error = new Error(result.message || `The host answered ${response.status}. Try again.`);
+    const error = new Error(result.message || `The game answered ${response.status}. Try again.`);
     error.code = result.error;
     error.status = response.status;
     // Whether the words are the host's own sentence, not this page's stand-in: a notification page says its own (push.js).
@@ -417,8 +417,8 @@ export function mountAccount(doc, { request = accountRequest, readMe = () => req
       el('dev-sign-in').hidden = state.mode !== 'dev';
       drawWays(doc, state);
       // Unreachable is neither signed out nor accounts-off: no way in is offered, so the panel says why.
-      if (state.mode === 'unavailable') say('sign-in-problem', 'Could not reach the host to check your account. Reload the page to try again.');
-      else if (el('sign-in-problem').textContent.startsWith('Could not reach the host to check')) say('sign-in-problem');
+      if (state.mode === 'unavailable') say('sign-in-problem', 'Could not reach the game to check your account. Reload the page to try again.');
+      else if (el('sign-in-problem').textContent.startsWith('Could not reach the game to check')) say('sign-in-problem');
     }
     el('account').hidden = !state.account;
     // Somebody is signed in: a mark left by an earlier sign out is no goodbye any more.

@@ -270,7 +270,7 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
     {
         if (Negotiate is not { } negotiate)
         {
-            return StudioResponse.OfPlainText(404, "This host relays nothing: read the seat's events.");
+            return StudioResponse.OfPlainText(404, "The game relays nothing: read the seat's events.");
         }
 
         try
