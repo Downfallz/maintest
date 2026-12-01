@@ -377,14 +377,46 @@ test('at 1280 px beside the docked spell choice, a mouse reaches the sixth card 
   await expect.poll(inView).toBe(true);
   await expect(forward).toBeDisabled(); await expect(back).toBeEnabled();
   await sixth.locator('button').click(); await expect(sixth).toHaveAttribute('data-focused', 'true');
-  // The wheel: back to the start, then a vertical wheel over the row carries it sideways, and the page does not scroll.
-  await strip.evaluate(node => { node.style.scrollBehavior = 'auto'; node.scrollLeft = 0; node.dispatchEvent(new Event('scroll')); });
+  // The wheel: back to the start, then a vertical wheel over the row carries it sideways, a notch of 100 px and one
+  // of 53 each moving it past the row's snap points (#1319).
+  await strip.evaluate(node => { node.scrollLeft = 0; node.dispatchEvent(new Event('scroll')); });
   await expect(back).toBeDisabled();
   const { x, y, width, height } = await strip.boundingBox();
   await page.mouse.move(x + width / 2, y + height / 2);
-  for (let turn = 0; turn < 10 && !await inView(); turn++) { await page.mouse.wheel(0, 240); await page.clock.runFor(400); }
+  for (const notch of [53, 100]) {
+    const before = await strip.evaluate(node => node.scrollLeft);
+    await page.mouse.wheel(0, notch); await page.clock.runFor(400);
+    await expect.poll(() => strip.evaluate(node => node.scrollLeft)).toBeGreaterThan(before);
+  }
+  for (let turn = 0; turn < 20 && !await inView(); turn++) { await page.mouse.wheel(0, 100); await page.clock.runFor(400); }
   expect(await inView()).toBe(true);
-  expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0]);
+  // At the row's end the wheel is the page's again: the row no longer holds it.
+  await strip.evaluate(node => { node.scrollLeft = node.scrollWidth; });
+  const held = delta => strip.evaluate((node, deltaY) => !node.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true })), delta);
+  expect(await held(100)).toBe(false); expect(await held(-100)).toBe(true);
+});
+test('at 1280 px the arrows keep the keyboard\'s focus at the row\'s end, and the acting creature stays whole as the row narrows', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'A mouse, on a wide screen.');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const named = roster.map(one => ({ ...one, name: `${one.name} of the long ashen marches` }));
+  // The fourth creature acts: centred when its turn comes, and again once the docked sheet and the arrows narrow the row.
+  await mount(page, { board: { ...board, activationCursor: 3, allies: named.slice(0, 3), enemies: named.slice(3) }, feed: [], feedNext: 11,
+    waitingFor: 'Action', waitingCreature: 5, waitingAsked: 12,
+    options: { action: { creature: 5, spells: [{ spell: 'strike', legalTargets: { candidates: [1, 2, 3], minTargets: 1, maxTargets: 1 } }] } } });
+  await expect(page.locator('#combat-dialog')).toBeVisible();
+  const whole = () => page.evaluate(() => {
+    const row = document.getElementById('timeline').getBoundingClientRect(), card = document.querySelector('#timeline [aria-current="step"]').getBoundingClientRect();
+    return card.left >= row.left - 1 && card.right <= row.right + 1;
+  });
+  await expect(page.locator('#timeline-forward')).toBeVisible();
+  await expect.poll(whole).toBe(true);
+  // A keyboard presses an arrow to the row's end: the spent arrow hands its focus to the other one.
+  for (const [arrow, other] of [['#timeline-forward', 'timeline-back'], ['#timeline-back', 'timeline-forward']]) {
+    await page.locator(arrow).focus();
+    for (let press = 0; press < 8 && await page.locator(arrow).isEnabled(); press++) { await page.keyboard.press('Enter'); await page.clock.runFor(600); }
+    await expect(page.locator(arrow)).toBeDisabled();
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe(other);
+  }
 });
 test('on a phone the order row keeps no arrows: a swipe moves it', async ({ page }, info) => {
   test.skip(info.project.name === 'desktop', 'A touch screen.');

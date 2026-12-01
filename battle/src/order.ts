@@ -46,7 +46,11 @@ export function orderControls(reveal: ReturnType<typeof createBattleOrderReveal>
   function steps() {
     const room = strip.scrollWidth - strip.clientWidth;
     wrap.dataset.overflow = String(!strip.hidden && room > 1);
+    const focused = document.activeElement;
     back.disabled = strip.scrollLeft <= 1; forward.disabled = strip.scrollLeft >= room - 1;
+    // An arrow spent under the keyboard hands its focus to the other one, rather than to the page.
+    if (focused === forward && forward.disabled && !back.disabled) back.focus({ preventScroll: true });
+    else if (focused === back && back.disabled && !forward.disabled) forward.focus({ preventScroll: true });
   }
   const smooth = (): ScrollBehavior => el('battle').dataset.reducedMotion === 'true' ? 'auto' : 'smooth';
   back.addEventListener('click', () => strip.scrollBy({ left: -strip.clientWidth * 0.8, behavior: smooth() }));
@@ -57,7 +61,8 @@ export function orderControls(reveal: ReturnType<typeof createBattleOrderReveal>
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? strip.clientWidth : 1);
     const room = strip.scrollWidth - strip.clientWidth;
     if (room <= 1 || (delta < 0 && strip.scrollLeft <= 1) || (delta > 0 && strip.scrollLeft >= room - 1)) return;
-    event.preventDefault(); strip.scrollLeft += delta;
+    // scrollBy, not scrollLeft: the row's snap points pull a direct change back to where it was (a 100 px notch).
+    event.preventDefault(); strip.scrollBy({ left: delta, behavior: 'auto' });
   }, { passive: false });
   // The creature acting is centred when the turn moves, and again when the row's width changes (a sheet docks beside
   // it, the arrows come): never while the player scrolls it.

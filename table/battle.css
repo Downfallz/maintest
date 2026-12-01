@@ -19,6 +19,7 @@
    vertical wheel over the row turns sideways (order.ts). A touch screen swipes, and keeps the room. */
 .timeline-step { display: none; flex: none; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--gold); }
 .timeline-step:disabled { color: var(--muted); opacity: .45; }
+.timeline-step:focus-visible { outline: 2px solid var(--gold); outline-offset: -4px; }
 @media (hover: hover) and (pointer: fine) {
   #battle .timeline-wrap[data-overflow="true"] .timeline-step { display: grid; }
   #battle .timeline-wrap[data-overflow="true"] .timeline-step:not(:disabled):hover { background: #ffffff12; }
@@ -81,8 +82,10 @@
 .battle-actions .table-return { white-space: nowrap; }
 #combat-title { display: block; font: 16px var(--font-display); color: var(--gold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Where the estimate, titled with the spell, stands beside the heading, the heading names the caster alone (#1320);
-   a phone stacks the two and keeps both. */
-@media (min-width: 620px) { #battle[data-combat="targets"]:has(#combat-preview:not([hidden])) .combat-title-spell { display: none; } }
+   a phone stacks the two and keeps both. A screen reader still hears the heading whole. */
+@media (min-width: 620px) {
+  #battle[data-combat="targets"]:has(#combat-preview:not([hidden])) .combat-title-spell { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 #combat-selection { margin: 5px 0; color: var(--muted); font-size: 11px; }
 .combat-buttons { display: flex; gap: 5px; }
 .combat-buttons button { font-size: 12px; padding: 8px; }
