@@ -1,6 +1,6 @@
 # Plan: the match's frame after F6
 
-Status: accepted, 2026-12-01 (the owner settled the questions at the end). Nothing is built.
+Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 is built; M2 to M7 are not.
 
 ## What the owner asked for
 
@@ -75,6 +75,18 @@ Seven stages. The walk changes first, since every later stage films with it and 
    the motion list and the baseline in line. Film `upkeep`, `round-end` and `second-round` at 320, 390 and 1280 px and
    read them against `match.md`, `second-round` (#1325, comment). Tests: `node --test` on `scripts/ux`, the walks' own
    checks, `battle-pacing.spec.js`.
+
+   *Built (2026-12-01)*: `aNetworkAway` and its call in `roundEnd` are gone, and `ux-journey.test.js` refuses a network
+   held in the walk's scripts. The match was walked five times at 320 and 390 px each way (the access walk, the walk
+   under less motion, the measures), from `main` at `87559ec`: every walk reached all thirteen screens and pressed
+   nothing by script, Settings at 320 included. The access walk found the same lines five times, exactly the list's:
+   no line was added, cut or marked unsteady, and the unsteady lines stay as they were (some met in no walk, some in
+   all five). Nothing travelled under less motion. The measures agree but for the shift, by a hundredth; the
+   baseline's match section is the second walk. `upkeep`, `round-end` and `second-round` were filmed at 320, 390 and
+   1280 px and read against `match.md` by the session: F6's words are as the table says, and the countdown and the
+   toast at 1280 are filmed for the first time. Left: `round-end` reads one target under 44 px at both phone widths,
+   new since 2026-11-28 and not named by the measures; the plaques seen at 320 and 1280 are M2's and M3's. The
+   `ux-designer` did not read the film.
 2. **M2, the words on the field.** `/battle-pass` on the critical's word and a turnover's plaques (#1313): the craft
    book entry, the storyboard (questions 1 and 2), the build, the film strip at 320 and 390 by 568, the bench's short
    field and the middle of a row. Tests: `battle-playback.spec.js` reads the word clear of every rim and the plaque
