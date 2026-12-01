@@ -59,7 +59,14 @@ export function orderControls(reveal: ReturnType<typeof createBattleOrderReveal>
     if (room <= 1 || (delta < 0 && strip.scrollLeft <= 1) || (delta > 0 && strip.scrollLeft >= room - 1)) return;
     event.preventDefault(); strip.scrollLeft += delta;
   }, { passive: false });
-  new ResizeObserver(steps).observe(strip);
+  // The creature acting is centred when the turn moves, and again when the row's width changes (a sheet docks beside
+  // it, the arrows come): never while the player scrolls it.
+  function centre() {
+    const current = strip.querySelector<HTMLElement>('[aria-current="step"]');
+    if (current) strip.scrollLeft = Math.max(0, current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2);
+  }
+  let width = 0;
+  new ResizeObserver(() => { if (strip.clientWidth !== width) { width = strip.clientWidth; centre(); } steps(); }).observe(strip);
   const openers = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-order-open]'));
   openers.forEach(button => button.addEventListener('click', () => show()));
   el('order-close').addEventListener('click', () => dialog.close());
@@ -196,10 +203,7 @@ export function orderControls(reveal: ReturnType<typeof createBattleOrderReveal>
       // The creature acting is brought into the strip's view when the turn moves, never while the player scrolls it.
       const current = el('timeline').querySelector<HTMLElement>('[aria-current="step"]');
       const turn = current?.querySelector<HTMLElement>('[data-order-creature]')?.dataset.orderCreature ?? '';
-      if (current && turn !== shownTurn) {
-        const strip = el('timeline');
-        strip.scrollLeft = Math.max(0, current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2);
-      }
+      if (current && turn !== shownTurn) centre();
       shownTurn = turn; steps();
       if (focus) el(parent).querySelector<HTMLButtonElement>(`[data-order-creature="${focus}"]`)?.focus({ preventScroll: true });
     }
