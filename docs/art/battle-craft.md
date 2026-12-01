@@ -716,6 +716,28 @@ bake the drawing to a texture first, or filter a container.
   is drawn just under the kit's particles (depth 1999.5 against 2000 and 2001): its strokes are opaque on a dark
   edge, and beads or motes drawn under them showed only beside them (#942).
 
+### A word over a figure
+
+- **What**: a short word the field writes on a creature (a critical's `Crit!`, a turnover's `Defense Buff ends`)
+  stands on a plain dark plate, not on the painting: text on a busy scene reads only on a high-contrast ground, at
+  least 4.5:1. The word labels its figure and never hides it: it stands above the figure's rim when there is room,
+  beside the head when there is not, and whole inside the field always (*house*). It does not travel; a figure
+  that moves passes over it (*house*).
+- **Source**: [Provide high contrast between text/UI and background](https://gameaccessibilityguidelines.com/provide-high-contrast-between-text-and-background/),
+  Game Accessibility Guidelines: "place your text and UI elements on a plain high contrast background", at "at
+  least 4.5:1"; [Xbox Accessibility Guideline 101](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/101),
+  Microsoft: text in the gameplay space outlined or on a semi-opaque background, and its minimum sizes.
+- **Phaser**: a `Phaser.GameObjects.Text` with `Phaser.Types.GameObjects.Text.TextStyle.backgroundColor` for the
+  plate, drawn at twice its size with `Phaser.GameObjects.Text#setResolution`, and placed in depth with
+  `Phaser.GameObjects.Text#setDepth`: above the figures at rest, just under a figure away from home. A plate of
+  several lines is a `Phaser.GameObjects.Container` of a `Phaser.GameObjects.Graphics` and its texts.
+- **Cost**: one texture and one draw call a word. Its texture is drawn again only when its size changes.
+- **Reduced motion**: the word is simply there, at its full size and alpha, for as long as its result is read.
+- **Here**: the critical's word (`battle/src/crit-mark.ts`, ADR 0208) and a turnover's plaques
+  (`battle/src/upkeep-markers.ts`), placed by `calloutSpot` (`table/battle-layout.js`) and kept inside the field
+  across and down (M2 of `docs/art/match-frame-follow-ups-plan.md`). Their storyboards are in
+  `docs/art/storyboards/movement.md`.
+
 ### Shape before colour
 
 - **What**: no information rests on colour alone. Shape, pattern or text says it first; colour confirms it.
