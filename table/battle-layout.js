@@ -57,6 +57,12 @@ export function strikeApproach(actor, target) {
 // right would leave the field (docs/art/storyboards/movement.md, "A critical's word"; the craft book, "A word over a
 // figure"). `fieldWidth` is in the world's pixels, as `home` is, not the canvas's.
 export const CALLOUT_CLEAR = 6;
+// The side a word beside the head takes: the right when it fits, else the left, else the roomier one kept inside.
+function besideX(right, left, half, fieldWidth, inside) {
+  if (right + half <= fieldWidth) return right;
+  if (left - half >= 0) return left;
+  return inside(fieldWidth - right >= left ? right : left);
+}
 /**
  * @param {{ x: number, y: number, size: number }} home
  * @param {number} wordsWidth
@@ -75,8 +81,5 @@ export function calloutSpot(home, wordsWidth, fieldWidth, head = null) {
   if (!head?.halfWidth || y >= top) return { x: inside(over), y: Math.max(top, y), size, type, beside: false };
   const gap = head.halfWidth + CALLOUT_CLEAR + wordsWidth / 2;
   const right = home.x + gap, left = home.x - gap;
-  const x = right + half <= fieldWidth ? right
-    : left - half >= 0 ? left
-      : inside(fieldWidth - right >= left ? right : left);
-  return { x, y: Math.max(top, home.y - head.rise + head.wordsHeight / 2), size, type, beside: true };
+  return { x: besideX(right, left, half, fieldWidth, inside), y: Math.max(top, home.y - head.rise + head.wordsHeight / 2), size, type, beside: true };
 }
