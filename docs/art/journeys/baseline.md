@@ -246,12 +246,12 @@ At 390 by 844:
 
 ## The match
 
-The match's lines are the walk of M1 of [the match's frame after F6](../match-frame-follow-ups-plan.md), 2026-12-01:
-the first without the walk's network away (#1337), on its branch from `main` at `87559ec`, the second of five walks
-at each width. The five measure the same on every screen but the shift, which moves by a hundredth; the access walk
-finds the same lines five times, and under less motion nothing travels. The walk of `28f2dc2` (2026-11-19) and
-`round-end`'s first film (#1308, 2026-11-28) are in this page's history. At both widths the walk pressed every
-control as a player would: nothing was out of reach.
+The match's lines come from M1 of [the match's frame after F6](../match-frame-follow-ups-plan.md), walked on
+2026-12-01 from `main` at `87559ec`. It is the first walk without the network away (#1337), and the second of five
+walks at each width. The five walks measure the same on every screen except the shift, which differs by a hundredth.
+The access walk finds the same lines all five times. Under less motion, nothing travels. The walk of `28f2dc2`
+(2026-11-19) and the first film of `round-end` (#1308, 2026-11-28) are in this page's history. At both widths the
+walk had nothing to press by script: every control was in a player's reach.
 
 At 320 by 568:
 

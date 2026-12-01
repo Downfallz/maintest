@@ -744,7 +744,7 @@ they are seen.
 - **Order**: the bar's `03` over `END`; the order row, every place played; the plaques (`Defense Buff ends`);
   the dock's card: `ROUND SUMMARY · 1 MORE`, `Round end`, `2 conditions ended`.
 - **Budget**: 79 words at 320 px and 95 at 390, as filmed on 2026-11-28; nothing is added here. M1's film of
-  2026-12-01, the walk without a network away (#1337): 78 at 320, 94 at 390 and 102 at 1280.
+  2026-12-01 (the walk without the network away, #1337): 78 words at 320 px, 94 at 390 and 102 at 1280.
 
 ### Pictures
 
@@ -772,16 +772,16 @@ None: there is no beat of the frame's to reduce.
 - **Focus**: stays where it was; Next is reached in the dock.
 - **Names**: the round button speaks "Round 03 End, where you are"; the card says "2 conditions ended".
 - **Announced**: the reading's summary, once, in `#playback-announcement`.
-- **Targets**: 44 px (0 under, of 22 at 320 and 23 at 390, on 2026-11-28). M1's five walks read one under at
-  both widths (1 of 22, 1 of 23), the same in each, and none of 25 at 1280; the measures do not name it.
+- **Targets**: 44 px (0 under, of 22 at 320 and 23 at 390, on 2026-11-28). In M1's five walks one target is
+  under 44 px at both widths (1 of 22, 1 of 23), every time. At 1280 none of 25 is under. The measures count it but do not say which control it is.
 
 ### Cost
 
 - **Bytes**: none.
 - **Largest paint**: not this screen's.
 - **Shift**: 0.17 summed at 320 and 0.10 at 390 as the walk reaches it, two more rounds played since `second-round`
-  (0.04 and 0.03 there in the same film, where the brief said 0.07 and 0.06). M1's walks read 0.19 at 320 and 0.11
-  at 390 (0.05 and 0.03 at `second-round`), and 0.31 at 1280 (0.10 at `second-round`).
+  (0.04 and 0.03 there in the same film, where the brief said 0.07 and 0.06). M1's walks measure a shift of 0.19 at
+  320 and 0.11 at 390 (0.05 and 0.03 at `second-round`), and 0.31 at 1280 (0.10 at `second-round`).
 
 ### Left
 
@@ -790,14 +790,18 @@ None: there is no beat of the frame's to reduce.
 - The `ux-designer` did not read this screen's sheet: the session wrote this section from the film.
 - From 760 px the long form (`ROUND END`; `2 CONDITIONS ENDED` before 2026-11-30) is seen at 1280 px on `round-end` (F5); between 760 and 1279 px
   it is held by `battle-density.spec.js`, not filmed.
-- **F6's words, filmed (M1 of [the match's frame after F6](../match-frame-follow-ups-plan.md), 2026-12-01).** The
-  walk without a network away (#1337) at 320, 390 and 1280 px, read against `second-round`'s table: `upkeep` shows
-  `01` over `START` (`ROUND START` at 1280) beside the receipt `Round 1 · Start`, `+2 energy each · 6 creatures`,
-  `This is a mutation round.`; `round-end` shows `03` over `END` (`ROUND END` at 1280) beside the card
-  `ROUND SUMMARY · 1 MORE`, `Round end`, `2 conditions ended`; `second-round` shows `02` over `COMMAND`, and at 1280
-  `COMMAND · MUTATION NEXT ROUND` and the toast `NEW ROUND`, `Round 2`, the first film of either. Each matches the
-  table; the bar says the moment alone. Read by the session, not by the `ux-designer`.
-- Seen in the same film and left to their stages: at 320 the leftmost plaque (`Defense Buff ends`) still stands on the
-  screen's left edge (M2); at 1280 both plaques stand over the back row, about 150 px above Creature 1, whose
-  conditions ended (M3).
-- The one target under 44 px at 320 and 390 is new since 2026-11-28 and not named by the measures: an issue.
+- **F6's words, filmed** (M1 of [the match's frame after F6](../match-frame-follow-ups-plan.md), 2026-12-01). The
+  walk without the network away (#1337) was filmed at 320, 390 and 1280 px and read against `second-round`'s table.
+  Each screen matches the table, and the bar names the moment and nothing more. The session read the film, not the
+  `ux-designer`.
+  - `upkeep`: `01` over `START` (`ROUND START` at 1280), beside the receipt `Round 1 · Start`,
+    `+2 energy each · 6 creatures`, `This is a mutation round.`
+  - `round-end`: `03` over `END` (`ROUND END` at 1280), beside the card `ROUND SUMMARY · 1 MORE`, `Round end`,
+    `2 conditions ended`.
+  - `second-round`: `02` over `COMMAND`. At 1280 also `COMMAND · MUTATION NEXT ROUND` and the toast `NEW ROUND`,
+    `Round 2`, each filmed for the first time.
+- Seen in the same film and left to their stages. At 320 the leftmost plaque (`Defense Buff ends`) still touches the
+  screen's left edge (M2). At 1280 both plaques sit over the back row, about 150 px above Creature 1, the creature
+  whose conditions ended (M3).
+- The one target under 44 px at 320 and 390 (**Accessibility** above) is new since 2026-11-28; the measures count it
+  but do not say which control it is: #1352.
