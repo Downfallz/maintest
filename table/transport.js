@@ -9,7 +9,7 @@ export { parseEvents };
 // one, so a transport that could change seats would only ever be able to ask for a 403.
 export function httpTransport(seat, token, fetchImpl = globalThis.fetch.bind(globalThis)) {
   if (seat !== 'player1' && seat !== 'player2') throw new Error(`'${seat}' is neither player1 nor player2.`);
-  if (!token) throw new Error('A transport needs the seat token the host printed.');
+  if (!token) throw new Error('A transport needs a seat token.');
 
   async function send(method, path, body, { keepalive = false } = {}) {
     const options = { method, headers: { 'X-Seat-Token': token } };

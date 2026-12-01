@@ -102,8 +102,8 @@ export function createBattleServices({ onChange, scope = globalThis }) {
       // sentence, so the page and Settings never say it two ways (#1233); the page's copy only when it sends none.
       const unknown = answers.find(answer => answer.body?.error === 'Lobby.UnknownPushService');
       context.message = unknown
-        ? unknown.body.message || 'This browser\'s notification service is not one this table can send to. Try another browser.'
-        : 'This table could not save notifications. Try again.';
+        ? unknown.body.message || 'This browser\'s notification service is not one the game can send to. Try another browser.'
+        : 'The game could not save notifications. Try again.';
     }
   }
   async function toggle() {

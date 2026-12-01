@@ -7,10 +7,10 @@ internal sealed record PushTest(bool Sent, string Message)
     /// What the subscribe routes and the push tests say of a push service this host does not send to, in a player's words
     /// (#1233): Settings and the seat page show it as it is, and the battle view says the same sentence.
     /// </summary>
-    public const string UnknownServiceMessage = "This browser's notification service is not one this table can send to. Try another browser.";
+    public const string UnknownServiceMessage = "This browser's notification service is not one the game can send to. Try another browser.";
 
     /// <summary>What the subscribe routes and the push tests say on a host given no push keys (#1266).</summary>
-    public const string NoNoticesMessage = "This table sends no notifications.";
+    public const string NoNoticesMessage = "The game sends no notifications.";
 
     /// <summary>
     /// What Settings' subscribe route says of a subscription its notification service said was gone (#1266), naming

@@ -38,7 +38,7 @@ export async function lobbyRequest(path, body, token, fetchImpl = globalThis.fet
   const text = await response.text();
   let result;
   try { result = text ? JSON.parse(text) : {}; } catch { result = { message: text }; }
-  if (!response.ok) throw new Error(result.message || `The host answered ${response.status}. Try again.`);
+  if (!response.ok) throw new Error(result.message || `The game answered ${response.status}. Try again.`);
   return result;
 }
 
@@ -374,7 +374,7 @@ export function challengeRequest(opponent) {
 // Empty at rest (UX9): the host's count of every table read as the player's own on an empty home, and was said
 // again on every change. Find an opponent counts the tables; the featured space says a turn that arrives.
 function statusText(state) {
-  return state.recording ? '' : 'This host is not saving games. New tables are unavailable until recording is enabled.';
+  return state.recording ? '' : 'The game is not recording matches. New tables are unavailable until recording is enabled.';
 }
 
 // The widths a card's and a finished row's ground are drawn at, as table/lobby.css lays Your games (cards at least
@@ -472,7 +472,7 @@ export function mountLobby(doc, location, storage, { changes = onLobbyChange, fe
       button.disabled = true;
       problem();
       try { await lobbyRequest(path, body, undefined, undefined, method); await refresh(); }
-      catch (error) { problem(error.message || 'Could not reach the host. Try again.'); }
+      catch (error) { problem(error.message || 'Could not reach the game. Try again.'); }
       finally { busy = false; button.disabled = false; }
     });
     return button;

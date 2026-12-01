@@ -78,7 +78,7 @@ export function mountFriends(doc, { request = accountRequest, nav = globalThis.n
         problem();
         await act();
         await refresh(true);
-      } catch (error) { problem(error.message || 'Could not reach the host. Try again.'); }
+      } catch (error) { problem(error.message || 'Could not reach the game. Try again.'); }
       finally { busy = false; button.disabled = false; }
     });
     return button;

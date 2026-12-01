@@ -200,7 +200,7 @@ test('a browser that cannot push is read once the host\'s key is, so the offer c
 });
 
 test('a test on a push service the host does not send to turns the switch off and lets go of the browser\'s subscription (#1209)', async () => {
-  const refused = Object.assign(new Error('This browser\'s notification service is not one this table can send to. Try another browser.'), { status: 400, code: 'Account.UnknownPushService', own: true });
+  const refused = Object.assign(new Error('This browser\'s notification service is not one the game can send to. Try another browser.'), { status: 400, code: 'Account.UnknownPushService', own: true });
   const h = harness({ testRefused: refused });
   h.devices.setAccount({ id: 'acct_mark' });
   await settled();
@@ -210,18 +210,19 @@ test('a test on a push service the host does not send to turns the switch off an
 
   assert.equal(h.calls.at(-1), 'unsubscribe');
   assert.equal(h.elements['device-toggle'].checked, false);
-  assert.match(h.elements['device-result'].textContent, /not one this table can send to/);
+  assert.match(h.elements['device-result'].textContent, /not one the game can send to/);
 });
 
-test('a test that never reaches the table says so in the player\'s words, not the browser\'s (#1266)', async () => {
-  const h = harness({ testRefused: new TypeError('Failed to fetch') });
+test('a test that never reaches the game says so in the player\'s words, not the browser\'s (#1266)', async () => {
+  // As `accountRequest` throws it for a fetch that never arrived (#1288).
+  const h = harness({ testRefused: Object.assign(new TypeError('Failed to fetch'), { unreached: true }) });
   h.devices.setAccount({ id: 'acct_mark' });
   await settled();
 
   h.listeners['device-test:click']();
   await settled();
 
-  assert.equal(h.elements['device-result'].textContent, 'Could not reach this table. Try again.');
+  assert.equal(h.elements['device-result'].textContent, 'Could not reach the game. Try again.');
 });
 
 test('a refusal with no sentence of the table\'s own says this table answered, not the host (#1266)', async () => {
@@ -235,8 +236,8 @@ test('a refusal with no sentence of the table\'s own says this table answered, n
   h.listeners['device-test:click']();
   await settled();
 
-  assert.equal(h.elements['device-result'].textContent, 'This table answered 503.');
-  assert.equal(reachProblem(page), 'This table answered 502.');
+  assert.equal(h.elements['device-result'].textContent, 'The game answered 503.');
+  assert.equal(reachProblem(page), 'The game answered 502.');
 });
 
 test('a browser that will not subscribe is said in the page\'s words, not its own "push service"', () => {

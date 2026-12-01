@@ -233,7 +233,7 @@ internal sealed class HttpHost : IDisposable
                 // this machine (#692), so it goes to the console, which the operator reads, and never to the
                 // answer. One line, because the ops report reads the console a line at a time.
                 await Console.Error.WriteLineAsync($"  {context.Request.HttpMethod} {Loggable(context.Request.Url?.AbsolutePath)} failed: {OneLine(exception)}");
-                response = Problem(500, "Host.Unexpected", "Something went wrong on the host. Try again later.");
+                response = Problem(500, "Host.Unexpected", "Something went wrong. Try again later.");
             }
         }
 

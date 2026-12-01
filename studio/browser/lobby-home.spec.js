@@ -1043,7 +1043,7 @@ test('a player with no ranked game reads one empty state and the action that fil
 
 test('an account host that cannot be reached says so instead of offering a sign-in with no way in', async ({ page }) => {
   const state = await home(page, { account: null, mode: 'google', meDown: true });
-  await expect(page.locator('#sign-in-problem')).toHaveText('Could not reach the host to check your account. Reload the page to try again.');
+  await expect(page.locator('#sign-in-problem')).toHaveText('Could not reach the game to check your account. Reload the page to try again.');
   await expect(page.locator('#home-games')).toBeHidden();
   expect(state.errors).toEqual([]);
 });

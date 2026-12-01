@@ -124,9 +124,9 @@ test('each refusal reads as a sentence the player can act on', () => {
   assert.equal(refusalSentence(403, { error: 'Feedback.NotYourSeat' }), 'This seat belongs to another player.');
   assert.equal(refusalSentence(400, { error: 'Feedback.Invalid', message: 'Write between 10 and 2000 characters.' }), 'Write between 10 and 2000 characters.');
   assert.equal(refusalSentence(503, { error: 'Feedback.Unavailable' }), 'Your feedback could not be kept just now. Try again in a few minutes.');
-  assert.equal(refusalSentence(404, null), 'This table keeps no feedback.');
-  assert.equal(refusalSentence(0, null), 'The host did not answer. Your words are kept here: try again.');
-  assert.equal(refusalSentence(500, null), 'The host did not answer. Your words are kept here: try again.');
+  assert.equal(refusalSentence(404, null), 'The game keeps no feedback.');
+  assert.equal(refusalSentence(0, null), 'The game did not answer. Your words are kept here: try again.');
+  assert.equal(refusalSentence(500, null), 'The game did not answer. Your words are kept here: try again.');
 });
 
 test('only the mute, and a guest the host keeps out, hide the entry', () => {

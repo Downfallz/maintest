@@ -485,45 +485,83 @@ test('a moment\'s old word is found as a label of one word and in a tutorial\'s 
   ]);
 });
 
-// The notification modules speak of "this table" and of a "notification service" (player-terminology.md,
-// ## Notifications, #1233, #1266): the host and the push service are the engineers' words.
-const NOTIFICATION_MODULES = ['table/push.js', 'table/devices.js', 'table/battle-services.js'];
-const ENGINEERS_WORDS = /\bhosts?\b|\bpush[\s-]*services?\b/i;
-
-// The seat page's own test of its notifications, in table.js: that function alone, as the page's other sentences
-// about the host are not yet settled (player-terminology.md).
-const NOTIFICATION_FUNCTIONS = [{ path: 'table/table.js', name: 'testNotices' }];
-
-/** The source of a top-level function, from its declaration to the closing brace at the start of a line. */
-function functionSource(source, name) {
-  const start = source.search(new RegExp(`^(?:async )?function ${name}\\(`, 'm'));
-  assert.ok(start >= 0, `no function ${name}`);
-  return source.slice(start, source.indexOf('\n}\n', start) + 3);
-}
+// Every page a player reads speaks of "the game" and of a "notification service" (player-terminology.md,
+// ## The game, ## Notifications, #1233, #1266, #1288): the host and the push service are the engineers' words. The
+// admin pages and the pilot's speak to the operator, for whom "host" is the right word; the derived pictures hold no
+// sentence. The battle view's own sources are read too, as are the host's refusals to a player.
+const PLAYER_MODULES = () => [
+  ...readdirSync(join(root, 'table'))
+    .filter(file => file.endsWith('.js') && !file.endsWith('.test.js') && !/^(admin|pilot)(-|\.)/.test(file))
+    .filter(file => !['page-art.js', 'battle-page-art.js'].includes(file))
+    .map(file => `table/${file}`),
+  ...readdirSync(join(root, 'battle/src')).filter(file => file.endsWith('.ts') && !file.endsWith('.test.ts')).map(file => `battle/src/${file}`),
+];
+const PLAYER_PAGES = () => readdirSync(join(root, 'table'))
+  .filter(file => file.endsWith('.html') && !['admin.html', 'pilot.html'].includes(file))
+  .map(file => `table/${file}`);
+// The host's files whose refusals a player's page shows (`message`, read by `accountRequest` and the pages). The
+// admin's, the pilot's, the console's practice and the session viewer are the operator's, in other files.
+const PLAYER_ROUTES = ['Hosting/HttpHost.cs', 'Table/AccountApi.cs', 'Table/LobbyApi.cs', 'Table/TableApi.cs', 'Table/TableServer.cs',
+  'Table/ScenariosApi.cs', 'Table/ScenarioPractices.cs', 'Table/PushTest.cs'].map(file => `src/DownfallArena.Cli/${file}`);
+const ENGINEERS_WORDS = /(?<![\w-])hosts?(?![\w-])|\bpush[\s-]*services?\b/i;
 
 const engineersWords = source => literals(source).map(({ text }) => text).filter(text => ENGINEERS_WORDS.test(text));
 
-test('no sentence of the notification modules tells a player "host" or "push service"', () => {
+// The string literals of a C# file a person may read: not its comments, nor what it writes to the console, which
+// the operator reads, nor an exception's text, which a bug throws and `HttpHost` never answers (#692).
+const csharpSentences = source => source.split('\n')
+  .filter(line => !/^\s*\/\//.test(line) && !/Console\.|Said\(|throw new/.test(line))
+  .flatMap(line => [...line.matchAll(/\$?"((?:[^"\\]|\\.)*)"/g)].map(match => match[1]));
+
+// A page's text, its tags, comments and scripts taken out: what a person reads of the markup, its text attributes too.
+const pageText = html => html
+  .replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ')
+  .replace(/<[^>]+>/g, tag => ` ${[...tag.matchAll(/\b(?:alt|title|aria-label|placeholder|content|value)="([^"]*)"/gi)].map(match => match[1]).join(' ')} `);
+
+test('no sentence of a player page tells a player "host" or "push service"', () => {
   const found = [
-    ...NOTIFICATION_MODULES.flatMap(path => engineersWords(read(path)).map(text => `${path}: "${text}"`)),
-    ...NOTIFICATION_FUNCTIONS.flatMap(({ path, name }) => engineersWords(functionSource(read(path), name)).map(text => `${path} ${name}: "${text}"`)),
+    ...PLAYER_MODULES().flatMap(path => engineersWords(read(path)).map(text => `${path}: "${text}"`)),
+    ...PLAYER_PAGES().filter(path => ENGINEERS_WORDS.test(pageText(read(path)))).map(path => `${path}: the page's text`),
   ];
   assert.deepEqual(found, []);
 });
 
-test('the seat page\'s test is read whole, and a "host" put back in it is found', () => {
-  const body = functionSource(read('table/table.js'), 'testNotices');
-
-  assert.match(body, /^async function testNotices\(state\) \{/);
-  assert.match(body, /UNREACHABLE/);
-  assert.match(body, /\n\}\n$/);
-  assert.deepEqual(engineersWords(body.replace('UNREACHABLE;', "'Could not reach the host. Try again.';")), ['Could not reach the host. Try again.']);
+test('no refusal of the host to a player tells them "host" or "push service"', () => {
+  const found = PLAYER_ROUTES.flatMap(path => csharpSentences(read(path))
+    .filter(text => ENGINEERS_WORDS.test(text) && !/^\w+\.\w+$/.test(text)).map(text => `${path}: "${text}"`));
+  assert.deepEqual(found, []);
 });
 
-test('the notification modules\' scanner finds "host" and "push service" in every spelling, and not in "hosted"', () => {
+test('the player pages are every page but the operator\'s, and the scan reaches the seat page, the bell and the battle view', () => {
+  const modules = PLAYER_MODULES();
+  for (const path of ['table/table.js', 'table/inbox.js', 'table/account.js', 'table/lobby.js', 'table/push.js', 'table/battle-services.js', 'battle/src/live.ts']) {
+    assert.ok(modules.includes(path), path);
+  }
+  assert.ok(!modules.some(path => /admin|pilot/.test(path)), 'an admin page is the operator\'s');
+  assert.ok(PLAYER_PAGES().includes('table/lobby.html'));
+  assert.ok(!PLAYER_PAGES().includes('table/admin.html'));
+  assert.deepEqual(engineersWords(read('table/table.js').replace('UNREACHABLE;', "'Could not reach the host. Try again.';")), ['Could not reach the host. Try again.']);
+});
+
+test('the host\'s sentences are read, not its comments, its console or its error codes', () => {
+  const source = '// the host\n    Console.WriteLine("the host");\n    throw new ArgumentException("A host with accounts off.");\n    return Problem(404, "Account.UnknownPushService", "This host keeps no notices.");';
+  assert.deepEqual(csharpSentences(source), ['Account.UnknownPushService', 'This host keeps no notices.']);
+  assert.deepEqual(csharpSentences(source).filter(text => ENGINEERS_WORDS.test(text) && !/^\w+\.\w+$/.test(text)), ['This host keeps no notices.']);
+  assert.deepEqual(csharpSentences(read('src/DownfallArena.Cli/Table/AccountApi.cs').replace('"The game keeps no notices."', '"This host keeps no notices."'))
+    .filter(text => ENGINEERS_WORDS.test(text) && !/^\w+\.\w+$/.test(text)), ['This host keeps no notices.']);
+});
+
+test('a page\'s text holds its words and every text attribute of a tag, not its ids', () => {
+  assert.ok(ENGINEERS_WORDS.test(pageText('<b title="t" aria-label="the host">x</b>')));
+  assert.ok(ENGINEERS_WORDS.test(pageText('<p>Confirmed by the host</p>')));
+  assert.ok(!ENGINEERS_WORDS.test(pageText('<p id="host-notice" class="host" data-x="the host">x</p><!-- the host --><script>"the host"</script>')));
+});
+
+test('the player pages\' scanner finds "host" and "push service" in every spelling, and not in "hosted" or an id', () => {
   for (const text of ['Could not reach the host.', 'The HOST answered', 'Two Hosts', 'gone from its push service', 'Push-Service', 'push  services']) {
     assert.ok(ENGINEERS_WORDS.test(text), text);
   }
   assert.ok(!ENGINEERS_WORDS.test('the hosted table, or this computer at localhost, can notify.'));
+  assert.ok(!ENGINEERS_WORDS.test('<p id="host-notice" class="host-notice">'), 'an id is not a sentence');
   assert.deepEqual(literals("// the host\nconst a = 'Could not reach the host. Try again.'; b = /host/;").map(({ text }) => text), ['Could not reach the host. Try again.']);
 });

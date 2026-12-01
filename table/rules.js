@@ -482,7 +482,7 @@ function keep(win, language) {
 // A book and whether it is the device's kept copy.
 async function bookIn(language) {
   const response = await fetch(bookFile(language), { credentials: 'same-origin' });
-  if (!response.ok) throw new Error(`The host answered ${response.status}.`);
+  if (!response.ok) throw new Error(`The game answered ${response.status}.`);
   return { book: await response.json(), kept: isKeptCopy(response.headers) };
 }
 

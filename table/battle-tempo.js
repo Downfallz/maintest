@@ -142,7 +142,7 @@ export function createBattleTempo({ connection, onChange, visible = () => true }
       pending = { key: question, creature, speed, missing: [...missing], succeeded: false };
       const result = await connection.submit({ kind: 'Speed', creature, speed, asked });
       if (context !== generation || !batch) return;
-      if (!result?.ok) { interrupt(result?.body?.message ?? 'The host could not confirm this tempo. Review the refreshed board.', true); return; }
+      if (!result?.ok) { interrupt(result?.body?.message ?? 'The game could not confirm this tempo. Review the refreshed board.', true); return; }
       pending.succeeded = true;
     } catch {
       if (context === generation) interrupt('Connection lost. This tempo may have arrived; review the refreshed board before continuing.', true);

@@ -179,7 +179,7 @@ async function reviewAndReplay(page, latest, info, actions) {
   }
   await expect(page.locator('#replay-position')).toHaveText(/ (\d+) of \1$/);
   if (latest.outcome.reason === 'Elimination') expect(defeated).toBeGreaterThan(0);
-  await expect(page.locator('#replay-note')).toHaveText('Final public battlefield confirmed by the host.');
+  await expect(page.locator('#replay-note')).toHaveText('Final public battlefield confirmed by the game.');
   await Promise.all([...latest.board.allies, ...latest.board.enemies].map(one => expect(page.locator(`[data-creature="${one.id}"] .creature-stats`)).toContainText(`${one.health}/${one.maxHealth} HP`)));
   await page.locator('#replay-close').click(); await expect(page.locator('#match-dialog')).toBeVisible();
 }

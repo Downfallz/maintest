@@ -311,3 +311,12 @@ test('Microsoft\'s button leaves for personal accounts\' authorize page with its
   assert.equal(url.searchParams.get('state'), kept.state);
   assert.equal(session.kept.has('downfall.discordSignIn'), false);
 });
+
+test('a fetch that never reached the game is marked unreached, and a refusal is not (#1288)', async () => {
+  await assert.rejects(accountRequest('/api/account', undefined, async () => { throw new TypeError('Failed to fetch'); }),
+    error => error instanceof TypeError && error.unreached === true);
+  const refused = { ok: false, status: 503, text: async () => '', headers: { get: () => null } };
+  await assert.rejects(accountRequest('/api/account', undefined, async () => refused),
+    error => error.status === 503 && error.unreached === undefined && error.message === 'The game answered 503. Try again.');
+});
+

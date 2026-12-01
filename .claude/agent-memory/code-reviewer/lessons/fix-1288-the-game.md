@@ -1,0 +1,2 @@
+- A wording sweep over `table/*.js` misses the battle view's own sentences in `battle/src/*.ts` (built into `table/battle-build/`, which the scan never reads) and the shared 500 in `Hosting/HttpHost.cs`: grep `battle/src` and `HttpHost` too (#1288, 48c029e).
+- A terminology guard that scans only `table/` leaves the host's C# refusals unguarded: ask for a Cli test, or a scan of the non-admin `Table/*.cs` sentences, when a PR rewords them (#1288, 48c029e).

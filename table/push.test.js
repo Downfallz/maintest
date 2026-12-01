@@ -70,21 +70,25 @@ test('the test reads the two notices together: the page\'s own, the host\'s, and
 
 test('a test answer means the host forgot the subscription when it is gone or on a push service the host does not send to', () => {
   assert.equal(testForgot({ status: 502, message: 'This subscription is gone. Tap "Notify me when it\'s my turn" again.' }), true);
-  assert.equal(testForgot({ status: 400, error: 'Account.UnknownPushService', message: 'This browser\'s notification service is not one this table can send to. Try another browser.' }), true);
-  assert.equal(testForgot({ status: 400, error: 'Lobby.UnknownPushService', message: 'This browser\'s notification service is not one this table can send to. Try another browser.' }), true);
+  assert.equal(testForgot({ status: 400, error: 'Account.UnknownPushService', message: 'This browser\'s notification service is not one the game can send to. Try another browser.' }), true);
+  assert.equal(testForgot({ status: 400, error: 'Lobby.UnknownPushService', message: 'This browser\'s notification service is not one the game can send to. Try another browser.' }), true);
   assert.equal(testForgot({ status: 502, message: 'The notification service refused it (403).' }), false);
   assert.equal(testForgot({ status: 400, error: 'Account.BadRequest', message: 'gone' }), false);
   assert.equal(testForgot({ status: 502, message: 'This seat has no subscription: tap "Notify me when it\'s my turn" first.' }), false);
   assert.equal(testForgot(), false);
 });
 
-test('a request that never reached the table says so, and a refusal says the table\'s own sentence (#1266)', () => {
-  assert.equal(reachProblem(new TypeError('Failed to fetch')), UNREACHABLE);
-  assert.equal(reachProblem(new TypeError('NetworkError when attempting to fetch resource.')), UNREACHABLE);
+test('a request that never reached the game says so, and a refusal says the game\'s own sentence (#1266, #1288)', () => {
+  assert.equal(reachProblem(Object.assign(new TypeError('Failed to fetch'), { unreached: true })), UNREACHABLE);
+  assert.equal(reachProblem(Object.assign(new TypeError('NetworkError when attempting to fetch resource.'), { unreached: true })), UNREACHABLE);
   assert.equal(reachProblem(new Error('')), UNREACHABLE);
   assert.equal(reachProblem(undefined), UNREACHABLE);
-  assert.equal(reachProblem(Object.assign(new Error('This table sends no notifications.'), { status: 404, own: true })), 'This table sends no notifications.');
-  assert.equal(reachProblem(Object.assign(new Error('The host answered 503. Try again.'), { status: 503, own: false })), 'This table answered 503.');
-  assert.equal(UNREACHABLE, 'Could not reach this table. Try again.');
-  assert.equal(answeredWith(503), 'This table answered 503.');
+  assert.equal(reachProblem(Object.assign(new Error('The game sends no notifications.'), { status: 404, own: true })), 'The game sends no notifications.');
+  assert.equal(reachProblem(Object.assign(new Error('The game answered 503. Try again.'), { status: 503, own: false })), 'The game answered 503.');
+  assert.equal(UNREACHABLE, 'Could not reach the game. Try again.');
+  assert.equal(answeredWith(503), 'The game answered 503.');
+});
+
+test('a bug of the page\'s own code is not read as a game out of reach (#1288)', () => {
+  assert.equal(reachProblem(new TypeError('Cannot read properties of undefined (reading \'id\')')), 'Cannot read properties of undefined (reading \'id\')');
 });

@@ -576,7 +576,7 @@ internal sealed class AccountApi
     {
         if (!_providers.TryGetValue(name, out var provider))
         {
-            return Problem(404, "Account.NoProvider", "This host does not sign in that way.");
+            return Problem(404, "Account.NoProvider", "The game does not sign in that way.");
         }
 
         var (identity, refusal) = await VouchedAsync(provider, body, request, counted: true);
@@ -722,7 +722,7 @@ internal sealed class AccountApi
 
         if (!_providers.TryGetValue(name, out var provider))
         {
-            return Problem(404, "Account.NoProvider", "This host does not sign in that way.");
+            return Problem(404, "Account.NoProvider", "The game does not sign in that way.");
         }
 
         if (RecentlySignedIn(who.Account, body) is { } stale)
@@ -1091,7 +1091,7 @@ internal sealed class AccountApi
     {
         if (Mode != AccountsMode.Development)
         {
-            return Problem(404, "Account.NoDevelopment", "This host signs nobody in by a typed name.");
+            return Problem(404, "Account.NoDevelopment", "The game signs nobody in by a typed name.");
         }
 
         var name = Username.Create(Read<RegisterBody>(body)?.Username);
@@ -1264,7 +1264,7 @@ internal sealed class AccountApi
     {
         if (NoticeLog is not { } log)
         {
-            return Problem(404, "Account.NoNoticeLog", "This host keeps no notices.");
+            return Problem(404, "Account.NoNoticeLog", "The game keeps no notices.");
         }
 
         if (await WhoAsync(request) is not { } who)
@@ -1289,7 +1289,7 @@ internal sealed class AccountApi
     {
         if (NoticeLog is not { } log)
         {
-            return Problem(404, "Account.NoNoticeLog", "This host keeps no notices.");
+            return Problem(404, "Account.NoNoticeLog", "The game keeps no notices.");
         }
 
         if (await WhoAsync(request) is not { } who)
@@ -1336,7 +1336,7 @@ internal sealed class AccountApi
     {
         if (Preferences is not { } store)
         {
-            return Problem(404, "Account.NoPreferences", "This table keeps no game settings.");
+            return Problem(404, "Account.NoPreferences", "The game keeps no settings.");
         }
 
         if (await WhoAsync(request) is not { } who)
@@ -1358,7 +1358,7 @@ internal sealed class AccountApi
     {
         if (Preferences is not { } store)
         {
-            return Problem(404, "Account.NoPreferences", "This table keeps no game settings.");
+            return Problem(404, "Account.NoPreferences", "The game keeps no settings.");
         }
 
         if (await WhoAsync(request) is not { } who)
@@ -1403,7 +1403,7 @@ internal sealed class AccountApi
     {
         if (Preferences is not { } store)
         {
-            return Problem(404, "Account.NoPreferences", "This table keeps no game settings.");
+            return Problem(404, "Account.NoPreferences", "The game keeps no settings.");
         }
 
         if (await WhoAsync(request) is not { } who)

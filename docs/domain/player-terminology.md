@@ -142,29 +142,54 @@ The recap a player reads on coming back to a game (docs/tabletop/async-recap-pla
 | Both sides match | **As many creatures standing, as much health** | **Autant de créatures debout, autant de santé** |
 | The recap's line on a Your turn card, in the inbox and in the notice | **3 casts since your last visit · last move 5 h ago** (**1 cast** for one) | **3 sorts lancés depuis votre dernière visite · dernier coup il y a 5 h** (**1 sort lancé**) |
 
+## The game
+
+A player's page names the server it talks to "the game", never "host" (the operator's word for it), and says "this
+table" only of a match's table (#1288, the owner's word, 2026-12-01). A request that never arrived says **Could not
+reach the game. Try again.**, a refusal with no sentence of its own **The game answered 500. Try again.**, and a
+route the game does not serve says so in the same words (**The game keeps no notices.**). A match the game does not
+record is a match, not a game: **The game is not recording matches.**
+
+The host's refusals to a player say it too: `HttpHost`'s 500, `AccountApi`, `LobbyApi`, `TableApi`, `TableServer`,
+`ScenariosApi`, `ScenarioPractices` and `PushTest`. `table/terminology.test.js` refuses "host" and "push service" in
+the string literals of every page script of `table/` and `battle/src/`, in the text of the HTML pages, and in the
+sentences of those host files. The admin pages, the pilot's, the console's practice link and the session viewer
+speak to the operator and keep "host".
+
+| What the page shows | Player-facing EN | Player-facing FR |
+| --- | --- | --- |
+| The game could not be reached | **Could not reach the game. Try again.** | **Impossible de joindre le jeu. Réessayez.** |
+| The game refused without a sentence of its own | **The game answered 500. Try again.** (the status) | **Le jeu a répondu 500. Réessayez.** |
+| A route the game does not serve (the bell) | **The game keeps no notices.** | **Le jeu ne garde aucune notification.** |
+| The battle view's last result (its eyebrow in capitals) | **Confirmed by the game** | **Confirmé par le jeu** |
+| A game that records nothing (the lobby) | **The game is not recording matches.** | **Le jeu n'enregistre pas les parties.** |
+
 ## Notifications
 
-What a notification service answers is said as "notification service", never "push service", and its refusal as
-"this table", never "host" (#1233). Settings, the seat page and the battle view say a refusal in one sentence, the
-host's (`PushTest.UnknownServiceMessage`). The other sentences of the notification pages say "this table" and
+What a notification service answers is said as "notification service", never "push service", and a refusal by the
+server as "the game", never "host" (#1233, #1288). Settings, the seat page and the battle view say a refusal in one sentence, the
+host's (`PushTest.UnknownServiceMessage`). The other sentences of the notification pages say "the game" and
 "notification service" too (#1266). The pages' fallbacks are `push.js`'s (`UNREACHABLE`, `answeredWith`,
 `BROWSER_REFUSED`), which Settings (through `reachProblem`), the seat page and the battle view share; Settings shows
-the table's own sentence only when its answer carried one (`accountRequest`'s `own`). `table/terminology.test.js`
-refuses "host" and "push service" in the string literals of `push.js`, `devices.js`, `battle-services.js` and the seat
-page's `testNotices`. The push routes' and push tests' sentences are `PushTest`'s constants. A page names its own control: Settings' switch is "Pop-ups on this device", the seat page's and the battle
+the game's own sentence only when its answer carried one (`accountRequest`'s `own`), and "Could not reach the game" only for a
+fetch that never arrived (`accountRequest`'s `unreached`), never for a bug of the page's own. `table/terminology.test.js`
+refuses "host" and "push service" in every player page (## The game). The push routes' and push tests' sentences are
+`PushTest`'s constants.
+
+A page names its own control: Settings' switch is "Pop-ups on this device", the seat page's and the battle
 view's button "Notify me when it's my turn". A sentence about the browser's feature says "notifications"; one about
 what appears on the screen says "pop-ups", as Settings does.
 
 | What the page shows | Player-facing EN | Player-facing FR |
 | --- | --- | --- |
-| A browser whose notification service the table does not send to | **This browser's notification service is not one this table can send to. Try another browser.** | **Le service de notifications de ce navigateur n'est pas de ceux auxquels cette table peut envoyer. Essayez un autre navigateur.** |
-| The table could not be reached (Settings, the seat page's and the battle view's test) | **Could not reach this table. Try again.** | **Impossible de joindre cette table. Réessayez.** |
-| The table refused a test without a sentence of its own | **This table answered 503.** (the status) | **Cette table a répondu 503.** |
-| The body of the page's own test notice | **Shown by the page itself. A notification from this table should follow.** | **Affichée par la page elle-même. Une notification envoyée par cette table devrait suivre.** |
+| A browser whose notification service the game does not send to | **This browser's notification service is not one the game can send to. Try another browser.** | **Le service de notifications de ce navigateur n'est pas de ceux auxquels le jeu peut envoyer. Essayez un autre navigateur.** |
+| The game could not be reached (Settings, the seat page's and the battle view's test) | **Could not reach the game. Try again.** | **Impossible de joindre le jeu. Réessayez.** |
+| The game refused a test without a sentence of its own | **The game answered 503.** (the status) | **Le jeu a répondu 503.** |
+| The body of the page's own test notice | **Shown by the page itself. A notification from the game should follow.** | **Affichée par la page elle-même. Une notification envoyée par le jeu devrait suivre.** |
 | A subscription its notification service let go of, refused again (Settings) | **This subscription is gone from its notification service. Turn "Pop-ups on this device" on again.** | **Cet abonnement n'existe plus chez son service de notifications. Réactivez « Fenêtres surgissantes sur cet appareil ».** |
 | The same, on a seat | **This subscription is gone from its notification service. Tap "Notify me when it's my turn" again.** | **Cet abonnement n'existe plus chez son service de notifications. Touchez de nouveau « Me prévenir quand c'est mon tour ».** |
-| A table given no push keys | **This table sends no notifications.** | **Cette table n'envoie pas de notifications.** |
-| A table that keeps no settings (Settings' notification kinds) | **This table keeps no game settings.** | **Cette table ne garde aucun réglage de jeu.** |
+| A game given no push keys | **The game sends no notifications.** | **Le jeu n'envoie pas de notifications.** |
+| A game that keeps no settings (Settings' notification kinds) | **The game keeps no settings.** | **Le jeu ne garde aucun réglage.** |
 | The browser would not subscribe | **This browser could not turn notifications on. Try again.** | **Ce navigateur n'a pas pu activer les notifications. Réessayez.** |
 | A test whose subscription keys cannot be used (Settings) | **This device's subscription could not be used. Turn "Pop-ups on this device" off and on again.** | **L'abonnement de cet appareil n'a pas pu servir. Désactivez puis réactivez « Fenêtres surgissantes sur cet appareil ».** |
 | The same, on a seat | **This device's subscription could not be used. Tap "Stop notifying me", then "Notify me when it's my turn".** | **L'abonnement de cet appareil n'a pas pu servir. Touchez « Ne plus me prévenir », puis « Me prévenir quand c'est mon tour ».** |

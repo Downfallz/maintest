@@ -151,7 +151,7 @@ async function load(doc) {
   try {
     const response = await fetch('/api/stats', { credentials: 'same-origin' });
     if (response.status === 404) {
-      doc.getElementById('stats-status').textContent = 'This host keeps no statistics: players do not sign in here.';
+      doc.getElementById('stats-status').textContent = 'The game keeps no statistics: players do not sign in here.';
       return;
     }
     if (response.status === 401) {
@@ -160,7 +160,7 @@ async function load(doc) {
       doc.getElementById('stats-empty').hidden = true;
       return;
     }
-    if (!response.ok) throw new Error(`The host answered ${response.status}. Try again.`);
+    if (!response.ok) throw new Error(`The game answered ${response.status}. Try again.`);
     problem.hidden = true;
     drawStats(doc, await response.json());
   } catch (error) {
