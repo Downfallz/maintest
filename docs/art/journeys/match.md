@@ -224,7 +224,8 @@ The critique, the film against this brief, most serious first:
   order: the row shows the three played and a fourth check cut at the sheet's edge; the actor's entry is under the
   sheet. The brief's "The order row" asks the actor's entry first in view. The row scrolls to centre it in its own
   width (`battle/src/order.ts`), and here does not bring it out from under the sheet. The same before the stage. The
-  cause is not proven by a still: it joins #1319, which owns the row at wide, as its first case.
+  cause is not proven by a still: it joins #1319, which owns the row at wide, as its first case. M4 gives a mouse the
+  row's arrows and its wheel (below, before `order-of-play`).
 - **The Mutation Tree's head wraps.** `mutation-tree`, `mutation-pick`: `#planning-pass` reads `Pass` /
   `remaining` / `picks` on three lines, `#mutation-atlas-open` `Full Mutation` / `Tree` on two, and the line under the
   title leaves `creature.` alone. A wrap in a control, asked fixed from 760 px. Built from 1200 px, where the panel
@@ -265,11 +266,6 @@ The critique, the film against this brief, most serious first:
 
 Left at 1280 px:
 
-- The order of play scrolls sideways and its scrollbar is hidden: at 1280 px the sixth card is cut when its cards
-  carry their portraits and three ties (`You · Precisio` on `order-of-play` and `targets`), and beside a docked
-  sheet half the cards, the actor's among them (`order-revealed`), are out of a mouse's reach. A layout: #1319.
-- On `targets` the dock names the spell twice on one row from 760 px (`Brace` on the estimate, `Creature 2 · Brace`
-  beside it). The estimate's title is what a phone needs where the two stack: #1320.
 - axe's `label-content-name-mismatch` wherever the opponent's card is in full: it shows `VS Medium BOT` and is named
   "Opponent: Medium, a bot. Open details." #1321.
 - The round's end's shift at 1280: the side sheet (#1363) and the reading card (#1364), named above.
@@ -279,6 +275,27 @@ Left at 1280 px:
 - Read by the session and then by the `ux-designer`, on stills; no person on a real desktop, no screen reader, no
   strip. The walk takes 1280 by 800 alone.
 
+**M4, the order row and the dock at 1280 px** ([the match's frame after F6](../match-frame-follow-ups-plan.md),
+questions 3 and 4). Settles #1319 and #1320.
+
+With a mouse (a fine pointer that hovers), from 620 px and only while the row overflows, the order row has an arrow at
+each end: `Earlier in the order` and `Later in the order`, 44 px. The arrow at an end is muted and disabled; one spent
+under the keyboard hands its focus to the other. A press moves the row by most of its width. A vertical wheel over the
+row scrolls it sideways until its end, then scrolls the page again. A touch screen keeps the swipe and has no arrows;
+under 620 px two arrows would leave the row one card, so the wheel alone reaches the rest.
+On `targets`, from 620 px, where the estimate, titled with the spell, stands beside the heading, the heading shows
+the caster alone (`Creature 2`). A screen reader still hears `Creature 2 · Brace`. A phone stacks the two and shows
+both.
+
+Read on the walk at 1280 by 800, before (`origin/main` at `3a9e292`) and after, on the same machine. The arrows
+show on `order-of-play`, `spell-choice` and `targets`, the back one muted at the row's start. `Creature 2` stands
+alone over Confirm cast. Words: 120, 121 and 140 on the three screens (`targets` was 141). No target under 44 px.
+One more control is counted where the forward arrow is enabled (25, 33, 23).
+
+The critique found the actor's entry cut by the forward arrow beside the docked spell sheet. Where the row has its
+arrows, it now centres the actor again when the row's width changes and the actor no longer stands whole in it. The
+wheel and a press are read in the specs (`battle-order.spec.js`), not seen on a still.
+
 ## The order of play revealed (`order-of-play`)
 
 ### Job
@@ -286,12 +303,13 @@ Left at 1280 px:
 Combat begins: the host has revealed the round's order. The player reads who acts in what place, on the field and
 in the order row, before the first action plays.
 
-- **Filled action**: Continue, in the dock's card. Order and each entry of the order row are quiet.
+- **Filled action**: Continue, in the dock's card. Order, each entry of the order row and the row's two arrows are
+  quiet.
 
 ### Words
 
-- **Order**: the round and its phase in the bar; the order row, first place first; the places on the field; the
-  dock's card: `TURN ORDER`, `Round 1`, the two teams' tempos, Continue.
+- **Order**: the round and its phase in the bar; the order row, first place first, between its arrows with a mouse
+  while it overflows; the places on the field; the dock's card: `TURN ORDER`, `Round 1`, the two teams' tempos, Continue.
 - **Budget**: 100 words at 320 px (93 in the film of `97aea83`, its tie clamped away; 95 asked at UX11, 112
   before), 110 at 390 (107; 109 at UX11, 114 before). At 390 the side line keeps its tempo and initiative, so 105
   was short. The word INIT goes (6 words), and under 360 px the order row's side line keeps the side alone. The
@@ -324,7 +342,8 @@ None: the field is the canvas, the battle craft's. The frame draws icons of `tab
 
 - **First paint**: the bar with `—`, the order row's `Waiting for a board`, the dock's `Opening the game…` (UX9).
 - **Empty**: before both teams pick their tempos, the order row says `Set once both teams have picked their tempos`.
-- **Loaded**: the order as the host revealed it, the dock's card and Continue.
+- **Loaded**: the order as the host revealed it, the dock's card and Continue. With a mouse, an overflowing row shows
+  its arrows, the one at the row's end muted and disabled; a row that fits, or a touch screen, shows none.
 - **Waiting**: after Continue, nothing is sent: the card leaves and the first action plays.
 - **Error**: a host error reads in the dock's alert (`#match-error`), Continue stays.
 - **Offline**: `#connection` says the link is lost and the field dims, as today; the order stays as last read.
@@ -337,6 +356,9 @@ None: the field is the canvas, the battle craft's. The frame draws icons of `tab
 | The places arrive | The host's order reaches the board | `transform`, `opacity` | [State on the screen, not in memory](../ux-craft.md#state-on-the-screen-not-in-memory) | `--motion-normal`, `--motion-enter` |
 | The entry lit | An entry pressed lights its creature (`#order-why` opens) | `opacity` | [Details on a tap](../ux-craft.md#details-on-a-tap) | `--motion-fast`, `--motion-standard` |
 
+An arrow's step scrolls the row, smoothly in the browser. It is not a beat: it moves no `transform` and carries no token.
+Under less motion it jumps.
+
 ### Less motion
 
 | Beat | Form |
@@ -348,9 +370,11 @@ None: the field is the canvas, the battle craft's. The frame draws icons of `tab
 ### Accessibility
 
 - **Focus**: Continue, as today, when no window is open.
-- **Names**: each entry speaks its name and side first, then its place, tempo and initiative; Order says `Order`.
+- **Names**: each entry speaks its name and side first, then its place, tempo and initiative; Order says `Order`;
+  the arrows say `Earlier in the order` and `Later in the order`.
 - **Announced**: the round's order once, in the dock's polite region.
-- **Targets**: 44 px. axe's `target-size` (2 at 320) goes with the bar's overlap.
+- **Targets**: 44 px, the arrows too ([Target size](../ux-craft.md#target-size)). axe's `target-size` (2 at 320) goes
+  with the bar's overlap.
 
 ### Cost
 
@@ -447,7 +471,8 @@ is and keeps the field readable above the sheet.
 
 ### Words
 
-- **Order**: the bar; the order row with the actor's entry first in view; the docked captions; the sheet.
+- **Order**: the bar; the order row with the actor's entry first in view, its arrows at the ends, with a mouse; the
+  docked captions; the sheet.
 - **Budget**: 125 words at 320 px (118 today, 149 before), 135 at 390 (132; 151 before). Docked captions drop
   initiative and energy (18 words); the sheet's words are UX12's.
 
@@ -506,7 +531,8 @@ estimate once a target is chosen, and confirms.
 ### Words
 
 - **Order**: the legal creatures' `Select target`; the dock: `Creature 2 · Brace` with its cost, the line, the
-  estimate, Confirm cast.
+  estimate, Confirm cast. From 620 px the estimate, titled `Brace`, stands beside the heading, and the heading says
+  `Creature 2` alone (M4): the spell is said once on the row. A phone stacks them and keeps both.
 - **Budget**: 92 words at 320 px (102 today, 121 before), 110 at 390 (118; 125 before). The dock's words below are
   not built yet (**Left**); the drop today is the frame's.
 
@@ -554,7 +580,8 @@ None: the field is the canvas.
 ### Accessibility
 
 - **Focus**: stays on the creature pressed; Confirm cast next in order.
-- **Names**: a legal creature speaks "Creature 1, select target" first; cancel is "Cancel action".
+- **Names**: a legal creature speaks "Creature 1, select target" first; cancel is "Cancel action". From 620 px the
+  heading shows the caster alone and still speaks the spell, which the estimate shows as its title.
 - **Announced**: `#combat-selection` says the choice, politely.
 - **Targets**: 44 px.
 
@@ -566,8 +593,8 @@ None: the field is the canvas.
 
 ### Left
 
-- The dock's line and estimate below, and the repeated `Brace` and `0 selected · choose 1`, are not built: a later
-  pass, with the sheets' words (UX12).
+- The dock's line and estimate below, the repeated `Brace` on a phone and `0 selected · choose 1`, are not built: a
+  later pass, with the sheets' words (UX12).
 
 ## A new round, the frame around it (`second-round`)
 

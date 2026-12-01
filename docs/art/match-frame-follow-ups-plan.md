@@ -1,6 +1,6 @@
 # Plan: the match's frame after F6
 
-Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 to M3 are built; M4 to M7 are not.
+Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 to M4 are built; M5 to M7 are not.
 
 ## What the owner asked for
 
@@ -137,6 +137,25 @@ Seven stages. The walk changes first, since every later stage films with it and 
    removed (#1320), by the owner's answers (questions 3 and 4). `/ux-pass` on the three screens at 1280 px. Tests: a
    spec that reaches the sixth card with a mouse beside a docked sheet; a spec that finds the spell's name once on
    `targets` from 760 px, and the estimate still titled on a phone.
+
+   *Built (2026-12-01)*: with a mouse (a fine pointer that hovers), from 620 px and while it overflows, the order row has an
+   arrow at each end, 44 px, the one at an end muted and disabled (`#timeline-back`, `#timeline-forward`). A press
+   moves the row by most of its width; an arrow spent under the keyboard hands its focus to the other. A vertical
+   wheel over the row scrolls it sideways with `scrollBy`, since the row's snap points pull a direct `scrollLeft`
+   change back, until its end, then scrolls the page again. A touch screen keeps its swipe and no arrows. The row
+   centres the acting creature when its turn comes; where it has its arrows, it centres it again when its width
+   changes and the creature no longer stands whole, as when a sheet docks. Under 620 px the arrows would leave one
+   card, and the access walk reads a card scrolled out of a narrowed row as overlapping Order (M7): the wheel alone.
+   While targets are chosen, the heading shows the caster alone from 620 px, not 760: the estimate already stands
+   beside it from 620 px. The spell is clipped out of sight there, so a screen reader still hears it.
+
+   `battle-order.spec.js` reaches the sixth card at 1280 px beside the docked spell choice, by the arrows and by
+   wheel notches of 53 and 100 px, holds the keyboard's focus at the row's end, keeps a middle actor whole as the
+   row narrows, and a phone shows no arrows. `battle-targets.spec.js` reads the spell drawn once at 620 to 1440 px and
+   twice at 619, 390 and 320. One `/ux-pass` at 1280 px on `order-of-play`, `spell-choice` and `targets`: the
+   `ux-designer` wrote the brief in [`match.md`](journeys/match.md) after the build, from the before and after films,
+   and its one change (the actor's entry cut beside the docked sheet) is built. Left: the arrows' smooth step and
+   the wheel were not seen on a real mouse or trackpad, only in specs.
 5. **M5, the short landscape header.** The menu, the bell and the account fit at 1280 by 480 (#1324), by the owner's
    answer (question 5). Tests: `battle-density.spec.js` reads 1280 by 480 at rest, and the site's buttons at 44 px
    under 501 px of height.

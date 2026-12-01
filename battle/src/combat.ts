@@ -94,7 +94,9 @@ export function combatControls(controller: Controller, name: (id: unknown) => st
     } else if (dialog.open) dialog.close();
     if (targeting) {
       const legal = model.target.legalTargets;
-      el('combat-title').textContent = `${name(model.actor)} · ${cardTitle(cards.get(model.target.spell)) || model.target.spell}`;
+      const spell = document.createElement('span'); spell.className = 'combat-title-spell';
+      spell.textContent = ` · ${cardTitle(cards.get(model.target.spell)) || model.target.spell}`;
+      el('combat-title').replaceChildren(name(model.actor), spell);
       el('combat-selection').textContent = model.emptyCast ? 'Too few legal targets remain. This cast may fizzle.' : legal.maxTargets === 0 ? 'No targets required. Confirm to cast.' : `${model.picked.length} selected · choose ${legal.minTargets === legal.maxTargets ? legal.maxTargets : `${legal.minTargets}–${legal.maxTargets}`}`;
       const confirm = el<HTMLButtonElement>('combat-confirm'); confirm.disabled = !model.canSubmit;
       confirm.textContent = model.sending ? 'Sending…' : model.emptyCast ? 'Cast without targets' : 'Confirm cast';

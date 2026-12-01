@@ -40,6 +40,53 @@ export function orderControls(reveal: ReturnType<typeof createBattleOrderReveal>
     if (dialog.open) return;
     reveal.presented(); dialog.showModal(); onVisibility();
   }
+  // A mouse reaches every card of the strip (#1319): its arrows step it by most of its width, and a vertical wheel over
+  // it turns sideways until the row's end, where the wheel is left alone. The arrows show while the row overflows.
+  const strip = el('timeline'), wrap = strip.parentElement!, back = el<HTMLButtonElement>('timeline-back'), forward = el<HTMLButtonElement>('timeline-forward');
+  function steps() {
+    const room = strip.scrollWidth - strip.clientWidth;
+    wrap.dataset.overflow = String(!strip.hidden && room > 1);
+    const focused = document.activeElement;
+    back.disabled = strip.scrollLeft <= 1; forward.disabled = strip.scrollLeft >= room - 1;
+    // An arrow spent under the keyboard hands its focus to the other one, rather than to the page.
+    if (focused === forward && forward.disabled && !back.disabled) back.focus({ preventScroll: true });
+    else if (focused === back && back.disabled && !forward.disabled) forward.focus({ preventScroll: true });
+  }
+  const smooth = (): ScrollBehavior => el('battle').dataset.reducedMotion === 'true' ? 'auto' : 'smooth';
+  back.addEventListener('click', () => strip.scrollBy({ left: -strip.clientWidth * 0.8, behavior: smooth() }));
+  forward.addEventListener('click', () => strip.scrollBy({ left: strip.clientWidth * 0.8, behavior: smooth() }));
+  strip.addEventListener('scroll', steps, { passive: true });
+  strip.addEventListener('wheel', event => {
+    if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    // A notch counted in lines or pages, as some mice send it, in pixels.
+    const unit = [1, 16, strip.clientWidth][event.deltaMode] ?? 1;
+    const delta = event.deltaY * unit;
+    const room = strip.scrollWidth - strip.clientWidth;
+    if (room <= 1 || (delta < 0 && strip.scrollLeft <= 1) || (delta > 0 && strip.scrollLeft >= room - 1)) return;
+    // scrollBy, not scrollLeft: the row's snap points pull a direct change back to where it was (a 100 px notch).
+    event.preventDefault(); strip.scrollBy({ left: delta, behavior: 'auto' });
+  }, { passive: false });
+  // The creature acting is centred when the turn moves, never while the player scrolls the row. When the row's width
+  // changes (a sheet docks beside it, the arrows come), it is centred again only if it no longer stands whole in it.
+  function centre() {
+    const current = strip.querySelector<HTMLElement>('[aria-current="step"]');
+    if (current) strip.scrollLeft = Math.max(0, current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2);
+  }
+  function keepWhole() {
+    const current = strip.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!current) return;
+    const row = strip.getBoundingClientRect(), card = current.getBoundingClientRect();
+    if (card.left < row.left - 1 || card.right > row.right + 1) centre();
+  }
+  let width = 0;
+  // Only where the row has its arrows (a mouse, from 620 px), whose room is what cut the actor beside a docked sheet.
+  new ResizeObserver(() => {
+    if (strip.clientWidth !== width) {
+      if (strip.clientWidth > 0 && getComputedStyle(forward).display !== 'none') keepWhole();
+      width = strip.clientWidth;
+    }
+    steps();
+  }).observe(strip);
   const openers = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-order-open]'));
   openers.forEach(button => button.addEventListener('click', () => show()));
   el('order-close').addEventListener('click', () => dialog.close());
@@ -176,11 +223,8 @@ export function orderControls(reveal: ReturnType<typeof createBattleOrderReveal>
       // The creature acting is brought into the strip's view when the turn moves, never while the player scrolls it.
       const current = el('timeline').querySelector<HTMLElement>('[aria-current="step"]');
       const turn = current?.querySelector<HTMLElement>('[data-order-creature]')?.dataset.orderCreature ?? '';
-      if (current && turn !== shownTurn) {
-        const strip = el('timeline');
-        strip.scrollLeft = Math.max(0, current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2);
-      }
-      shownTurn = turn;
+      if (current && turn !== shownTurn) centre();
+      shownTurn = turn; steps();
       if (focus) el(parent).querySelector<HTMLButtonElement>(`[data-order-creature="${focus}"]`)?.focus({ preventScroll: true });
     }
     if (canAuto && reveal.model().pending && !reading) { reveal.presented(); reading = true; onVisibility(); }

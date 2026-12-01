@@ -157,3 +157,29 @@ test('an interrupted connection stays visible beside the estimate and prevents c
   await expect(preview(page)).toContainText('2 energy → 0 left');
   await expect(page.locator('#combat-confirm')).toBeEnabled(); expect(h.writes).toEqual([]);
 });
+// The estimate beside the target heading is titled with the spell, so the heading shows only the caster there, from
+// 620 px; a phone stacks them and keeps both (#1320). A screen reader hears the heading whole at every width.
+test('the spell is named once while targets are chosen from 620 px, and a phone keeps it in the heading', async ({ page }, info) => {
+  const h = await mount(page); await choose(page);
+  await expect(page.locator('#battle')).toHaveAttribute('data-combat', 'targets');
+  await expect(preview(page).locator('.spell-card-name')).toHaveText('Host Strike');
+  const title = page.locator('#combat-title');
+  const named = () => page.evaluate(() => {
+    const visible = node => { const box = node.getBoundingClientRect(); return box.width > 1 && box.height > 1 && getComputedStyle(node).visibility !== 'hidden'; };
+    const texts = [...document.querySelectorAll('#combat-targets *, #combat-preview *')].filter(node => node.children.length === 0 && visible(node)).map(node => node.textContent);
+    return texts.filter(text => text.includes('Host Strike')).length;
+  });
+  // What the heading draws: its text, less a part clipped out of sight.
+  const shown = () => title.evaluate(node => [...node.childNodes].filter(one => one.nodeType === 3 || one.getBoundingClientRect().width > 1).map(one => one.textContent).join('').trim());
+  for (const width of info.project.name === 'desktop' ? [1440, 1280, 760, 700, 620, 619] : [info.project.name === 'phone' ? 390 : 320]) {
+    await page.setViewportSize({ width, height: width < 620 ? 740 : 800 });
+    // Beside: the estimate stands to the left of the heading, not over it.
+    const beside = await page.evaluate(() => document.getElementById('combat-preview').getBoundingClientRect().right <= document.getElementById('combat-title').getBoundingClientRect().left);
+    expect(beside).toBe(width >= 620);
+    if (width >= 620) { await expect.poll(named).toBe(1); await expect.poll(shown).toBe('Creature 1'); }
+    else { await expect.poll(named).toBe(2); await expect.poll(shown).toBe('Creature 1 · Host Strike'); }
+    // Hidden from sight, never from a screen reader: the spell stays in the heading's text, laid out.
+    expect(await page.evaluate(() => document.querySelector('#combat-title .combat-title-spell').getClientRects().length)).toBeGreaterThan(0);
+  }
+  expect(h.errors).toEqual([]);
+});
