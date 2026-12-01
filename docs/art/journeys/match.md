@@ -239,21 +239,21 @@ The critique, the film against this brief, most serious first:
   Built in M3 of [the match's frame after F6](../match-frame-follow-ups-plan.md): the scene gives each creature's
   head with its place (`figureHead`, the picture's opaque top at the scale it is drawn), and `.creature-effect` stands
   4 px over it, or at the field's top where the stage is too short. At 1280 the badges and plaques now sit on their own
-  creature. `battle-playback.spec.js` reads a round's end's plaques 2 to 12 px over their creature's head at 320, 390
+  creature. `battle-playback.spec.js` reads the plaques of a round's end 2 to 12 px over their creature's head at 320, 390
   and 1280 px.
 - **The round's end shifts the frame at 1280**: 0.24 before, 0.26 after, against the aim of 0.1 met on a phone. The
   stills agree frame for frame; the shift is between them. #1323, with a strip of the round's end at 1280.
   M3 read what moves, from the walk's layout-shift entries with their sources, on `main` and on its own branch (the
   same entries on both; the labels move nothing). Between `second-round` and `round-end` the walk measures 0.16 to
-  0.21, by how many results it reads. Two causes, neither of the field's labels:
-  - The side sheet. Each time the Team tempos sheet docks or leaves by itself (no click within 500 ms), the battle's
-    column narrows or widens by about 430 px. The header's tools, the site's menu and the opponent's label move with
-    it (0.023), and each caption's name is set again in a narrower button (0.026). That is about 0.05 a dock, three
-    docks in the walk's stretch. A phone docks its sheet below the field, so its header stays put.
-  - The reading card. `#reading-detail` comes into the dock's card with each result read (0.03 a time).
-  The shift is not brought to 0.1 here. The first cause is the frame of the side sheet: the header over the whole
-  width, or captions that keep their width, are layout decisions the bar and the header's stages (M4, M5) take. The
-  second is the dock's card. Both are left as issues.
+  0.21, depending on how many results it reads. Two causes, and neither is a label on the field:
+  - The side sheet (#1363). Each time the Team tempos sheet docks or leaves without a click (none within 500 ms), the
+    battle's column changes width by about 430 px. The header's tools, the site's menu and the opponent's label move
+    with it (0.023). Each caption's name is set again in a narrower button (0.026). That is about 0.05 a dock, and the
+    walk docks it three times. A phone docks its sheet below the field, so its header stays put.
+  - The reading card (#1364). `#reading-detail` appears in the dock's card with each result read (0.03 each time).
+  The shift is not brought to 0.1 here. The first cause is a layout decision for M4 and M5, the bar's and the header's
+  stages: a header over the whole width, or captions that keep their width. The second is the dock's card. No strip
+  was filmed: the stills agree, and the entries name what moves.
 - **Said three times on one screen.** At 1280 the bar's long form repeated the receipt or the dock word for word:
   `+2 ENERGY EACH` over `+2 energy each` (`upkeep`), `2 CONDITIONS ENDED` over `2 conditions ended` (`round-end`), with
   the chips over the field. The owner settled it on 2026-11-30: the bar names the moment alone (`ROUND START`,
@@ -272,7 +272,7 @@ Left at 1280 px:
   beside it). The estimate's title is what a phone needs where the two stack: #1320.
 - axe's `label-content-name-mismatch` wherever the opponent's card is in full: it shows `VS Medium BOT` and is named
   "Opponent: Medium, a bot. Open details." #1321.
-- The round's end's shift at 1280: the side sheet and the reading card, named above (M3 placed the outcome chips).
+- The round's end's shift at 1280: the side sheet (#1363) and the reading card (#1364), named above.
 - `Defense Buff ends` (`round-end`) is not a word of `docs/domain/player-terminology.md`; the words are the
   playback's, not this pass's.
 - Under 1200 px the site's menu is behind a docked side sheet; Close brings it back.
@@ -820,6 +820,7 @@ None: there is no beat of the frame's to reduce.
     `Round 2`, each filmed for the first time.
 - Seen in the same film and left to their stages. At 320 the leftmost plaque (`Defense Buff ends`) still touched the
   screen's left edge (M2, since shifted inside). At 1280 both plaques sat over the back row, about 150 px above Creature 1, the creature
-  whose conditions ended. M3 stands them on its head; filmed again at 1280, they sit just over Creature 1.
+  whose conditions ended. M3 stands them on Creature 1's head. The session's walk at 1280 after M3 (not committed) shows
+  them just over Creature 1.
 - The one target under 44 px at 320 and 390 (**Accessibility** above) is new since 2026-11-28; the measures count it
   but do not say which control it is: #1352.

@@ -136,7 +136,7 @@ test('a round\'s end plaque over a creature at the field\'s edge stands whole in
 // M3 (#1323): a creature's labels stand on its head, read from its picture, not on the slot the layout gives it. On a
 // wide field the slot stood 100 to 160 px over a figure scaled to its width, level with the back row. At 1280 px (the
 // desktop project, where the journey films the match) and on a phone, every plaque of a round's end stands within
-// 4 to 12 px over its own creature's visible top, found here in its picture's alpha apart from the page.
+// 2 to 12 px over its own creature's visible top, worked out here from the layout and the pictures' opaque bounds.
 test('a round\'s end plaques stand just over their own creature\'s head', async ({ page }, info) => {
   test.setTimeout(60000);
   if (page.viewportSize().width > 900) await page.setViewportSize({ width: 1280, height: 800 });
@@ -151,7 +151,7 @@ test('a round\'s end plaques stand just over their own creature\'s head', async 
   await page.locator('#playback-next').click();
   await expect(page.locator('#round-phase .round-short')).toHaveText('END');
   await expect(page.locator('.creature-effect:not([hidden]) .effect-chip')).toHaveCount(3); await page.clock.runFor(400);
-  // Each figure's visible top at home, computed here apart from the page: the layout's slot for the field's size, the
+  // Each figure's visible top at home, worked out in the runner: the layout's slot for the field's size, the
   // picture the scene says it shows, and that picture's opaque bounds (figureHead, checked against the pictures in
   // table/battle-art.test.js).
   const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());

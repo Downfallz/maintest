@@ -2355,7 +2355,6 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
    when the bar folds its chip to the medallion): the others' TEMPO ? and
    MUTATE are the sheet's tabs (on the tree, only the creature it holds keeps ◇ MUTATE, #1000), and an ACTING over the row above covered its health at 320 px. */
 #battle[data-docked="true"] .creature:not([data-sheet-focus="true"], [data-mutation-focus="true"]) .creature-tag { display: none; }
-/* Under 360 px a creature's outcome stays in its own room: above its head it landed on the caption of the row above. */
 
 /* The windows' floor (UX12): no word in a window or a docked sheet under 11 px (.6875rem), as in the frame. Labels
    set in capitals keep their size and lose letter spacing where a phone's column is short. */
