@@ -58,7 +58,9 @@ export function orderControls(reveal: ReturnType<typeof createBattleOrderReveal>
   strip.addEventListener('scroll', steps, { passive: true });
   strip.addEventListener('wheel', event => {
     if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-    const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? strip.clientWidth : 1);
+    // A notch counted in lines or pages, as some mice send it, in pixels.
+    const unit = [1, 16, strip.clientWidth][event.deltaMode] ?? 1;
+    const delta = event.deltaY * unit;
     const room = strip.scrollWidth - strip.clientWidth;
     if (room <= 1 || (delta < 0 && strip.scrollLeft <= 1) || (delta > 0 && strip.scrollLeft >= room - 1)) return;
     // scrollBy, not scrollLeft: the row's snap points pull a direct change back to where it was (a 100 px notch).
