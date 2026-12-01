@@ -40,6 +40,26 @@ export function orderControls(reveal: ReturnType<typeof createBattleOrderReveal>
     if (dialog.open) return;
     reveal.presented(); dialog.showModal(); onVisibility();
   }
+  // A mouse reaches every card of the strip (#1319): its arrows step it by most of its width, and a vertical wheel over
+  // it turns sideways until the row's end, where the wheel is left alone. The arrows show while the row overflows.
+  const strip = el('timeline'), wrap = strip.parentElement!, back = el<HTMLButtonElement>('timeline-back'), forward = el<HTMLButtonElement>('timeline-forward');
+  function steps() {
+    const room = strip.scrollWidth - strip.clientWidth;
+    wrap.dataset.overflow = String(!strip.hidden && room > 1);
+    back.disabled = strip.scrollLeft <= 1; forward.disabled = strip.scrollLeft >= room - 1;
+  }
+  const smooth = (): ScrollBehavior => el('battle').dataset.reducedMotion === 'true' ? 'auto' : 'smooth';
+  back.addEventListener('click', () => strip.scrollBy({ left: -strip.clientWidth * 0.8, behavior: smooth() }));
+  forward.addEventListener('click', () => strip.scrollBy({ left: strip.clientWidth * 0.8, behavior: smooth() }));
+  strip.addEventListener('scroll', steps, { passive: true });
+  strip.addEventListener('wheel', event => {
+    if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? strip.clientWidth : 1);
+    const room = strip.scrollWidth - strip.clientWidth;
+    if (room <= 1 || (delta < 0 && strip.scrollLeft <= 1) || (delta > 0 && strip.scrollLeft >= room - 1)) return;
+    event.preventDefault(); strip.scrollLeft += delta;
+  }, { passive: false });
+  new ResizeObserver(steps).observe(strip);
   const openers = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-order-open]'));
   openers.forEach(button => button.addEventListener('click', () => show()));
   el('order-close').addEventListener('click', () => dialog.close());
@@ -180,7 +200,7 @@ export function orderControls(reveal: ReturnType<typeof createBattleOrderReveal>
         const strip = el('timeline');
         strip.scrollLeft = Math.max(0, current.offsetLeft - (strip.clientWidth - current.offsetWidth) / 2);
       }
-      shownTurn = turn;
+      shownTurn = turn; steps();
       if (focus) el(parent).querySelector<HTMLButtonElement>(`[data-order-creature="${focus}"]`)?.focus({ preventScroll: true });
     }
     if (canAuto && reveal.model().pending && !reading) { reveal.presented(); reading = true; onVisibility(); }

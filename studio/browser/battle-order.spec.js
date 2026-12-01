@@ -350,3 +350,45 @@ test('a revealed spell whose portrait fails to load leaves no gap beside its cre
   await expect(entry(page, 1).locator('.timeline-name')).toHaveText('Creature 1');
   expect(h.state.writes).toEqual([]); expect(h.state.errors).toEqual([]);
 });
+// A mouse with no sideways wheel reaches every card of the order (#1319): arrows at the row's ends step it, and a
+// vertical wheel over it turns sideways. At 1280 px, beside the docked spell choice, the sixth card starts out of view.
+test('at 1280 px beside the docked spell choice, a mouse reaches the sixth card by the arrows and by the wheel', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'A mouse, on a wide screen.');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const named = roster.map(one => ({ ...one, name: `${one.name} of the long ashen marches` }));
+  await mount(page, { board: { ...board, activationCursor: 0, allies: named.slice(0, 3), enemies: named.slice(3) }, feed: [], feedNext: 11,
+    waitingFor: 'Action', waitingCreature: 1, waitingAsked: 12,
+    options: { action: { creature: 1, spells: [{ spell: 'strike', legalTargets: { candidates: [4, 5, 6], minTargets: 1, maxTargets: 1 } }] } } });
+  await expect(page.locator('#combat-dialog')).toBeVisible();
+  const strip = page.locator('#timeline'), sixth = page.locator('#timeline li').nth(5);
+  const inView = () => page.evaluate(() => {
+    const row = document.getElementById('timeline').getBoundingClientRect(), card = document.querySelectorAll('#timeline li')[5].getBoundingClientRect();
+    return card.left >= row.left - 1 && card.right <= row.right + 1;
+  });
+  expect(await strip.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true);
+  expect(await inView()).toBe(false);
+  const back = page.locator('#timeline-back'), forward = page.locator('#timeline-forward');
+  await expect(forward).toBeVisible(); await expect(back).toBeDisabled();
+  for (const arrow of [back, forward]) {
+    const box = await arrow.boundingBox(); expect(box.width).toBeGreaterThanOrEqual(44); expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  // The arrows: each press steps the row; at its end the forward arrow is spent and the back one offered.
+  for (let press = 0; press < 8 && await forward.isEnabled(); press++) { await forward.click(); await page.clock.runFor(400); }
+  await expect.poll(inView).toBe(true);
+  await expect(forward).toBeDisabled(); await expect(back).toBeEnabled();
+  await sixth.locator('button').click(); await expect(sixth).toHaveAttribute('data-focused', 'true');
+  // The wheel: back to the start, then a vertical wheel over the row carries it sideways, and the page does not scroll.
+  await strip.evaluate(node => { node.style.scrollBehavior = 'auto'; node.scrollLeft = 0; node.dispatchEvent(new Event('scroll')); });
+  await expect(back).toBeDisabled();
+  const { x, y, width, height } = await strip.boundingBox();
+  await page.mouse.move(x + width / 2, y + height / 2);
+  for (let turn = 0; turn < 10 && !await inView(); turn++) { await page.mouse.wheel(0, 240); await page.clock.runFor(400); }
+  expect(await inView()).toBe(true);
+  expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0]);
+});
+test('on a phone the order row keeps no arrows: a swipe moves it', async ({ page }, info) => {
+  test.skip(info.project.name === 'desktop', 'A touch screen.');
+  await mount(page);
+  await expect(page.locator('#timeline li').first()).toBeVisible();
+  await expect(page.locator('#timeline-back')).toBeHidden(); await expect(page.locator('#timeline-forward')).toBeHidden();
+});

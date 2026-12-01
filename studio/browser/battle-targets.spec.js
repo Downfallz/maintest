@@ -157,3 +157,24 @@ test('an interrupted connection stays visible beside the estimate and prevents c
   await expect(preview(page)).toContainText('2 energy → 0 left');
   await expect(page.locator('#combat-confirm')).toBeEnabled(); expect(h.writes).toEqual([]);
 });
+// The estimate beside the target heading is titled with the spell, so the heading names only the caster there; a
+// phone stacks them and keeps both (#1320).
+test('the spell is named once while targets are chosen from 760 px, and a phone keeps it in the heading', async ({ page }, info) => {
+  const h = await mount(page); await choose(page);
+  await expect(page.locator('#battle')).toHaveAttribute('data-combat', 'targets');
+  await expect(preview(page).locator('.spell-card-name')).toHaveText('Host Strike');
+  const title = page.locator('#combat-title');
+  const named = () => page.evaluate(() => {
+    const visible = node => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden';
+    const texts = [...document.querySelectorAll('#combat-targets *, #combat-preview *')].filter(node => node.children.length === 0 && visible(node)).map(node => node.textContent);
+    return texts.filter(text => text.includes('Host Strike')).length;
+  });
+  for (const width of info.project.name === 'desktop' ? [1440, 1280, 760] : [info.project.name === 'phone' ? 390 : 320]) {
+    await page.setViewportSize({ width, height: width < 760 ? 740 : 800 });
+    if (width >= 760) { await expect.poll(named).toBe(1); await expect(title).toHaveText(/^Creature 1/); }
+    else { await expect.poll(named).toBe(2); await expect(title).toBeVisible(); }
+    // The heading still holds the spell, drawn again wherever the estimate is not beside it.
+    expect(await title.evaluate(node => node.textContent)).toContain('Host Strike');
+  }
+  expect(h.errors).toEqual([]);
+});
