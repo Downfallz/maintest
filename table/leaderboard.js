@@ -1,7 +1,7 @@
 import { onLobbyChange } from './changes.js';
 import { browserStorage, numberChanged } from './motion.js';
 import { wearPageHead } from './picture.js';
-import { answeredWith, reach, reachLine } from './reach.js';
+import { answeredWith, reach, reachLine, readJson } from './reach.js';
 
 // The ladder (ADR 0124): who ranks where among the players with an account, and, for whoever is signed in,
 // their own place and their record against each bot. The host computes everything; this page only draws it.
@@ -288,7 +288,7 @@ async function load(doc) {
     }
     if (!response.ok) throw new Error(answeredWith(response.status));
     problem.hidden = true;
-    drawLadder(doc, await response.json(), { first: !loaded });
+    drawLadder(doc, await readJson(response), { first: !loaded });
     loaded = true;
   } catch (error) {
     problem.textContent = reachLine(error);

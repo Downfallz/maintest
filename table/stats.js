@@ -2,7 +2,7 @@ import { accountMoved, onLobbyChange } from './changes.js';
 import { numberChanged } from './motion.js';
 import { pictureElement, wearPageHead } from './picture.js';
 import { focusableScrolls, recordBar, recordParts } from './leaderboard.js';
-import { answeredWith, reach, reachLine } from './reach.js';
+import { answeredWith, reach, reachLine, readJson } from './reach.js';
 
 // A player's own statistics (ADR 0168): how their ranked 3v3 games went (ADR 0171), and the mutations and spells
 // they played in them. The host computes everything from the results it keeps for the player; this page only draws it.
@@ -163,7 +163,7 @@ async function load(doc) {
     }
     if (!response.ok) throw new Error(answeredWith(response.status));
     problem.hidden = true;
-    drawStats(doc, await response.json());
+    drawStats(doc, await readJson(response));
   } catch (error) {
     problem.textContent = reachLine(error);
     problem.hidden = false;

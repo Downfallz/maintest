@@ -1,4 +1,5 @@
 import { savedSeats, seatsFromLocation } from './session.js';
+import { answeredWith, reach, readJson } from './reach.js';
 
 // Read saved capabilities without replacing /play's active pair. An invitation is never claimed here.
 export async function battleSeats(search, storage, fetchImpl = globalThis.fetch.bind(globalThis)) {
@@ -7,9 +8,9 @@ export async function battleSeats(search, storage, fetchImpl = globalThis.fetch.
   const tokens = [...new Set([...savedSeats(storage), ...linked].map(one => one.token))].slice(-128);
   if (!tokens.length) return { choices: [], invitations: [], held: [], ended: [], why: null };
   async function post(path, body) {
-    const response = await fetchImpl(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    if (!response.ok) { const error = new Error('Could not verify saved seats'); error.status = response.status; throw error; }
-    return response.json();
+    const response = await reach(fetchImpl, path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!response.ok) { const error = new Error(answeredWith(response.status)); error.status = response.status; throw error; }
+    return readJson(response);
   }
   const answer = await post('/api/lobby/resume', { tokens });
   const choices = (answer.tables ?? []).flatMap(({ table, seats }) => seats.map(one => ({ ...one, table })));

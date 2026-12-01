@@ -8,7 +8,7 @@ import { accountRequest, takeSignedOut } from './account.js';
 import { OFFERED_KEY, firstTutorial } from './lobby-tutorials.js';
 import { pictureElement, sceneElement } from './picture.js';
 import { seatsFromLocation } from './session.js';
-import { UNREACHABLE } from './reach.js';
+import { reachLine } from './reach.js';
 
 const COUNTS = { 1: null, 2: 'two', 3: 'three' };
 
@@ -246,7 +246,7 @@ export function mountDoor(doc, { search = globalThis.location?.search ?? '', ask
       leaving = true;
       if (link) { try { session?.setItem?.(OFFERED_KEY, '1'); } catch { /* Opened from the press all the same. */ } go(link); } else go('/');
     } catch (error) {
-      problem.textContent = error?.status ? error.message : UNREACHABLE;
+      problem.textContent = reachLine(error);
       problem.hidden = false;
     } finally {
       // A page on its way to the lesson keeps the button as it is: a second press would ask again.

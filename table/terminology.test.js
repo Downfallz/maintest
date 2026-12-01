@@ -588,3 +588,22 @@ test('the fallback scan finds a copy, a variant and a template, and leaves the a
   assert.equal(fallbackCopies('b = `The game answered ${status}.`;').length, 1);
   assert.equal(fallbackCopies("d = 'Could not reach the game to check your account. Reload the page to try again.';").length, 0);
 });
+
+// #1341: a failure is said through reachLine (or push.js's reachProblem), which reads the `unreached` mark; a page that
+// shows `error.message` itself shows the browser's "Failed to fetch". What reads a message for another purpose is named.
+const READS_A_MESSAGE = [
+  'testForgot({ status: error.status, error: error.code, message: error.message })',
+  "return error?.message ?? error?.code ?? 'no reason given';",
+  'errors.add(event.message || event.error?.message,',
+];
+const shownMessages = source => source.split('\n')
+  .filter(line => /\b(error|failure)\??\.message\b|\((error|failure) as \w+\)\.message\b/.test(line) && !/^\s*(\/\/|\*)/.test(line))
+  .filter(line => !READS_A_MESSAGE.some(read => line.includes(read)));
+
+test('no player page shows a failure\'s own message: it goes through reachLine, which reads the unreached mark', () => {
+  const found = PLAYER_MODULES().filter(path => !['table/reach.js', 'table/push.js'].includes(path))
+    .flatMap(path => shownMessages(read(path)).map(line => `${path}: ${line.trim()}`));
+  assert.deepEqual(found, []);
+  assert.equal(shownMessages("} catch (error) { problem(error.message || 'Could not read the tables.'); }").length, 1);
+  assert.equal(shownMessages("text('opponent-problem', (error as Error).message);").length, 1, 'the battle view\'s TypeScript cast');
+});

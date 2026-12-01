@@ -144,44 +144,32 @@ The recap a player reads on coming back to a game (docs/tabletop/async-recap-pla
 
 ## The game
 
-A player's page names the server it talks to "the game", never "host" (the operator's word for it), and says "this
-table" only of a match's table (#1288, the owner's word, 2026-12-01). A request that never arrived says **Could not
+A player's page names the server it talks to "the game", never "host" (the operator's word for it). It says "this
+table" only for a match's table (#1288, the owner's word, 2026-12-01). A request that never arrived says **Could not
 reach the game. Try again.**, a refusal with no sentence of its own **The game answered 500. Try again.**, and a
-route the game does not serve says so in the same words (**The game keeps no notices.**). A match the game does not
+route the game does not serve says so in its own sentence (**The game keeps no notices.**). A match the game does not
 record is a match, not a game: **The game is not recording matches.**
 
 The two fallbacks are written once, in `table/reach.js` (`UNREACHABLE`, `answeredWith`), and every player page takes
 them from there, the battle view too (#1341). A request a page sends goes through `reach`, and its answer is read
-through `readText`: both mark a request that never arrived, or was cut off on its way back, `unreached`. A page says a
-failure through `reachLine`, which gives **Could not reach the game. Try again.** for it and never the browser's own
-words ("Failed to fetch"). `table/terminology.test.js` refuses a second copy of either sentence, or a variant of it,
-in a player page.
-
-The host's refusals to a player say it too: `HttpHost`'s 500, `AccountApi`, `LobbyApi`, `TableApi`, `TableServer`,
-`ScenariosApi`, `ScenarioPractices` and `PushTest`. `table/terminology.test.js` refuses "host" and "push service" in
-the string literals of every page script of `table/` and `battle/src/`, in the text of the HTML pages, and in the
-sentences of those host files. The admin pages, the pilot's, the console's practice link and the session viewer
-speak to the operator and keep "host".
-
-| What the page shows | Player-facing EN | Player-facing FR |
-| --- | --- | --- |
-| The game could not be reached | **Could not reach the game. Try again.** | **Impossible de joindre le jeu. Réessayez.** |
-| The game refused without a sentence of its own | **The game answered 500. Try again.** (the status) | **Le jeu a répondu 500. Réessayez.** |
-| A route the game does not serve (the bell) | **The game keeps no notices.** | **Le jeu ne garde aucune notification.** |
-| The battle view's last result (its eyebrow in capitals) | **Confirmed by the game** | **Confirmé par le jeu** |
-| A game that records nothing (the lobby) | **The game is not recording matches.** | **Le jeu n'enregistre pas les parties.** |
+through `readText` or `readJson`: they mark a request that never arrived, or was cut off on its way back,
+`unreached`. A page says a failure with `reachLine`, which gives **Could not reach the game. Try again.** for it and
+never the browser's own words ("Failed to fetch"). Only a JSON body is the game's: a proxy's page in front of it (a 52x
+of Cloudflare, an ingress's "upstream request timeout") is said by its status, never in its words (`ownMessage`).
+`table/terminology.test.js` refuses a second copy of either sentence, or a variant of it, in a player page, and a page
+that shows a failure's own message instead of going through `reachLine`.
 
 ## Notifications
 
 What a notification service answers is said as "notification service", never "push service", and a refusal by the
 server as "the game", never "host" (#1233, #1288). Settings, the seat page and the battle view say a refusal in one sentence, the
 host's (`PushTest.UnknownServiceMessage`). The other sentences of the notification pages say "the game" and
-"notification service" too (#1266). The pages' fallbacks are `reach.js`'s (`UNREACHABLE`,
-`answeredWith`, see ## The game), which `push.js` passes on with its own `BROWSER_REFUSED`. Settings, the seat page and the
-battle view say a failure through `reachProblem`. It shows the game's own sentence only when its answer carried one
-(`accountRequest`'s `own`), and "Could not reach the game" only for a request that never arrived (`unreached`, set by
-`reach`), never for a bug of the page's own. `table/terminology.test.js` refuses "host" and "push service" in every
-player page (see ## The game). The push routes' and push tests' sentences are `PushTest`'s constants.
+"notification service" too (#1266). Settings, the seat page and the battle view say a failure with `reachProblem`, which is
+`reachLine` for the notification pages. It shows the game's own sentence only when the answer carried one
+(`accountRequest`'s `own`). It says "Could not reach the game" only when the request never arrived (`unreached`, a
+timeout included), never for a bug of the page's own. The fallbacks come from `reach.js` (see "The game" above);
+`push.js` re-exports them and adds its own `BROWSER_REFUSED`. `table/terminology.test.js` refuses "host" and "push
+service" in every player page. The push routes' and push tests' sentences are `PushTest`'s constants.
 
 A page names its own control: Settings' switch is "Pop-ups on this device", the seat page's and the battle
 view's button "Notify me when it's my turn". A sentence about the browser's feature says "notifications"; one about

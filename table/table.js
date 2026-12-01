@@ -4,7 +4,7 @@ import { activeSeat, holdsOn, isAsked, needsPass } from './seats.js';
 import { activateSeats, forget, heldSeats, isOperator, keeps, operatorToken, playPath, replayOf, resumeTokens, savedSeats, seatsFromLocation, selectTableSeats, tableFromLocation } from './session.js';
 import { addressAfter, battleAddress, invitationPlan, invitationText, spentLink } from './invitation.js';
 import { keyBytes, noticeButton, pushSupported, reachProblem, sameKey, testForgot, testReading, showOwnNotice, TAG } from './push.js';
-import { answeredWith, reach, reachLine, readText } from './reach.js';
+import { answeredWith, ownMessage, reach, reachLine, readText } from './reach.js';
 import { cardCost, cardHead, cardDetails, cardStats, cardTitle, loadCatalogue, referenceLines } from './card.js';
 import { badges, chipSource, chipText, conditionDock, healthShare, healthText, laneOf, statPairs, turnOrder, liveChoice } from './board.js';
 import { declarableSpells, energyShortfall, guidedShortfall, handRows } from './hand.js';
@@ -137,9 +137,9 @@ async function lobbyPost(path, body) {
   const response = await reach(fetch, path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (response.status === 401) signInFirst();
   const text = await readText(response);
-  const answer = text ? JSON.parse(text) : {};
-  if (!response.ok) throw Object.assign(new Error(answer.message ?? answeredWith(response.status)), { status: response.status });
-  return answer;
+  // A proxy's page (a 52x) is no answer of the game's: its status is said, never the browser's parse error (#1341).
+  if (!response.ok) throw Object.assign(new Error(ownMessage(text) ?? answeredWith(response.status)), { status: response.status });
+  return text ? JSON.parse(text) : {};
 }
 
 // What the link carries, said before anything is done with it: an invitation waits for a tap, and a player who

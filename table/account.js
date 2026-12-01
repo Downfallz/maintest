@@ -118,11 +118,13 @@ export async function accountRequest(path, body, fetchImpl = globalThis.fetch.bi
   let result, json = true;
   try { result = text ? JSON.parse(text) : {}; } catch { result = { message: text }; json = false; }
   if (!response.ok) {
-    const error = new Error(result.message || answeredWith(response.status));
+    // Whether the words are the host's own sentence: a body that is not JSON is a proxy's page (a 52x), whose words are
+    // not shown (#1341); the page says `answeredWith` its status instead.
+    const own = json && typeof result.message === 'string' && result.message !== '';
+    const error = new Error(own ? result.message : answeredWith(response.status));
     error.code = result.error;
     error.status = response.status;
-    // Whether the words are the host's own sentence, not this page's stand-in: a notification page says its own (push.js).
-    error.own = json && typeof result.message === 'string' && result.message !== '';
+    error.own = own;
     // How long the host asks the page to wait before posting again, in seconds (`Retry-After`), or null.
     const after = response.headers?.get?.('Retry-After');
     error.retryAfter = after && /^\d+$/.test(after.trim()) ? Number(after) : null;

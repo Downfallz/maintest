@@ -1,6 +1,7 @@
 // A practice capability is separate from seat storage. Normal matches never expose a reset control.
 
-import { reach, reachLine } from './reach.js';
+import { answeredWith, ownMessage, reach, reachLine, readJson, readText } from './reach.js';
+
 const key = 'downfall.table.practice';
 
 export async function mountPractice(document, location, storage, fetchImpl = (...args) => globalThis.fetch(...args)) {
@@ -16,15 +17,15 @@ export async function mountPractice(document, location, storage, fetchImpl = (..
       headers: { 'X-Seat-Token': token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-    if (!response.ok) throw new Error(await response.text());
-    return response.json();
+    if (!response.ok) throw new Error(ownMessage(await readText(response)) ?? answeredWith(response.status));
+    return readJson(response);
   };
   let state;
   try { state = await request(); }
   catch (error) {
     if (supplied) {
       section.hidden = false;
-      status.textContent = `Could not open practice. ${reachLine(error)}`;
+      status.textContent = `The practice did not open. ${reachLine(error)}`;
     }
     return supplied ? { seats: [] } : null;
   }
@@ -55,7 +56,7 @@ export async function mountPractice(document, location, storage, fetchImpl = (..
       await request({ scenario: list.value });
       location.replace(`${location.pathname}?practice=${encodeURIComponent(token)}`);
     } catch (error) {
-      status.textContent = `Could not start. ${reachLine(error)}`;
+      status.textContent = `The scenario did not start. ${reachLine(error)}`;
       launch.disabled = false;
       list.disabled = false;
     }

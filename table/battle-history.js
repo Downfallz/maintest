@@ -6,6 +6,7 @@ import { resolvedSince, roundEnergyGrants, roundEnergyText, roundUpkeep, turnove
 import { combatSnapshot, combatChanges } from './combat-fx.js';
 import { outcomeText } from './outcome.js';
 import { creatureLabel } from './battle-live.js';
+import { reachLine } from './reach.js';
 import { ROUND_END, ROUND_START, stepLabel, tempoLabel } from './terms.js';
 
 // This journal is public even though a seat feed also contains that seat's own hidden decisions.
@@ -277,7 +278,7 @@ export function createBattleHistory({ limit = 200, load = async () => null, onCh
       if (!loaded.length) { oldest = true; return; }
       page = new Map(loaded.map(row => [row.sequence, row])); browsing = true; filters = noFilters(); selected = null;
       oldest = sorted.length <= limit;
-    } catch (failure) { if (context === generation) error = failure.message; }
+    } catch (failure) { if (context === generation) error = reachLine(failure); }
     finally { if (context === generation) { loading = false; onChange(); } }
   }
   return { receive, reset, model, lastAction, inspect, open, close, latest, filter, select, move, boundary, earlier, read };

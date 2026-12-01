@@ -320,3 +320,10 @@ test('a fetch that never reached the game is marked unreached, and a refusal is 
     error => error.status === 503 && error.unreached === undefined && error.message === 'The game answered 503. Try again.');
 });
 
+
+test('a proxy\'s page answering an account request is said by its status, and is not the game\'s own sentence (#1341)', async () => {
+  await assert.rejects(accountRequest('/api/account', undefined, async () => ({ ok: false, status: 502, headers: { get: () => null }, text: async () => '<!DOCTYPE html><title>Bad gateway</title>' })),
+    error => error.message === 'The game answered 502. Try again.' && error.own === false && error.status === 502);
+  await assert.rejects(accountRequest('/api/account', undefined, async () => ({ ok: true, status: 200, text: async () => { throw new TypeError('network error'); } })),
+    error => error.unreached === true);
+});

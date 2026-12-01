@@ -2258,7 +2258,8 @@ function lobbyHost(p, answers, asked = []) {
   p.context.fetch = async (path, options) => {
     asked.push({ path, body: options?.body ? JSON.parse(options.body) : null });
     const [status, body] = answers[path] ?? [404, { message: 'No such lobby route.' }];
-    return { ok: status < 300, status, text: async () => JSON.stringify(body) };
+    if (body instanceof Error) throw body;
+    return { ok: status < 300, status, text: async () => typeof body === 'string' ? body : JSON.stringify(body) };
   };
   return asked;
 }
@@ -2322,6 +2323,28 @@ test('a place taken first by another device says so, and leaves only the way out
   assert.equal(p.nodes['invitation-take'].hidden, true);
   assert.equal(p.document.activeElement, p.nodes['invitation-lobby']);
 });
+
+// #1341: a proxy's page (a Cloudflare 52x) is said by its status, and a claim that never arrived by the shared fallback,
+// never as the browser's parse error or "Failed to fetch".
+for (const [answer, said] of [
+  [[502, '<!DOCTYPE html><title>Bad gateway</title>'], 'The game answered 502. Try again.'],
+  [[0, new TypeError('Failed to fetch')], 'Could not reach the game. Try again.'],
+]) {
+  test(`an invitation claim answered ${answer[0] || 'with nothing'} says "${said}"`, async () => {
+    const p = page();
+    p.context.enter = () => assert.fail('nothing is played');
+    lobbyHost(p, {
+      '/api/lobby/invitations': [200, { invitations: [invited] }],
+      '/api/lobby/resume': [200, { tables: [] }],
+      '/api/lobby/claim': answer,
+    });
+
+    await p.context.arrive([{ seat: 'player2', token: 'inv' }]);
+    await p.nodes['invitation-take'].onclick();
+
+    assert.equal(p.nodes['invitation-problem'].textContent, said);
+  });
+}
 
 test('a host that cannot be reached keeps nothing, and only an older host is read the old way', () => {
   const p = page();

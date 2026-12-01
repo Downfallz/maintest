@@ -125,12 +125,12 @@ function query(since, shown) {
   return asked.length > 0 ? `?${asked.join('&')}` : '';
 }
 
-// A host answers a refusal as JSON when it has a code to give and as a line of text when it does not; the page
-// reads both the same way.
+// The game answers in JSON. A body that is not is a proxy's page (a 52x of Cloudflare, an ingress's "upstream request
+// timeout"): it is read as no body, so the page says `answeredWith` its status, never the proxy's words (#1341).
 function parse(text) {
   try {
     return JSON.parse(text);
   } catch {
-    return { message: text };
+    return null;
   }
 }

@@ -70,12 +70,14 @@ test('a note is posted to one route, carrying the seat token that wrote it', asy
   assert.equal(answer.status, 204);
 });
 
-test('a refusal keeps the reason the host gave, whether it is json or a line of text', async () => {
+test('a refusal keeps the reason the game gave in json, and a proxy\'s page is read as no body (#1341)', async () => {
   const late = httpTransport('player1', 'abc', stub({ status: 409, body: '{"error":"Seat.NotWaiting"}' }).fetchImpl);
-  const plain = httpTransport('player1', 'abc', stub({ status: 403, body: 'This token is player2\'s.' }).fetchImpl);
+  const proxy = httpTransport('player1', 'abc', stub({ status: 502, body: '<!DOCTYPE html><title>502 Bad gateway</title>' }).fetchImpl);
+  const ingress = httpTransport('player1', 'abc', stub({ status: 504, body: 'upstream request timeout' }).fetchImpl);
 
   assert.equal((await late.decide({})).body.error, 'Seat.NotWaiting');
-  assert.equal((await plain.seat()).body.message, "This token is player2's.");
+  assert.deepEqual(await proxy.seat(), { status: 502, ok: false, body: null });
+  assert.equal((await ingress.seat()).body, null);
 });
 
 test('a transport without a seat or a token refuses to exist', () => {

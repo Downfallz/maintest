@@ -450,3 +450,12 @@ test('a lobby request that never reached the game is marked unreached, and a bar
   await assert.rejects(lobbyRequest('/api/lobby', {}, null, async () => ({ ok: false, status: 502, text: async () => '' })),
     error => error.message === 'The game answered 502. Try again.' && error.unreached === undefined);
 });
+
+test('a proxy\'s page answering a lobby request is said by its status, never in the proxy\'s words (#1341)', async () => {
+  for (const body of ['<!DOCTYPE html><title>502 Bad gateway</title>', 'upstream request timeout']) {
+    await assert.rejects(lobbyRequest('/api/lobby', undefined, null, async () => ({ ok: false, status: 502, text: async () => body })),
+      error => error.message === 'The game answered 502. Try again.');
+  }
+  await assert.rejects(lobbyRequest('/api/lobby', undefined, null, async () => ({ ok: false, status: 409, text: async () => '{"message":"That table is full."}' })),
+    error => error.message === 'That table is full.');
+});
