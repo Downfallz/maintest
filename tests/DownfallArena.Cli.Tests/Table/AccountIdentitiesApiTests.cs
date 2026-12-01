@@ -410,6 +410,25 @@ public sealed class AccountIdentitiesApiTests : IDisposable
         (told.Kind, told.Title).ShouldBe((NoticeKind.SignIn, "Google was removed from your account"));
     }
 
+    /// <summary>
+    /// The account deleted from another tab while a way was being added (#1345): the deletion forgot the log before the
+    /// notice landed, so the route reads the account again after its write and forgets what it brought back.
+    /// </summary>
+    [Fact]
+    public async Task A_way_notice_written_while_the_account_is_deleted_leaves_no_notice_log()
+    {
+        var api = await ApiAsync();
+        var notices = new DeletesBeforeTheWrite(new InMemoryNoticeStore(), _store);
+        api.NoticeLog = new AccountNoticeLog(notices, _clock);
+        var session = await MarkSignedInAsync(api);
+        var id = (await Registry().FindAsync(Mark, Cancel))!.Id;
+        notices.Deleting = id;
+
+        await api.HandleAsync("POST", Route + "/discord", Proof(MarkOnDiscord.Subject), Signed(session));
+
+        (await notices.AccountsAsync(Cancel)).ShouldNotContain(id);
+    }
+
     [Fact]
     public async Task A_bell_that_cannot_be_written_still_lets_a_way_in_be_removed_and_says_so()
     {
@@ -779,6 +798,30 @@ public sealed class AccountIdentitiesApiTests : IDisposable
 
         public Task<ExternalIdentity?> SignInAsync(SignInProof proof, CancellationToken cancellationToken = default) =>
             throw new SignInUnavailableException("out of reach") { RetryAfter = RetryAfter };
+    }
+
+    /// <summary>A notice store where the account named is deleted, its log forgotten, just before a notice lands for it.</summary>
+    private sealed class DeletesBeforeTheWrite(INoticeStore inner, IAccountStore accounts) : INoticeStore
+    {
+        public AccountId? Deleting { get; set; }
+
+        public Task<NoticeLogRead> ReadAsync(AccountId account, CancellationToken cancellationToken = default) => inner.ReadAsync(account, cancellationToken);
+
+        public async Task<bool> WriteAsync(AccountId account, IReadOnlyList<NoticeEntry> entries, string? version, CancellationToken cancellationToken = default)
+        {
+            if (Deleting == account)
+            {
+                Deleting = null;
+                await accounts.DeleteAsync(account, cancellationToken);
+                await inner.ForgetAsync(account, cancellationToken);
+            }
+
+            return await inner.WriteAsync(account, entries, version, cancellationToken);
+        }
+
+        public Task<IReadOnlyList<AccountId>> AccountsAsync(CancellationToken cancellationToken = default) => inner.AccountsAsync(cancellationToken);
+
+        public Task ForgetAsync(AccountId account, CancellationToken cancellationToken = default) => inner.ForgetAsync(account, cancellationToken);
     }
 
     /// <summary>The accounts on disk, whose next removal of a binding fails once <see cref="FailNextUnbinding" /> is set: the store out of service.</summary>

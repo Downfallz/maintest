@@ -735,6 +735,9 @@ days, forgotten with the account. `GET /api/account/notices` lists it, newest fi
   `POST /api/friends/requests/<id>/accept`, `DELETE /api/friends/requests/<id>` (decline or withdraw) and
   `DELETE /api/friends/<id>` (remove) are silent; kept beside the accounts under `friends/`, a hundred friends
   and a hundred pending requests at most, gone with the account; the lobby's Friends panel is the same thing.
+  Each list is written over the version read, as the hourly job takes deleted accounts off them (#1344). A store
+  out of service, or a list that lost eight writes in a row, answers 503 `Friend.Unavailable`: a change it cut
+  short may be found made, or half made and finished, when asked again.
 - A table can be opened for a friend (ADR 0129, stage 3):
   `POST /api/lobby/tables {"opponent":"friend","friend":"<accountId>"}` keeps the second seat for that account
   (no open place, no code, no link; one such invitation at a time per account, 24 hours at most), which that
@@ -877,6 +880,8 @@ One pass of what is due on the tables, then exit (ADR 0162), kept as a run for t
   for whoever it still asks, its result kept and its seats told with `--push-keys`, and the player asked at a
   game whose time reaches its last quarter in the pass told so once (ADR 0169);
 - every begun game with a seat its player left and no move for a day ended with that seat conceding (ADR 0170);
+- with `--sign-in` or `--accounts google|dev`, the seats of every account suspended a day or more offered to other
+  players (ADR 0178), after the stages that end games, so a failure here never stops that hour's timeouts (#1348);
 - every piece of feedback closed more than 180 days ago deleted (ADR 0189);
 - with `--sign-in` or `--accounts google|dev`, every notice older than 90 days erased from its account's notice
   log, and a log left empty removed (ADR 0201, #1118);

@@ -394,7 +394,7 @@ internal static class TableTend
         public IdleGuests? Guests { get; init; }
     }
 
-    /// <summary>One pass: the sweep, the invitations that ran out, the games whose player's time ran out, the games whose open seat nobody took, the players whose time reaches its last quarter, then the feedback closed long enough ago, the notices past 90 days and the guests unused for 31 days.</summary>
+    /// <summary>One pass: the sweep, the invitations that ran out, the games whose player's time ran out, the games whose open seat nobody took, the players whose time reaches its last quarter, the suspended accounts' seats, then the feedback closed long enough ago, the notices past 90 days and the guests unused for 31 days.</summary>
     /// <param name="progress">Told what the pass has done after each stage, so a pass that stops partway is known by what it did.</param>
     internal static async Task<Tended> TendAsync(Chores chores, DateTimeOffset now, Action<Tended>? progress = null)
     {
@@ -405,12 +405,6 @@ internal static class TableTend
         progress?.Invoke(done);
         done = done with { Expired = await lobby.ExpireInvitationsNowAsync() };
         progress?.Invoke(done);
-        if (suspended is not null)
-        {
-            done = done with { Released = await suspended.ReleaseAsync(now) };
-            progress?.Invoke(done);
-        }
-
         if (composer is not null)
         {
             done = done with { TimedOut = await TurnTimeouts.EndAsync(registry, composer, now, clock) };
@@ -418,6 +412,14 @@ internal static class TableTend
             done = done with { Abandoned = await AbandonedSeats.EndAsync(registry, composer, now, clock) };
             progress?.Invoke(done);
             done = done with { Warned = await TurnTimeouts.WarnAsync(registry, composer, now, Interval) };
+            progress?.Invoke(done);
+        }
+
+        // After the stages that end games (#1348): an account the stage cannot get past costs this stage, never the
+        // hour's timeouts.
+        if (suspended is not null)
+        {
+            done = done with { Released = await suspended.ReleaseAsync(now) };
             progress?.Invoke(done);
         }
 

@@ -897,6 +897,14 @@ internal sealed class AccountApi
             // place of the other, or the bell would hide a swap of the owner's way for someone else's.
             var tag = $"sign-in:{name}:{Guid.CreateVersion7():N}";
             await log.AddAsync(account, new Notice(NoticeKind.SignIn, title, WayNoticeLine, "/lobby", tag));
+            // Read again after the write, as the door does (#1345): a deletion that forgot the log between the check
+            // and the write would leave this one behind, naming the provider, with nobody left to forget it.
+            if (await _registry.FindAsync(account) is null)
+            {
+                await log.ForgetAsync(account);
+                return;
+            }
+
             Changes?.Account(account);
         }
         catch (Exception failure) when (TableRegistry.StoreFails(failure) || failure is JsonException or InvalidDataException)

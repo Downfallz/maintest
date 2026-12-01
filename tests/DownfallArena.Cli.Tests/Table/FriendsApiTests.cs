@@ -5,6 +5,7 @@ using DownfallArena.Application.Accounts.Friends;
 using DownfallArena.Cli.Studio;
 using DownfallArena.Cli.Table;
 using DownfallArena.Infrastructure.Accounts;
+using NSubstitute;
 
 namespace DownfallArena.Cli.Tests.Table;
 
@@ -246,5 +247,24 @@ public sealed class FriendsApiTests : IDisposable
             Sent.Add((to.Endpoint, payload, topic));
             return Task.FromResult(PushSent.Taken);
         }
+    }
+
+    /// <summary>A friends' store out of service is a namespaced 503 and a console line, never a 500 (#1344).</summary>
+    [Fact]
+    public async Task A_friends_store_out_of_service_answers_unavailable_and_says_so()
+    {
+        var failing = Substitute.For<Application.Accounts.Ports.IFriendStore>();
+        failing.ReadAsync(Arg.Any<SharedKernel.Identifiers.AccountId>(), Arg.Any<CancellationToken>()).Returns<Task<FriendListRead>>(_ => throw new IOException("out of service (a test)"));
+        var said = new List<string>();
+        var store = new FileAccountStore(_root);
+        var api = new FriendsApi(new Friends(failing, store, TimeProvider.System), _accounts, new AccountNotifier(_log, _accounts.Notices)) { Said = said.Add };
+        var mark = await SignInAsync("MarkF");
+        await SignInAsync("bastien");
+
+        var asked = await api.HandleAsync("POST", "/api/friends/requests", """{"username":"bastien"}""", Signed(mark));
+
+        asked.Status.ShouldBe(503);
+        Json(asked).GetProperty("error").GetString().ShouldBe("Friend.Unavailable");
+        said.ShouldContain(line => line.Contains("out of service (a test)", StringComparison.Ordinal));
     }
 }
