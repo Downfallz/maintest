@@ -61,7 +61,7 @@ internal sealed class FriendsApi(Friends friends, AccountApi accounts, AccountNo
         {
             // A store out of service, or a list that lost every write to the hourly job (#1344): try again later.
             Said($"  Friends of account {who.Account.Id}: {method} {path} failed: {Hosting.HttpHost.OneLine(failure)}");
-            return Problem(503, "Friend.Unavailable", "Friends cannot be changed right now. Try again in a minute.");
+            return Problem(503, "Friend.Unavailable", "Your friends cannot be reached right now. Try again in a minute.");
         }
     }
 

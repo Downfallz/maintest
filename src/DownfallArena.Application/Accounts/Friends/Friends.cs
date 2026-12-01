@@ -185,19 +185,21 @@ public sealed class Friends
         {
             // One side only is a change that stopped halfway: both sides are made to agree. Halfway through this very
             // ask, the friendship is the one it made, not one already there.
-            var agreed = !await LinkAsync(me, mineRead, other, theirsRead, cancellationToken);
-            return (agreed, linked ? Result.Success(new FriendAsked(other, Accepted: true)) : Result.Failure<FriendAsked>(FriendErrors.AlreadyFriends));
+            var lost = !await LinkAsync(me, mineRead, other, theirsRead, cancellationToken);
+            return await StillThereAsync(me, other, lost, linked ? Result.Success(new FriendAsked(other, Accepted: true)) : Result.Failure<FriendAsked>(FriendErrors.AlreadyFriends), NoSuchPlayer, cancellationToken);
         }
 
         if (mine.AskedBy(other) || theirs.Asked(me))
         {
-            if (FriendsFull(mine.Without(other), theirs.Without(me)))
+            // A friendship this ask wrote halfway is found above, by Has, before this count.
+            if (FriendsFull(mine, theirs))
             {
                 return (false, Result.Failure<FriendAsked>(FriendErrors.TooMany));
             }
 
             linking();
-            return (!await LinkAsync(me, mineRead, other, theirsRead, cancellationToken), Result.Success(new FriendAsked(other, Accepted: true)));
+            var linkLost = !await LinkAsync(me, mineRead, other, theirsRead, cancellationToken);
+            return await StillThereAsync(me, other, linkLost, Result.Success(new FriendAsked(other, Accepted: true)), NoSuchPlayer, cancellationToken);
         }
 
         if (mine.Asked(other) && theirs.AskedBy(me))
@@ -216,7 +218,7 @@ public sealed class Friends
             me, mineRead, mine.Without(other) with { Outgoing = [.. mine.Outgoing.Where(link => link.Other != other), new FriendLink(other, now)] },
             other, theirsRead, theirs.Without(me) with { Incoming = [.. theirs.Incoming.Where(link => link.Other != me), new FriendLink(me, now)] },
             cancellationToken);
-        return (!asked, Result.Success(new FriendAsked(other, Accepted: false)));
+        return await StillThereAsync(me, other, !asked, Result.Success(new FriendAsked(other, Accepted: false)), NoSuchPlayer, cancellationToken);
     }
 
     private async Task<(bool Lost, Result Answer)> AcceptOnceAsync(AccountId me, AccountId other, CancellationToken cancellationToken)
@@ -240,8 +242,17 @@ public sealed class Friends
             return (false, Result.Failure(FriendErrors.TooMany));
         }
 
-        return (!await LinkAsync(me, mineRead, other, theirsRead, cancellationToken), Result.Success());
+        var lostLink = !await LinkAsync(me, mineRead, other, theirsRead, cancellationToken);
+        return await StillThereAsync(me, other, lostLink, Result.Success(), Result.Failure(FriendErrors.NoSuchPlayer), cancellationToken);
     }
+
+    private static Result<FriendAsked> NoSuchPlayer => Result.Failure<FriendAsked>(FriendErrors.NoSuchPlayer);
+
+    // Read again after both writes landed, as the notices' door does (#1344): an account deleted meanwhile may have had
+    // its list forgotten by the hourly job before this write, or forgets it after, and either way no sweep finds the
+    // link left on the other side. Its link goes, and the answer is the one a deleted account gets.
+    private async Task<(bool Lost, T Answer)> StillThereAsync<T>(AccountId me, AccountId other, bool lost, T answer, T gone, CancellationToken cancellationToken) =>
+        !lost && await GoneAsync(me, other, cancellationToken) ? (false, gone) : (lost, answer);
 
     // Whether either account is gone. The one still there loses its link to the gone one first, over the version read:
     // an earlier try may have written it before the other's list was forgotten, and no sweep lists a list that is gone.

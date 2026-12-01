@@ -735,6 +735,9 @@ days, forgotten with the account. `GET /api/account/notices` lists it, newest fi
   `POST /api/friends/requests/<id>/accept`, `DELETE /api/friends/requests/<id>` (decline or withdraw) and
   `DELETE /api/friends/<id>` (remove) are silent; kept beside the accounts under `friends/`, a hundred friends
   and a hundred pending requests at most, gone with the account; the lobby's Friends panel is the same thing.
+  Each list is written over the version read, as the hourly job takes deleted accounts off them (#1344). A store
+  out of service, or a list that lost eight writes in a row, answers 503 `Friend.Unavailable`: a change it cut
+  short may be found made, or half made and finished, when asked again.
 - A table can be opened for a friend (ADR 0129, stage 3):
   `POST /api/lobby/tables {"opponent":"friend","friend":"<accountId>"}` keeps the second seat for that account
   (no open place, no code, no link; one such invitation at a time per account, 24 hours at most), which that
