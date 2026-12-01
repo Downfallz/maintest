@@ -16,7 +16,7 @@ import { mountFeatured } from './lobby-featured.js';
 import { initialOf } from './friends.js';
 import { motion, wantsLessMotion } from './motion.js';
 import { undressScene, wearScene } from './picture.js';
-import { answeredWith, reach, reachLine } from './reach.js';
+import { answeredWith, reach, reachLine, readText } from './reach.js';
 
 export function visibleTables(tables, mine, all = false) {
   const held = new Set(mine.map(entry => entry.table.id));
@@ -36,7 +36,7 @@ export async function lobbyRequest(path, body, token, fetchImpl = globalThis.fet
   const options = { method, headers };
   if (body !== undefined) { headers['Content-Type'] = 'application/json'; options.body = JSON.stringify(body); }
   const response = await reach(fetchImpl, path, options);
-  const text = await response.text();
+  const text = await readText(response);
   let result;
   try { result = text ? JSON.parse(text) : {}; } catch { result = { message: text }; }
   if (!response.ok) throw new Error(result.message || answeredWith(response.status));
@@ -658,7 +658,7 @@ export function mountLobby(doc, location, storage, { changes = onLobbyChange, fe
     try {
       const answer = await lobbyRequest('/api/friends/requests', { username: opponent.name });
       opponents = opponents.map(one => one.id === opponent.id ? { ...one, relation: answer?.accepted ? 'friend' : 'asked' } : one);
-    } catch (error) { problem(error.message || 'Could not send the friend request. Try again.'); button.disabled = false; }
+    } catch (error) { problem(reachLine(error)); button.disabled = false; }
     finally { busy = false; }
     if (listing) render();
   }
@@ -779,7 +779,7 @@ export function mountLobby(doc, location, storage, { changes = onLobbyChange, fe
       if (data.page === 1) finished[kind].first = data.items[0] ?? null;
     } catch (error) {
       // Read again on the next change: a page that failed once is not given up on.
-      if (reading === revision) { finishedReads = Math.max(finishedReads, 1); problem(error.message || 'Could not read your finished games. Try again.'); }
+      if (reading === revision) { finishedReads = Math.max(finishedReads, 1); problem(reachLine(error)); }
     }
     if (listing) render();
   }
@@ -846,7 +846,7 @@ export function mountLobby(doc, location, storage, { changes = onLobbyChange, fe
       const data = await lobbyRequest(tablesPath(view, page));
       if (reading !== revision || view !== showAll || page !== publicTables.page || !Array.isArray(data?.items)) return;
       publicTables.data = data; publicTables.page = data.page - 1;
-    } catch (error) { if (reading === revision) problem(error.message || 'Could not read the tables. Try again.'); }
+    } catch (error) { if (reading === revision) problem(reachLine(error)); }
     if (listing) render();
   }
   let failures = 0, retry = null;
@@ -1085,7 +1085,7 @@ export function mountLobby(doc, location, storage, { changes = onLobbyChange, fe
     el('create-problem').hidden = true;
     try {
       leaving = await sendCreate();
-    } catch (error) { el('create-problem').textContent = error.message || 'Could not create the table. Try again.'; el('create-problem').hidden = false; }
+    } catch (error) { el('create-problem').textContent = reachLine(error); el('create-problem').hidden = false; }
     finally {
       // Once the battle's page is asked for, the window keeps saying Creating… until the page changes; a page brought
       // back from the back-forward cache gives the action back.

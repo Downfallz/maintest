@@ -5,7 +5,7 @@
 // worker (sw.js) shows it, unless the game is visible and focused. Everything here is the pure part: what the
 // one button says, and what a key is to the browser. The page does the asking.
 
-import { UNREACHABLE, answeredWith } from './reach.js';
+import { UNREACHABLE, answeredWith, reachLine } from './reach.js';
 
 export const TAG = 'turn';
 
@@ -74,14 +74,16 @@ export const BROWSER_REFUSED = 'This browser could not turn notifications on. Tr
 /**
  * What a failed request of a notification page says: the game's own sentence (`own`, set by `accountRequest` for a
  * refusal that carries its code), `answeredWith` its status when it carried none (a proxy's empty 502), UNREACHABLE
- * when the request never reached it (`unreached`, set by `accountRequest` when `fetch` itself failed, whose words are
+ * when the request never reached it (`unreached`, set by reach.js's `reach` when `fetch` itself failed, whose words are
  * the browser's, "Failed to fetch"; a TypeError of the page's own code keeps its words, #1288),
  * and BROWSER_REFUSED when the browser would not subscribe.
  */
 export function reachProblem(error) {
   if (error?.status) return error.own ? error.message : answeredWith(error.status);
+  // A timeout is a DOMException too: one that never reached the game is said as such, not as the browser's refusal.
+  if (error?.unreached) return UNREACHABLE;
   if (typeof DOMException === 'function' && error instanceof DOMException) return BROWSER_REFUSED;
-  return !error?.message || error.unreached ? UNREACHABLE : error.message;
+  return reachLine(error);
 }
 
 // What the two test notices say together, for the phone to read against what appeared. The page shows one

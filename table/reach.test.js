@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { UNREACHABLE, answeredWith, reach, reachLine } from './reach.js';
+import { UNREACHABLE, answeredWith, reach, reachLine, readText } from './reach.js';
 
 test('the two fallbacks say "the game", and each says to try again', () => {
   assert.equal(UNREACHABLE, 'Could not reach the game. Try again.');
@@ -34,4 +34,13 @@ test('a failure that reached the game keeps its own sentence, and one with no wo
   assert.equal(reachLine(new TypeError('Cannot read properties of undefined (reading \'id\')')), 'Cannot read properties of undefined (reading \'id\')');
   assert.equal(reachLine(new Error('')), UNREACHABLE);
   assert.equal(reachLine(undefined), UNREACHABLE);
+});
+
+test('an answer cut off while it was read is marked unreached, and a frozen failure is replaced by one that can carry the mark', async () => {
+  const cut = await readText({ text: async () => { throw new TypeError('network error'); } }).catch(caught => caught);
+  assert.equal(cut.unreached, true);
+  assert.equal(await readText({ text: async () => 'body' }), 'body');
+  const frozen = await reach(async () => { throw Object.freeze(new TypeError('Failed to fetch')); }).catch(caught => caught);
+  assert.equal(frozen.unreached, true);
+  assert.equal(reachLine(frozen), UNREACHABLE);
 });

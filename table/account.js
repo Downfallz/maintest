@@ -5,7 +5,7 @@
 
 import { undressScene, wearScene } from './picture.js';
 import { CODE_FLOWS, startCodeFlow, takeTicket } from './codeflow.js';
-import { answeredWith, reach } from './reach.js';
+import { answeredWith, reach, reachLine, readText } from './reach.js';
 
 const NAME = /^[A-Za-z][A-Za-z0-9_-]{2,19}$/;
 const GOOGLE_SCRIPT = 'https://accounts.google.com/gsi/client';
@@ -114,7 +114,7 @@ export async function accountRequest(path, body, fetchImpl = globalThis.fetch.bi
   if (body !== undefined) { options.headers['Content-Type'] = 'application/json'; options.body = JSON.stringify(body); }
   // A fetch that never reached the game is said apart from a bug of the page's own (reach.js, #1288, #1341).
   const response = await reach(fetchImpl, path, options);
-  const text = await response.text();
+  const text = await readText(response);
   let result, json = true;
   try { result = text ? JSON.parse(text) : {}; } catch { result = { message: text }; json = false; }
   if (!response.ok) {
@@ -296,7 +296,7 @@ function mountSignIn(doc, { request, google, refresh, say, session, win }) {
       try {
         await startCodeFlow({ provider, clientId: way.clientId, origin: win.location.origin, next: nextPath(win.location.search), storage: session, go: url => win.location.assign(url) });
       } catch (error) {
-        say('sign-in-problem', error.message);
+        say('sign-in-problem', reachLine(error));
         button.disabled = false;
       }
     });
@@ -317,7 +317,7 @@ function mountSignIn(doc, { request, google, refresh, say, session, win }) {
   async function withGoogle(way) {
     if (!way?.clientId) return;
     try {
-      answerGoogle('signin', response => request('/api/account/google', { credential: response.credential }).then(signedIn).catch(error => say('sign-in-problem', error.message)));
+      answerGoogle('signin', response => request('/api/account/google', { credential: response.credential }).then(signedIn).catch(error => say('sign-in-problem', reachLine(error))));
       const id = prepareGoogle(await google(), way.clientId);
       // The width of Discord's and Microsoft's beside it (lobby.css), or the room there is at 320 px.
       const room = el('sign-in-ways')?.clientWidth || 280;
@@ -325,7 +325,7 @@ function mountSignIn(doc, { request, google, refresh, say, session, win }) {
       const theme = el('sign-in-panel')?.dataset.door === 'lesson' ? 'outline' : 'filled_black';
       id.renderButton(el('google-button'), { theme, shape: 'rectangular', text: 'continue_with', size: 'large', logo_alignment: 'left', width: Math.min(280, room) });
     } catch (error) {
-      say('sign-in-problem', error.message);
+      say('sign-in-problem', reachLine(error));
     }
   }
 
@@ -339,7 +339,7 @@ function mountSignIn(doc, { request, google, refresh, say, session, win }) {
     try {
       leaving = await signedIn(await request('/api/account/dev', { username: el('dev-username').value }));
     } catch (error) {
-      say('sign-in-problem', error.message);
+      say('sign-in-problem', reachLine(error));
     } finally {
       // A page on its way elsewhere keeps the button as it is: a second press would sign in again.
       if (button && !leaving) { button.disabled = false; button.textContent = label; }
@@ -370,7 +370,7 @@ function mountSignIn(doc, { request, google, refresh, say, session, win }) {
     try {
       await request('/api/account', { ticket, username: value.trim() });
     } catch (error) {
-      say('name-problem', error.code === 'Account.TicketExpired' ? 'That sign-in ran out. Close this and sign in again.' : error.message);
+      say('name-problem', error.code === 'Account.TicketExpired' ? 'That sign-in ran out. Close this and sign in again.' : reachLine(error));
       el('name-submit').disabled = false;
       return;
     }
@@ -471,7 +471,7 @@ export function mountAccount(doc, { request = accountRequest, readMe = () => req
         await refresh();
       } catch (error) {
         if (!everywhere) el('account-menu').open = true;
-        say(problemId, error.message);
+        say(problemId, reachLine(error));
       } finally { el(id).disabled = false; }
     });
   }
@@ -493,7 +493,7 @@ export function mountAccount(doc, { request = accountRequest, readMe = () => req
       el('delete-dialog').close();
       await refresh();
     } catch (error) {
-      say('delete-problem', error.message);
+      say('delete-problem', reachLine(error));
     } finally { el('delete-submit').disabled = false; }
   });
 

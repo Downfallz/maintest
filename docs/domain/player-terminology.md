@@ -151,10 +151,11 @@ route the game does not serve says so in the same words (**The game keeps no not
 record is a match, not a game: **The game is not recording matches.**
 
 The two fallbacks are written once, in `table/reach.js` (`UNREACHABLE`, `answeredWith`), and every player page takes
-them from there, the battle view too (#1341). A request a page sends goes through its `reach`, which marks a fetch
-that never arrived `unreached`; `reachLine` then says **Could not reach the game. Try again.** for it, never the
-browser's own words ("Failed to fetch"). `table/terminology.test.js` refuses a second copy of either sentence, or a
-variant of it, in a player page.
+them from there, the battle view too (#1341). A request a page sends goes through `reach`, and its answer is read
+through `readText`: both mark a request that never arrived, or was cut off on its way back, `unreached`. A page says a
+failure through `reachLine`, which gives **Could not reach the game. Try again.** for it and never the browser's own
+words ("Failed to fetch"). `table/terminology.test.js` refuses a second copy of either sentence, or a variant of it,
+in a player page.
 
 The host's refusals to a player say it too: `HttpHost`'s 500, `AccountApi`, `LobbyApi`, `TableApi`, `TableServer`,
 `ScenariosApi`, `ScenarioPractices` and `PushTest`. `table/terminology.test.js` refuses "host" and "push service" in
@@ -175,13 +176,12 @@ speak to the operator and keep "host".
 What a notification service answers is said as "notification service", never "push service", and a refusal by the
 server as "the game", never "host" (#1233, #1288). Settings, the seat page and the battle view say a refusal in one sentence, the
 host's (`PushTest.UnknownServiceMessage`). The other sentences of the notification pages say "the game" and
-"notification service" too (#1266). The pages' fallbacks are `reach.js`'s (`UNREACHABLE`, `answeredWith`,
-## The game), which `push.js` passes on with its own `BROWSER_REFUSED`; Settings (through `reachProblem`), the seat page and
-the battle view share them. Settings shows the game's own sentence only when its answer carried one (`accountRequest`'s
-`own`), and "Could not reach the game" only for a fetch that never arrived (`unreached`, set by `reach`), never for a bug
-of the page's own. `table/terminology.test.js`
-refuses "host" and "push service" in every player page (## The game). The push routes' and push tests' sentences are
-`PushTest`'s constants.
+"notification service" too (#1266). The pages' fallbacks are `reach.js`'s (`UNREACHABLE`,
+`answeredWith`, see ## The game), which `push.js` passes on with its own `BROWSER_REFUSED`. Settings, the seat page and the
+battle view say a failure through `reachProblem`. It shows the game's own sentence only when its answer carried one
+(`accountRequest`'s `own`), and "Could not reach the game" only for a request that never arrived (`unreached`, set by
+`reach`), never for a bug of the page's own. `table/terminology.test.js` refuses "host" and "push service" in every
+player page (see ## The game). The push routes' and push tests' sentences are `PushTest`'s constants.
 
 A page names its own control: Settings' switch is "Pop-ups on this device", the seat page's and the battle
 view's button "Notify me when it's my turn". A sentence about the browser's feature says "notifications"; one about
@@ -191,7 +191,7 @@ what appears on the screen says "pop-ups", as Settings does.
 | --- | --- | --- |
 | A browser whose notification service the game does not send to | **This browser's notification service is not one the game can send to. Try another browser.** | **Le service de notifications de ce navigateur n'est pas de ceux auxquels le jeu peut envoyer. Essayez un autre navigateur.** |
 | The game could not be reached (Settings, the seat page's and the battle view's test) | **Could not reach the game. Try again.** | **Impossible de joindre le jeu. Réessayez.** |
-| The game refused a test without a sentence of its own | **The game answered 503. Try again.** (the status) | **Le jeu a répondu 503. Réessayez.** |
+| The game refused a test without a sentence of its own | **The game answered 503. Try again.** (503 stands for the status) | **Le jeu a répondu 503. Réessayez.** |
 | The body of the page's own test notice | **Shown by the page itself. A notification from the game should follow.** | **Affichée par la page elle-même. Une notification envoyée par le jeu devrait suivre.** |
 | A subscription its notification service let go of, refused again (Settings) | **This subscription is gone from its notification service. Turn "Pop-ups on this device" on again.** | **Cet abonnement n'existe plus chez son service de notifications. Réactivez « Fenêtres surgissantes sur cet appareil ».** |
 | The same, on a seat | **This subscription is gone from its notification service. Tap "Notify me when it's my turn" again.** | **Cet abonnement n'existe plus chez son service de notifications. Touchez de nouveau « Me prévenir quand c'est mon tour ».** |

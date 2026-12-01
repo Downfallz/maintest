@@ -7,6 +7,7 @@
 
 import { accountRequest, answerGoogle, confirmAction, loadGoogle, prepareGoogle, forgetRecentSignIn, recentSignIn, signInWays } from './account.js';
 import { CODE_FLOWS, startCodeFlow } from './codeflow.js';
+import { reachLine } from './reach.js';
 
 export const WAYS_ROUTE = '/api/account/identities';
 
@@ -114,7 +115,7 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
       keepWaysNote(session, 'Signed in again. You can change how you sign in for the next ten minutes.');
       win.location.assign('/lobby');
     } catch (error) {
-      say('ways-problem', error.message);
+      say('ways-problem', reachLine(error));
       el('ways-again-button').disabled = false;
     }
   });
@@ -131,7 +132,7 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
 
   /** What a refusal says, the sign in again it asks for, and the list read again: the change may have gone through. */
   function refused(error) {
-    say('ways-problem', error.message);
+    say('ways-problem', reachLine(error));
     if (error.code === 'Account.SignInAgain') { el('ways-again').hidden = false; return; }
     void refresh();
   }
@@ -217,7 +218,7 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
       try {
         await startCodeFlow({ provider: row.provider, clientId: row.clientId, origin: win.location.origin, purpose: 'link', storage: session, go: url => win.location.assign(url) });
       } catch (error) {
-        say('ways-problem', error.message);
+        say('ways-problem', reachLine(error));
         button.disabled = false;
       }
     });
@@ -237,7 +238,7 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
         .catch(refused);
     });
     google().then(id => prepareGoogle(id, row.clientId).renderButton(slot, { theme: 'filled_black', shape: 'rectangular', text: 'continue_with', size: 'large' }))
-      .catch(error => say('ways-problem', error.message));
+      .catch(error => say('ways-problem', reachLine(error)));
     return slot;
   }
 
@@ -250,7 +251,7 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
       if (asking === account?.id && before === drawn) draw(answer.identities);
       return Array.isArray(answer.identities) ? answer.identities : [];
     } catch (error) {
-      if (asking === account?.id) say('ways-problem', error.message);
+      if (asking === account?.id) say('ways-problem', reachLine(error));
       return null;
     }
   }

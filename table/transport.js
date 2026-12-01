@@ -1,5 +1,5 @@
 import { parseEvents, socketOrStream } from './changes.js';
-import { reach } from './reach.js';
+import { reach, readText } from './reach.js';
 
 export { parseEvents };
 
@@ -22,7 +22,7 @@ export function httpTransport(seat, token, fetchImpl = globalThis.fetch.bind(glo
       options.body = JSON.stringify(body ?? {});
     }
     const response = await reach(fetchImpl, path, options);
-    const text = await response.text();
+    const text = await readText(response);
     // A refusal carries the reason the host gave, which is the difference between "late" and "illegal", and
     // the only thing the page can tell the player.
     return { status: response.status, ok: response.ok, body: text ? parse(text) : null };
@@ -82,7 +82,7 @@ export function replayTransport(id, seat, token, fetchImpl = globalThis.fetch.bi
   const path = `/api/lobby/tables/${encodeURIComponent(id)}/replay`;
   async function request() {
     const response = await reach(fetchImpl, path, { method: 'GET', headers: token ? { 'X-Seat-Token': token } : {} });
-    const text = await response.text();
+    const text = await readText(response);
     return { status: response.status, ok: response.ok, body: text ? parse(text) : null };
   }
   function load() {

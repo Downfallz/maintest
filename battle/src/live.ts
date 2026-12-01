@@ -42,7 +42,7 @@ import { replayOf, operatorToken, replayMessage } from '../../table/session.js';
 import { httpTransport, replayTransport } from '../../table/transport.js';
 import { battleSeats, seatPath } from '../../table/battle-seats.js';
 import { openPractice, practiceBand, practiceBrief, practiceOf } from '../../table/battle-practice.js';
-import { reachLine } from '../../table/reach.js';
+import { answeredWith, reach, reachLine, UNREACHABLE } from '../../table/reach.js';
 import { holdsTheNextRound, lessonOverText, tutorialOf, withoutAssisted } from '../../table/battle-tutorial.js';
 import { tutorialControls } from './tutorial.js';
 import { battleMoment, mountPushOffer } from '../../table/push-offer.js';
@@ -909,11 +909,11 @@ $('opponent-friend').addEventListener('click', async () => {
   if (!name) return;
   button.disabled = true; $('opponent-problem').hidden = true;
   try {
-    const response = await request('/api/friends/requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: name }) });
-    if (!response.ok) throw new Error((await response.json().catch(() => null))?.message ?? 'The game did not answer. Try again.');
+    const response = await reach(request, '/api/friends/requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: name }) });
+    if (!response.ok) throw new Error((await response.json().catch(() => null))?.message ?? answeredWith(response.status));
     await loadOpponent();
   } catch (error) {
-    text('opponent-problem', (error as Error).message); $('opponent-problem').hidden = false;
+    text('opponent-problem', reachLine(error)); $('opponent-problem').hidden = false;
   } finally { button.disabled = false; }
 });
 
@@ -1016,7 +1016,7 @@ async function discover(autoResume = true) {
     if (ticket !== discovering) return;
     $('loading').hidden = false;
     if ((error as { status?: number }).status === 401) status('signin');
-    else { text('load-title', 'Connection interrupted'); text('load-detail', 'Could not verify saved seats. Check the connection and try again.'); $('retry').hidden = false; }
+    else { text('load-title', 'Connection interrupted'); text('load-detail', UNREACHABLE); $('retry').hidden = false; }
   }
 }
 

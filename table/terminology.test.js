@@ -540,7 +540,7 @@ test('the player pages are every page but the operator\'s, and the scan reaches 
   assert.ok(!modules.some(path => /admin|pilot/.test(path)), 'an admin page is the operator\'s');
   assert.ok(PLAYER_PAGES().includes('table/lobby.html'));
   assert.ok(!PLAYER_PAGES().includes('table/admin.html'));
-  assert.deepEqual(engineersWords(read('table/table.js').replace('UNREACHABLE;', "'Could not reach the host. Try again.';")), ['Could not reach the host. Try again.']);
+  assert.deepEqual(engineersWords(read('table/table.js').replace("'Taking the place…';", "'Could not reach the host. Try again.';")), ['Could not reach the host. Try again.']);
 });
 
 test('the host\'s sentences are read, not its comments, its console or its error codes', () => {
@@ -568,8 +568,10 @@ test('the player pages\' scanner finds "host" and "push service" in every spelli
 
 // #1341: the two fallbacks of a failed request are written once, in reach.js, and every page a player reads takes them
 // from there; a page that writes its own copy, or a variant of it, drifts from the others.
-const FALLBACK = /could not reach the (game|table)\.|the game answered/i;
-const fallbackCopies = source => literals(source).map(({ text }) => text).filter(text => FALLBACK.test(text));
+const FALLBACK = /could\s+not\s+reach\s+the\s+(game|table)\s*[.,]|couldn.t\s+reach|the\s+game\s+(has\s+)?(answered|did\s+not\s+answer)|check\s+(your|the)\s+connection\s+and\s+try\s+again/i;
+// A sentence of its own that says more than the fallback: the feedback sheet keeps the player's words (#1341).
+const OWN_SENTENCES = new Set(['The game did not answer. Your words are kept here: try again.']);
+const fallbackCopies = source => literals(source).map(({ text }) => text).filter(text => FALLBACK.test(text) && !OWN_SENTENCES.has(text));
 
 test('the fallbacks of a failed request are written once, in reach.js, and no player page writes its own copy', () => {
   const found = PLAYER_MODULES().filter(path => path !== 'table/reach.js')
@@ -579,6 +581,10 @@ test('the fallbacks of a failed request are written once, in reach.js, and no pl
 });
 
 test('the fallback scan finds a copy, a variant and a template, and leaves the account check\'s own sentence', () => {
-  const source = "a = 'Could not reach the game. Check your connection and try again.'; b = `The game answered ${status}.`; c = 'Could not reach the table. Try again.'; d = 'Could not reach the game to check your account.';";
-  assert.equal(fallbackCopies(source).length, 3);
+  const copies = ['Could not reach the game. Check your connection and try again.', 'Could not reach the table. Try again.', 'Could not reach the game, try again.',
+    "Couldn't reach the game.", 'Could not  reach the game.', 'The game has answered 503.', 'The game did not answer. Try again.',
+    'Could not save the note. Check your connection and try again.'];
+  for (const copy of copies) assert.equal(fallbackCopies(`a = ${JSON.stringify(copy)};`).length, 1, copy);
+  assert.equal(fallbackCopies('b = `The game answered ${status}.`;').length, 1);
+  assert.equal(fallbackCopies("d = 'Could not reach the game to check your account. Reload the page to try again.';").length, 0);
 });

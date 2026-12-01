@@ -3,8 +3,8 @@ import { httpTransport, replayTransport } from './transport.js';
 import { activeSeat, holdsOn, isAsked, needsPass } from './seats.js';
 import { activateSeats, forget, heldSeats, isOperator, keeps, operatorToken, playPath, replayOf, resumeTokens, savedSeats, seatsFromLocation, selectTableSeats, tableFromLocation } from './session.js';
 import { addressAfter, battleAddress, invitationPlan, invitationText, spentLink } from './invitation.js';
-import { keyBytes, noticeButton, pushSupported, sameKey, testForgot, testReading, showOwnNotice, TAG } from './push.js';
-import { answeredWith, reach, reachLine, UNREACHABLE } from './reach.js';
+import { keyBytes, noticeButton, pushSupported, reachProblem, sameKey, testForgot, testReading, showOwnNotice, TAG } from './push.js';
+import { answeredWith, reach, reachLine, readText } from './reach.js';
 import { cardCost, cardHead, cardDetails, cardStats, cardTitle, loadCatalogue, referenceLines } from './card.js';
 import { badges, chipSource, chipText, conditionDock, healthShare, healthText, laneOf, statPairs, turnOrder, liveChoice } from './board.js';
 import { declarableSpells, energyShortfall, guidedShortfall, handRows } from './hand.js';
@@ -136,7 +136,7 @@ function signInFirst() {
 async function lobbyPost(path, body) {
   const response = await reach(fetch, path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (response.status === 401) signInFirst();
-  const text = await response.text();
+  const text = await readText(response);
   const answer = text ? JSON.parse(text) : {};
   if (!response.ok) throw Object.assign(new Error(answer.message ?? answeredWith(response.status)), { status: response.status });
   return answer;
@@ -220,7 +220,7 @@ function invite(plan) {
       settle([...plan.seats, ...also, ...claimed.seats]);
     } catch (failure) {
       // Somebody accepted it first, or it was replaced: what the page says is what the host said.
-      element('invitation-problem').textContent = failure.message;
+      element('invitation-problem').textContent = reachLine(failure);
       for (const id of Object.keys(buttons)) element(id).disabled = false;
       pressed.setAttribute('aria-disabled', 'false');
       taking = false;
@@ -511,8 +511,8 @@ async function note(state, body) {
   let answer;
   try {
     answer = await current.transport.note(body);
-  } catch {
-    line.textContent = 'Could not save the note. Check your connection and try again.';
+  } catch (error) {
+    line.textContent = reachLine(error);
     line.hidden = false;
     return false;
   }
@@ -1224,8 +1224,8 @@ async function testNotices(state) {
       state.push.subscribed = false;
       renderNotices(state);
     }
-  } catch {
-    if (problem) problem.textContent = UNREACHABLE;
+  } catch (error) {
+    if (problem) problem.textContent = reachProblem(error);
   } finally {
     button.disabled = false;
   }

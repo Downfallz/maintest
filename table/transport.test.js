@@ -269,3 +269,8 @@ test('a seat request that never reached the game is marked unreached, a replay\'
   await assert.rejects(httpTransport('player1', 'tok', offline).decide({}), error => error instanceof TypeError && error.unreached === true);
   await assert.rejects(replayTransport('t1', 'player1', null, offline).seat(0), error => error.unreached === true);
 });
+
+test('an answer cut off while it was read is marked unreached too, so the page says the shared fallback (#1341)', async () => {
+  const cut = async () => ({ status: 200, ok: true, text: async () => { throw new TypeError('network error'); } });
+  await assert.rejects(httpTransport('player1', 'tok', cut).seat(0), error => error.unreached === true);
+});
