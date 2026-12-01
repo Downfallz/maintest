@@ -1587,10 +1587,12 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
 @media (min-width: 560px) { #match-dialog .match-footer :is(#match-rematch, #match-again) { flex: 1.4 1 0; } }
 /* On a phone Replay the match and Leave the tutorial do not fit one row whole (300 px of footer at 360 px): each takes its own. */
 @media (max-width: 399px) { #match-dialog[data-tutorial="true"] .match-footer :is(#match-replay, #match-leave) { flex: 1 1 100%; } }
-/* A creature's effects (upkeep ticks, a spell's outcomes, its place in the order) read above its head, not over its
-   body; a stage squeezed under a docked sheet keeps them at the top of the head, inside the field. */
-#battle .creature > .creature-effect { left: -24px; right: -24px; top: 0; bottom: auto; padding-bottom: 0; transform: translateY(-100%); }
-#battle[data-docked="true"] .creature > .creature-effect { transform: translateY(-35%); }
+/* A creature's effects (upkeep ticks, a spell's outcomes, its place in the order) read just above its head, not over
+   its body: `--head` is the head's distance from the button's top, as the scene reads it from the picture (#1323). The
+   slot over a figure is far taller than its head on a wide field. A stage too short to hold them over the head (a
+   docked sheet, a small phone) keeps them at the field's top, over the head: `--top` is the button's place in the field. */
+#battle .creature > .creature-effect { left: -24px; right: -24px; top: 0; bottom: auto; padding-bottom: 0;
+  transform: translateY(max(calc(var(--head, 0px) - 100% - 4px), calc(0px - var(--top, 0px)))); }
 @media (max-height: 500px) { .match-team-standing strong { font-size: 26px; } #match-dialog .match-footer :is(button, a) { min-height: 44px; } }
 
 /* The inspection portrait zooms: a tap shows the illustration over the whole card, a tap on it gives the card back. */
@@ -2354,7 +2356,6 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
    MUTATE are the sheet's tabs (on the tree, only the creature it holds keeps ◇ MUTATE, #1000), and an ACTING over the row above covered its health at 320 px. */
 #battle[data-docked="true"] .creature:not([data-sheet-focus="true"], [data-mutation-focus="true"]) .creature-tag { display: none; }
 /* Under 360 px a creature's outcome stays in its own room: above its head it landed on the caption of the row above. */
-@media (max-width: 359px) { #battle .creature > .creature-effect { transform: translateY(-35%); } }
 
 /* The windows' floor (UX12): no word in a window or a docked sheet under 11 px (.6875rem), as in the frame. Labels
    set in capitals keep their size and lose letter spacing where a phone's column is short. */

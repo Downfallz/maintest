@@ -70,3 +70,9 @@ export function figureGeometry(asset, home, enemy) {
   return { scale, originX: enemy ? 1 - asset.ground[0] / asset.width : asset.ground[0] / asset.width,
     originY: asset.ground[1] / asset.height };
 }
+
+// The y of a figure's visible top as it stands at home: its picture's opaque bounds (measured on the alpha, ADR 0123),
+// from its feet, at the scale it is drawn. The words over a creature stand on it (#1323), not on the layout's slot.
+export function figureHead(asset, home, scale) {
+  return home.y - (asset.ground[1] - asset.bounds[1]) * scale;
+}

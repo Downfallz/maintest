@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { CREATURE_ART, creatureAppearance, creatureForm, figureArt, figureGeometry } from './battle-art.js';
+import { CREATURE_ART, creatureAppearance, creatureForm, figureArt, figureGeometry, figureHead } from './battle-art.js';
 import { placements } from './battle-layout.js';
 import { livePresentation } from './battle-live.js';
 import { presentedView } from './presentation.js';
@@ -74,6 +74,20 @@ test('both facing directions keep silhouette and contact point inside shared hit
       assert.ok(Number.isFinite(g.scale) && g.scale > 0);
     }
   }
+});
+
+test('a figure\'s head is its picture\'s opaque top, drawn from its feet at its scale (#1323)', () => {
+  for (const [width, height] of [[1280, 600], [390, 550], [320, 280]]) {
+    for (const home of placements(width, height)) for (const art of CREATURE_ART) {
+      const { scale, originY } = figureGeometry(art, home, false);
+      // The texture's top row sits at the feet less the anchor's height; the opaque top lies its bounds' top below.
+      assert.ok(Math.abs(figureHead(art, home, scale) - (home.y - originY * art.height * scale + art.bounds[1] * scale)) < 1e-9);
+      assert.ok(figureHead(art, home, scale) >= home.y - home.size - 1e-9);
+    }
+  }
+  // On the wide field the slot stands well over a figure scaled to its width: that gap is what the labels left (#1323).
+  const front = placements(1280, 600)[0], art = CREATURE_ART[0];
+  assert.ok(figureHead(art, front, figureGeometry(art, front, false).scale) - (front.y - front.size) > 40);
 });
 
 const id = name => `tier:${name}:v1`;
