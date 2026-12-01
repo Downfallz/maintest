@@ -22,6 +22,12 @@ public interface IDeviceStore
     /// </summary>
     Task<bool> SaveAsync(AccountId account, IReadOnlyList<PushDevice> devices, string? version, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The accounts that have a list of devices kept, read from where each is kept: what the hourly job sweeps for the accounts
+    /// that are gone, when a deletion stopped before it forgot this one (#1286).
+    /// </summary>
+    Task<IReadOnlyList<AccountId>> ListAccountsAsync(CancellationToken cancellationToken = default);
+
     /// <summary>Removes every device of the account: signing out everywhere, or the account going.</summary>
     Task ForgetAsync(AccountId account, CancellationToken cancellationToken = default);
 }

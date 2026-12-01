@@ -46,6 +46,15 @@ public sealed class FileFriendStore : IFriendStore
         File.Move(staged, path, overwrite: true);
     }
 
+    public Task<IReadOnlyList<AccountId>> ListAccountsAsync(CancellationToken cancellationToken = default)
+    {
+        var directory = Path.Combine(RootDirectory, FriendDocuments.Prefix);
+        IReadOnlyList<AccountId> accounts = Directory.Exists(directory)
+            ? [.. Directory.EnumerateFiles(directory).Select(file => FriendDocuments.AccountOf(FriendDocuments.Prefix + Path.GetFileName(file))).OfType<AccountId>()]
+            : [];
+        return Task.FromResult(accounts);
+    }
+
     public Task ForgetAsync(AccountId account, CancellationToken cancellationToken = default)
     {
         File.Delete(FullPath(account));

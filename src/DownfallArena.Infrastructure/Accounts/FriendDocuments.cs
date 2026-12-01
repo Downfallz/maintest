@@ -12,7 +12,15 @@ internal static class FriendDocuments
 {
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
-    public static string PathOf(AccountId account) => $"friends/{account.Value}.json";
+    public const string Prefix = "friends/";
+
+    public static string PathOf(AccountId account) => $"{Prefix}{account.Value}.json";
+
+    /// <summary>The account a document's name is the list of friends of, or none for a name no list of friends has (#1286).</summary>
+    public static AccountId? AccountOf(string name) =>
+        name.StartsWith(Prefix, StringComparison.Ordinal) && name.EndsWith(".json", StringComparison.Ordinal) && AccountId.TryParse(name[Prefix.Length..^".json".Length], out var account)
+            ? account
+            : null;
 
     public static bool IsEmpty(FriendList list) => list.Friends.Count == 0 && list.Incoming.Count == 0 && list.Outgoing.Count == 0;
 

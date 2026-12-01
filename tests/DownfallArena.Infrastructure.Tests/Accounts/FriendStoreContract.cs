@@ -53,4 +53,21 @@ public abstract class FriendStoreContract
 
         (await store.ListAsync(account, Cancel)).ShouldBe(FriendList.Empty);
     }
+
+    /// <summary>What the hourly job sweeps for the accounts that are gone (#1286): each account with a list, once.</summary>
+    [Fact]
+    public async Task The_accounts_with_a_list_are_listed_and_a_forgotten_one_is_not()
+    {
+        var store = await StoreAsync();
+        var kept = AccountId.New();
+        var gone = AccountId.New();
+        await store.SaveAsync(kept, new FriendList([Link(1), Link(2)], [], []), Cancel);
+        await store.SaveAsync(gone, new FriendList([Link(1)], [], []), Cancel);
+        await store.ForgetAsync(gone, Cancel);
+
+        var listed = await store.ListAccountsAsync(Cancel);
+
+        listed.Count(account => account == kept).ShouldBe(1);
+        listed.ShouldNotContain(gone);
+    }
 }

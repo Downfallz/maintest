@@ -90,6 +90,8 @@ internal sealed class InMemoryDeviceStore : IDeviceStore
         }
     }
 
+    public Task<IReadOnlyList<AccountId>> ListAccountsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<AccountId>>([.. _held.Keys]);
+
     public Task ForgetAsync(AccountId account, CancellationToken cancellationToken = default)
     {
         lock (_held)

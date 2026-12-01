@@ -123,6 +123,35 @@ for (const [reread, problem] of [['still lists the way', 'Discord could not be r
   });
 }
 
+// Shaped as the host answers a removal asked again with the session it ended (AccountIdentitiesApiTests,
+// A_removal_asked_again_with_the_session_it_ended_is_asked_to_sign_in_and_removes_nothing_more, #1334).
+test('a removal the host answers signed out sends the player to sign in again and opens Settings after, saying the way may be removed', async () => {
+  const doc = page();
+  const session = tab();
+  session.setItem('downfall.recentSignIn', JSON.stringify({ value: 'R', at: Date.now() }));
+  const ended = Object.assign(new Error('Sign in to remove a way to sign in.'), { status: 401, code: 'Account.SignInRequired' });
+  const went = [];
+  let reads = 0;
+  const request = async (path, body, _, method) => {
+    if (method === 'DELETE') throw ended;
+    reads += 1;
+    if (reads > 1) throw Object.assign(new Error('Sign in to see how you sign in.'), { status: 401, code: 'Account.SignInRequired' });
+    return { identities: [{ provider: 'google', removable: true, pending: false }, { provider: 'discord', removable: true, pending: false }] };
+  };
+  const ways = mountWays(doc, { request, session, win: { location: { origin: 'https://play.example', assign: url => went.push(url) } } });
+  ways.setAccount({ id: 'a1', username: 'MarkF' }, me);
+  await ways.shown('account');
+  const dialog = doc.getElementById('action-dialog');
+  dialog.showModal = () => { dialog.returnValue = 'confirm'; dialog.listeners.close(); };
+
+  await doc.getElementById('ways-list').children[1].children.at(-1).listeners.click();
+
+  assert.deepEqual(went, ['/lobby']);
+  assert.equal(doc.getElementById('ways-problem').hidden, true);
+  assert.equal(session.getItem('downfall.recentSignIn'), null);
+  assert.equal(takeWaysNote(session), 'Signed in again. Discord may already be removed: check the list above.');
+});
+
 test('finishing a removal asks first in words that say this device stays signed in and pop-ups stop, and no sign-out', () => {
   const words = finishWords('discord');
 

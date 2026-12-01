@@ -105,7 +105,14 @@ internal sealed class PlayersApi
         var asked = System.Web.HttpUtility.ParseQueryString(query ?? string.Empty);
         var sort = SortOf(asked["sort"]);
         var page = int.TryParse(asked["page"], out var number) ? number : 1;
-        var shown = PlayerDirectory.Page(await _directory.ListAsync(), sort, asked["q"], page);
+        var listing = await _directory.ReadAsync();
+        foreach (var id in listing.Unread)
+        {
+            // Named so the operator knows which document to look at; the list answers without it (#1333).
+            Said($"  Account {id}: its document could not be read, so the list of players leaves it out.");
+        }
+
+        var shown = PlayerDirectory.Page(listing.Players, sort, asked["q"], page);
         return Answer(new
         {
             players = shown.Players.Select(Row).ToArray(),

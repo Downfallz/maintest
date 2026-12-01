@@ -1,4 +1,5 @@
 using DownfallArena.Application.Accounts;
+using DownfallArena.Application.Accounts.Friends;
 using DownfallArena.Application.Accounts.Ports;
 using DownfallArena.Cli.Table;
 using DownfallArena.Infrastructure.Accounts;
@@ -210,6 +211,45 @@ public sealed class IdleGuestsTests : IDisposable
         (await _preferences.GetTutorialsAsync(broken, Cancel)).Done.ShouldBe(["sc-repo-tutorial-your-first-combat"]);
         (await _activity.FindAsync(broken, Cancel)).ShouldNotBeNull();
         (await _activity.FindAsync(gone, Cancel)).ShouldBeNull();
+    }
+
+    /// <summary>
+    /// A player's own deletion that stopped after the account went leaves its devices, its bell and its friends: the
+    /// pass forgets them, and the link a friend holds to it. An account still there, or unreadable, keeps its own (#1286).
+    /// </summary>
+    [Fact]
+    public async Task The_devices_bell_and_friends_a_deleted_account_left_behind_are_forgotten_and_the_others_kept()
+    {
+        var registry = new AccountRegistry(_accounts, _clock);
+        var gone = (await registry.RegisterAsync(new ExternalIdentity(ExternalIdentity.Development, "mark"), "MarkF", Cancel)).Value;
+        var friend = (await registry.RegisterAsync(new ExternalIdentity(ExternalIdentity.Development, "julie"), "Julie", Cancel)).Value;
+        var broken = AccountId.New();
+        await File.WriteAllTextAsync(Path.Combine(_root, "accounts", $"{broken.Value}.json"), "{ not an account", Cancel);
+        var devices = new AccountDevices(new FileDeviceStore(_root), _clock);
+        var bell = new AccountNoticeLog(new FileNoticeStore(_root), _clock);
+        var friends = new Friends(new FileFriendStore(_root), _accounts, _clock);
+        foreach (var id in new[] { gone.Id, friend.Id, broken })
+        {
+            await devices.AddAsync(id, new PushDevice($"https://fcm.googleapis.com/fcm/send/{id.Value}", "key", "auth", _clock.GetUtcNow()), Cancel);
+            await bell.AddAsync(id, new Notice(NoticeKind.MatchOver, "Victory", "You won.", "/lobby", $"match:{id.Value}"), Cancel);
+        }
+
+        (await friends.AskAsync(gone.Id, friend.Username.Value, Cancel)).IsSuccess.ShouldBeTrue();
+        await _accounts.DeleteAsync(gone.Id, Cancel);
+        var said = new List<string>();
+        var pass = new IdleGuests(_accounts, _activity, _preferences, _clock) { Said = said.Add, Devices = devices, Notices = bell, Friends = friends };
+
+        await pass.RemoveAsync(_clock.GetUtcNow());
+
+        (await devices.ListAsync(gone.Id, Cancel)).ShouldBeEmpty();
+        (await bell.ListAsync(gone.Id, Cancel)).ShouldBeEmpty();
+        (await friends.ListAsync(gone.Id, Cancel)).ShouldBe(FriendList.Empty);
+        (await friends.ListAsync(friend.Id, Cancel)).Incoming.ShouldBeEmpty();
+        foreach (var kept in new[] { friend.Id, broken })
+        {
+            (await devices.ListAsync(kept, Cancel)).ShouldNotBeEmpty();
+            (await bell.ListAsync(kept, Cancel)).ShouldNotBeEmpty();
+        }
     }
 
     [Fact]

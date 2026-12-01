@@ -348,6 +348,8 @@ public sealed class OperatorVoidTests : IDisposable
 
         public Task<bool> SaveAsync(AccountId account, IReadOnlyList<PushDevice> devices, string? version, CancellationToken cancellationToken = default) => throw new IOException("The devices are out.");
 
+        public Task<IReadOnlyList<AccountId>> ListAccountsAsync(CancellationToken cancellationToken = default) => throw new IOException("The devices are out.");
+
         public Task ForgetAsync(AccountId account, CancellationToken cancellationToken = default) => throw new IOException("The devices are out.");
     }
 

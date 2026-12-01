@@ -52,6 +52,20 @@ public sealed class BlobFriendStore : IFriendStore
             cancellationToken);
     }
 
+    public async Task<IReadOnlyList<AccountId>> ListAccountsAsync(CancellationToken cancellationToken = default)
+    {
+        var accounts = new List<AccountId>();
+        await foreach (var item in _container.GetBlobsAsync(BlobTraits.None, BlobStates.None, FriendDocuments.Prefix, cancellationToken))
+        {
+            if (FriendDocuments.AccountOf(item.Name) is { } account)
+            {
+                accounts.Add(account);
+            }
+        }
+
+        return accounts;
+    }
+
     public Task ForgetAsync(AccountId account, CancellationToken cancellationToken = default) =>
         _container.DeleteBlobIfExistsAsync(FriendDocuments.PathOf(account), cancellationToken: cancellationToken);
 }

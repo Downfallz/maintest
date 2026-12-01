@@ -17,17 +17,26 @@ internal sealed class IdleGuests(IAccountStore accounts, IAccountActivityStore a
     /// <summary>How long after its last use a guest is removed: its session's lifetime, and a day.</summary>
     public static readonly TimeSpan KeptFor = AccountSessions.Lifetime + TimeSpan.FromDays(1);
 
+    /// <summary>The devices kept per account, swept for the accounts that are gone (#1286); none on a host that keeps none.</summary>
+    public AccountDevices? Devices { get; init; }
+
+    /// <summary>The bells kept per account (ADR 0201), swept for the accounts that are gone (#1286).</summary>
+    public AccountNoticeLog? Notices { get; init; }
+
+    /// <summary>The friendships (ADR 0129), swept for the accounts that are gone with the links others hold to them (#1286).</summary>
+    public Application.Accounts.Friends.Friends? Friends { get; init; }
+
     /// <summary>Where a guest that could not be removed is said: the console unless a test reads it.</summary>
     public Action<string> Said { get; init; } = Console.WriteLine;
 
     /// <summary>
     /// Removes every guest last used <see cref="KeptFor" /> or more before <paramref name="now" />, and says how many went;
-    /// then forgets the settings, Tutorials and activity left by an account that is gone.
+    /// then forgets the settings, Tutorials and activity left by an account that is gone, and its devices, bell and
+    /// friends, which a player's own deletion that stopped partway leaves (#1286).
     /// An account whose document does not read is named, and neither removed nor taken for gone (#1285).
     /// </summary>
     public async Task<int> RemoveAsync(DateTimeOffset now)
     {
-        var guests = new List<Account>();
         HashSet<SharedKernel.Identifiers.AccountId> listed;
         Dictionary<SharedKernel.Identifiers.AccountId, AccountActivity> used;
         try
@@ -43,41 +52,13 @@ internal sealed class IdleGuests(IAccountStore accounts, IAccountActivityStore a
         }
 
         // Read one at a time: a document that does not read is named and stays listed, so nothing kept for it is
-        // forgotten, and every other guest still goes (#1285). The store refusing one account is that account's
-        // trouble; refusing two in a row, it is out of service, and the stage says so once and leaves the rest.
-        (SharedKernel.Identifiers.AccountId Id, Exception Failure)? refused = null;
-        foreach (var id in listed)
+        // forgotten, and every other guest still goes (#1285).
+        if (await AccountsOneByOne.ReadAsync(accounts, listed, Said, "  Guests: the accounts could not be read, so none was removed") is not { } read)
         {
-            try
-            {
-                var account = await accounts.FindAsync(id);
-                SayUnread(refused);
-                refused = null;
-                if (account is { IsGuest: true })
-                {
-                    guests.Add(account);
-                }
-            }
-            catch (Exception failure) when (TableRegistry.StoreFails(failure))
-            {
-                if (refused is not null)
-                {
-                    Said($"  Guests: the accounts could not be read, so none was removed: {HttpHost.OneLine(failure)}");
-                    return 0;
-                }
-
-                refused = (id, failure);
-            }
-            catch (Exception failure) when (Unreadable(failure))
-            {
-                SayUnread(refused);
-                refused = null;
-                SayUnread((id, failure));
-            }
+            return 0;
         }
 
-        SayUnread(refused);
-
+        var guests = read.Where(account => account.IsGuest).ToList();
         var removed = 0;
         foreach (var id in guests.Where(guest => Idle(guest, used.GetValueOrDefault(guest.Id), now)).Select(guest => guest.Id))
         {
@@ -88,15 +69,8 @@ internal sealed class IdleGuests(IAccountStore accounts, IAccountActivityStore a
         }
 
         await ForgetLeftAsync(listed, used.Keys);
+        await ForgetLeftBehindAsync(listed);
         return removed;
-    }
-
-    private void SayUnread((SharedKernel.Identifiers.AccountId Id, Exception Failure)? unread)
-    {
-        if (unread is { } one)
-        {
-            Said($"  Account {one.Id}: its document could not be read, so it is left as it is: {HttpHost.OneLine(one.Failure)}");
-        }
     }
 
     // One idle guest removed, and what was kept for it forgotten after; whether its account went.
@@ -181,9 +155,56 @@ internal sealed class IdleGuests(IAccountStore accounts, IAccountActivityStore a
         await activity.ForgetAsync(account);
     }
 
+    // What a player's own deletion left, when it stopped after the account went (#1286): its devices, its bell and its
+    // friends, each store listed on its own, so one that cannot be listed costs its own sweep alone. Read again: an
+    // account made since the listing is not gone.
+    private async Task ForgetLeftBehindAsync(HashSet<SharedKernel.Identifiers.AccountId> listed)
+    {
+        await SweepAsync("devices", Devices is { } devices ? devices.AccountsAsync : null, id => Devices!.ForgetAsync(id), listed);
+        await SweepAsync("notices", Notices is { } notices ? notices.AccountsAsync : null, id => Notices!.ForgetAsync(id), listed);
+        await SweepAsync("friends", Friends is { } friends ? friends.AccountsAsync : null, id => Friends!.ForgetAsync(id), listed);
+    }
+
+    private async Task SweepAsync(
+        string what,
+        Func<CancellationToken, Task<IReadOnlyList<SharedKernel.Identifiers.AccountId>>>? list,
+        Func<SharedKernel.Identifiers.AccountId, Task> forget,
+        HashSet<SharedKernel.Identifiers.AccountId> listed)
+    {
+        if (list is null)
+        {
+            return;
+        }
+
+        IReadOnlyList<SharedKernel.Identifiers.AccountId> kept;
+        try
+        {
+            kept = await list(CancellationToken.None);
+        }
+        catch (Exception failure) when (Unreadable(failure))
+        {
+            Said($"  Guests: the {what} could not be listed, so what removed accounts left there is kept: {HttpHost.OneLine(failure)}");
+            return;
+        }
+
+        foreach (var left in kept.Where(id => !listed.Contains(id)).Distinct())
+        {
+            try
+            {
+                if (await accounts.FindAsync(left) is null)
+                {
+                    await forget(left);
+                }
+            }
+            catch (Exception failure) when (Unreadable(failure))
+            {
+                Said($"  Account {left}: the {what} a removed account left behind could not be forgotten: {HttpHost.OneLine(failure)}");
+            }
+        }
+    }
+
     // A store out of service, or a document that does not read: what stops this stage and never the pass.
-    private static bool Unreadable(Exception failure) =>
-        TableRegistry.StoreFails(failure) || failure is System.Text.Json.JsonException or InvalidDataException or FormatException or ArgumentException;
+    private static bool Unreadable(Exception failure) => AccountsOneByOne.Unreadable(failure);
 
     // Last used: its last sign-in or request, or its making when neither was kept.
     private static bool Idle(Account guest, AccountActivity? kept, DateTimeOffset now)

@@ -758,6 +758,7 @@ internal sealed class AccountApi
 
         _cache[linked.Value.Id] = (linked.Value, _sessions.Clock.GetUtcNow());
         Said($"  Way in added ({name}) to account {linked.Value.Id}.");
+        await TellWayAsync(linked.Value.Id, name, added: true);
         return Answer(Ways(linked.Value), who.Renewed);
     }
 
@@ -819,6 +820,8 @@ internal sealed class AccountApi
         var account = unlinked.Value;
         _cache[account.Id] = (account, _sessions.Clock.GetUtcNow());
         var cookie = AccountSessions.SetCookie(_sessions.Issue(account), request.Secure);
+        // Before the devices are forgotten (#1218): a forget that fails still leaves the bell told.
+        await TellWayAsync(account.Id, name, added: false);
         if (Devices is { } devices)
         {
             try
@@ -870,6 +873,44 @@ internal sealed class AccountApi
         Said($"  Way in already gone ({name}) from account {fresh.Id}.");
         return (null, Answer(Ways(fresh), who.Renewed));
     }
+
+    /// <summary>The line under a way's notice in the bell (#1218): what to do when the change was not the player's.</summary>
+    internal const string WayNoticeLine = "Not you? Open Settings, check how you sign in, and sign out everywhere.";
+
+    /// <summary>
+    /// Tells the account in its bell that a way to sign in was added or removed (#1218): in the bell only, never pushed,
+    /// as the owner chose. Someone holding a device just after its owner signed in could change how the account is
+    /// reached; the owner reads it on the next sign-in. A bell that cannot be written is a line, never a refusal: the
+    /// change is made.
+    /// </summary>
+    private async Task TellWayAsync(AccountId account, string name, bool added)
+    {
+        if (NoticeLog is not { } log)
+        {
+            return;
+        }
+
+        var title = $"{WayLabel(name)} was {(added ? "added to" : "removed from")} your account";
+        try
+        {
+            await log.AddAsync(account, new Notice(NoticeKind.SignIn, title, WayNoticeLine, "/lobby", $"sign-in:{name}"));
+            Changes?.Account(account);
+        }
+        catch (Exception failure) when (TableRegistry.StoreFails(failure) || failure is JsonException or InvalidDataException)
+        {
+            Said($"  Way in {(added ? "added" : "removed")} ({name}) for account {account}: it could not be told in its bell: {HttpHost.OneLine(failure)}");
+        }
+    }
+
+    // How a player reads a provider's name, as Settings writes it (table/ways.js, wayName).
+    private static string WayLabel(string name) => name switch
+    {
+        ExternalIdentity.Google => "Google",
+        ExternalIdentity.Discord => "Discord",
+        ExternalIdentity.Microsoft => "Microsoft",
+        ExternalIdentity.Development => "A typed name",
+        _ => name.Length == 0 ? name : char.ToUpperInvariant(name[0]) + name[1..],
+    };
 
     // The identity a removal of the provider takes from the account: the one it signs in with, or the one a removal
     // that stopped left apart.

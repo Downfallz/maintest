@@ -1,10 +1,13 @@
 using System.Text;
 using System.Text.Json;
 using DownfallArena.Application.Accounts;
+using DownfallArena.Application.Accounts.Ports;
 using DownfallArena.Cli.Studio;
 using DownfallArena.Cli.Table;
 using DownfallArena.Infrastructure.Accounts;
 using DownfallArena.Infrastructure.Learning;
+using DownfallArena.SharedKernel.Identifiers;
+using NSubstitute;
 
 namespace DownfallArena.Cli.Tests.Table;
 
@@ -454,6 +457,46 @@ public sealed class LobbyAccountsTests : IDisposable
         marks.OpenSeats.ShouldContain("player1");
         later.ShouldBeEmpty();
         (await _accounts.FindAsync(mark.Account.Id, Cancel)).ShouldBe(suspended);
+    }
+
+    /// <summary>
+    /// An account document that does not read is named and passed: the suspended accounts beside it still give up their
+    /// seats (#1333).
+    /// </summary>
+    [Fact]
+    public async Task An_account_document_that_cannot_be_read_is_named_and_a_suspended_account_s_seats_are_still_offered()
+    {
+        var mark = await PlayerAsync("MarkF");
+        var (marks, _) = await OpenAsync(mark);
+        var at = DateTimeOffset.UtcNow;
+        await _accounts.SuspendAsync(mark.Account.Id, AccountSuspension.Create("Spamming invitations to strangers.", "op", at).Value, Cancel);
+        var broken = AccountId.New();
+        await File.WriteAllTextAsync(Path.Combine(_accountsRoot, "accounts", $"{broken.Value}.json"), "{ not an account", Cancel);
+        var said = new List<string>();
+        var seats = new SuspendedSeats(_store, await LobbyAsync()) { Said = said.Add };
+
+        var released = await seats.ReleaseAsync(at + AccountSuspension.SeatsKeptFor);
+
+        released.ShouldBe([mark.Account.Id.Value]);
+        marks.Seats[0].Account.ShouldBeNull();
+        said.ShouldHaveSingleItem().ShouldStartWith($"  Account {broken}: its document could not be read");
+    }
+
+    /// <summary>A store out of service is said once, and costs this stage alone: the pass goes on (#1333).</summary>
+    [Fact]
+    public async Task A_store_out_of_service_is_said_once_and_no_seat_is_offered()
+    {
+        var mark = await PlayerAsync("MarkF");
+        var julie = await PlayerAsync("Julie");
+        var failing = Substitute.For<IAccountStore>();
+        failing.ListIdsAsync(Arg.Any<CancellationToken>()).Returns([mark.Account.Id, julie.Account.Id]);
+        failing.FindAsync(Arg.Any<AccountId>(), Arg.Any<CancellationToken>()).Returns<Task<Account?>>(_ => throw new IOException("out of service (a test)"));
+        var said = new List<string>();
+
+        var released = await new SuspendedSeats(failing, await LobbyAsync()) { Said = said.Add }.ReleaseAsync(DateTimeOffset.UtcNow);
+
+        released.ShouldBeEmpty();
+        said.ShouldHaveSingleItem().ShouldStartWith("  Suspended accounts: the accounts could not be read");
     }
 
     /// <summary>An account restored before the pass keeps its seats, as does one suspended again since, for its own day.</summary>

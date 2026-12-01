@@ -1417,6 +1417,8 @@ public sealed class AccountApiTests : IDisposable
             return await inner.SaveAsync(account, devices, version, cancellationToken);
         }
 
+        public Task<IReadOnlyList<SharedKernel.Identifiers.AccountId>> ListAccountsAsync(CancellationToken cancellationToken = default) => inner.ListAccountsAsync(cancellationToken);
+
         public Task ForgetAsync(SharedKernel.Identifiers.AccountId account, CancellationToken cancellationToken = default) => inner.ForgetAsync(account, cancellationToken);
     }
 

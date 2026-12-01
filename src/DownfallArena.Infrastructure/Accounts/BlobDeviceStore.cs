@@ -1,4 +1,5 @@
 using Azure.Storage.Blobs;
+using Azure.Storage.Blobs.Models;
 using DownfallArena.Application.Accounts;
 using DownfallArena.Application.Accounts.Ports;
 using DownfallArena.SharedKernel.Identifiers;
@@ -58,6 +59,20 @@ public sealed class BlobDeviceStore : IDeviceStore
             token => ConditionalBlob.ReadAsync(Blob(account), token),
             (text, token) => ConditionalBlob.WriteAsync(Blob(account), text, version, token),
             cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<AccountId>> ListAccountsAsync(CancellationToken cancellationToken = default)
+    {
+        var accounts = new List<AccountId>();
+        await foreach (var item in _container.GetBlobsAsync(BlobTraits.None, BlobStates.None, DeviceDocuments.Prefix, cancellationToken))
+        {
+            if (DeviceDocuments.AccountOf(item.Name) is { } account)
+            {
+                accounts.Add(account);
+            }
+        }
+
+        return accounts;
     }
 
     public Task ForgetAsync(AccountId account, CancellationToken cancellationToken = default) =>

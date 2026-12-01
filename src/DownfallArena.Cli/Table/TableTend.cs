@@ -170,10 +170,16 @@ internal static class TableTend
             : new Friends(await ArtifactStores.OpenFriendsAsync(target), await ArtifactStores.OpenAccountsAsync(target), clock);
         // The accounts suspended a day ago (ADR 0178), whose seats are offered to other players.
         var suspendedAccounts = options.Accounts == AccountsMode.Off ? null : await ArtifactStores.OpenAccountsAsync(target);
-        // The guests no browser can reach any more (ADR 0207), removed with what was kept for them.
+        // The guests no browser can reach any more (ADR 0207), removed with what was kept for them; and what a
+        // player's own deletion that stopped partway left, its devices, bell and friends, forgotten (#1286).
         var guests = suspendedAccounts is null
             ? null
-            : new IdleGuests(suspendedAccounts, await ArtifactStores.OpenActivityAsync(target), await ArtifactStores.OpenPreferencesAsync(target), clock);
+            : new IdleGuests(suspendedAccounts, await ArtifactStores.OpenActivityAsync(target), await ArtifactStores.OpenPreferencesAsync(target), clock)
+            {
+                Devices = new AccountDevices(await ArtifactStores.OpenDevicesAsync(target), clock),
+                Notices = new AccountNoticeLog(await ArtifactStores.OpenNoticesAsync(target), clock),
+                Friends = friends,
+            };
 
         // Feedback closed 180 days ago is let go of (ADR 0189); a store that cannot be opened costs that alone.
         // Through the index's store (#866), so what is let go of leaves the index too.

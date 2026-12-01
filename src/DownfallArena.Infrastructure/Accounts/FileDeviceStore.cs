@@ -65,6 +65,15 @@ public sealed class FileDeviceStore : IDeviceStore
             cancellationToken);
     }
 
+    public Task<IReadOnlyList<AccountId>> ListAccountsAsync(CancellationToken cancellationToken = default)
+    {
+        var directory = Path.Combine(RootDirectory, DeviceDocuments.Prefix);
+        IReadOnlyList<AccountId> accounts = Directory.Exists(directory)
+            ? [.. Directory.EnumerateFiles(directory).Select(file => DeviceDocuments.AccountOf(DeviceDocuments.Prefix + Path.GetFileName(file))).OfType<AccountId>()]
+            : [];
+        return Task.FromResult(accounts);
+    }
+
     public Task ForgetAsync(AccountId account, CancellationToken cancellationToken = default) =>
         _read.ForgetAsync(account, () => ConditionalFile.DeleteAsync(FullPath(account), cancellationToken));
 

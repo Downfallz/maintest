@@ -14,6 +14,7 @@ public static class NoticeKinds
         NoticeKind.SeatTaken => "seat-taken",
         NoticeKind.Left => "left",
         NoticeKind.MatchOver => "match-over",
+        NoticeKind.SignIn => "sign-in",
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a kind of notice."),
     };
 
@@ -25,5 +26,5 @@ public static class NoticeKinds
     /// Whether the notice is news: something that happened and calls for nothing. What waits is listed by the bell
     /// from the lobby and the friends while it waits, so the log keeps only the rest.
     /// </summary>
-    public static bool IsNews(NoticeKind kind) => kind is NoticeKind.FriendAccepted or NoticeKind.SeatTaken or NoticeKind.Left or NoticeKind.MatchOver;
+    public static bool IsNews(NoticeKind kind) => kind is NoticeKind.FriendAccepted or NoticeKind.SeatTaken or NoticeKind.Left or NoticeKind.MatchOver or NoticeKind.SignIn;
 }

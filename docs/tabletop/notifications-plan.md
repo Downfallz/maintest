@@ -56,6 +56,7 @@ The seven send sites call the door instead of `AccountNotices.SendAsync`. No sit
 | `seat-taken` | Your invited friend accepted | News | yes |
 | `left` | The other player left the table | News | yes |
 | `match-over` | Won, lost, a draw, voided | News | yes |
+| `sign-in` | A way to sign in was added or removed (#1218) | News | no: the bell only |
 
 A reaction still notifies nobody (ADR 0173).
 

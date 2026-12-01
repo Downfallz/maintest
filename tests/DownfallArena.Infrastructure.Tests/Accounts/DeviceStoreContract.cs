@@ -169,4 +169,21 @@ public abstract class DeviceStoreContract
         saved.ShouldBeFalse();
         (await store.ListAsync(account, Cancel)).ShouldBeEmpty();
     }
+
+    /// <summary>What the hourly job sweeps for the accounts that are gone (#1286): each account with a list, once.</summary>
+    [Fact]
+    public async Task The_accounts_with_devices_are_listed_and_a_forgotten_one_is_not()
+    {
+        var store = await StoreAsync();
+        var kept = AccountId.New();
+        var gone = AccountId.New();
+        await store.SaveAsync(kept, [Phone("one", 1), Phone("two", 2)], null, Cancel);
+        await store.SaveAsync(gone, [Phone("one", 1)], null, Cancel);
+        await store.ForgetAsync(gone, Cancel);
+
+        var listed = await store.ListAccountsAsync(Cancel);
+
+        listed.Count(account => account == kept).ShouldBe(1);
+        listed.ShouldNotContain(gone);
+    }
 }

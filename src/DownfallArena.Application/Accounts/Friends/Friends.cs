@@ -168,6 +168,9 @@ public sealed class Friends
         }
     }
 
+    /// <summary>The accounts that have a list kept: what the hourly job sweeps for the accounts that are gone (#1286).</summary>
+    public Task<IReadOnlyList<AccountId>> AccountsAsync(CancellationToken cancellationToken = default) => _store.ListAccountsAsync(cancellationToken);
+
     /// <summary>The account is going (ADR 0122): no list of its own, and no link to it on anybody else's.</summary>
     public async Task ForgetAsync(AccountId me, CancellationToken cancellationToken = default)
     {

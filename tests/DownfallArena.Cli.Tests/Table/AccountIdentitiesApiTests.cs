@@ -6,6 +6,7 @@ using DownfallArena.Cli.Studio;
 using DownfallArena.Cli.Table;
 using DownfallArena.Infrastructure.Accounts;
 using DownfallArena.SharedKernel.Identifiers;
+using NSubstitute;
 
 namespace DownfallArena.Cli.Tests.Table;
 
@@ -346,6 +347,62 @@ public sealed class AccountIdentitiesApiTests : IDisposable
         await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(session));
 
         (await devices.ListAsync(id, Cancel)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Adding_a_way_in_tells_the_account_in_its_bell()
+    {
+        var api = await ApiAsync();
+        var bell = new AccountNoticeLog(new InMemoryNoticeStore(), _clock);
+        api.NoticeLog = bell;
+        var session = await MarkSignedInAsync(api);
+        var id = (await Registry().FindAsync(Mark, Cancel))!.Id;
+
+        (await api.HandleAsync("POST", Route + "/discord", Proof(MarkOnDiscord.Subject), Signed(session))).Status.ShouldBe(200);
+
+        var told = (await bell.ListAsync(id, Cancel)).ShouldHaveSingleItem();
+        (told.Kind, told.Title, told.Read).ShouldBe((NoticeKind.SignIn, "Discord was added to your account", false));
+        told.Body.ShouldBe(AccountApi.WayNoticeLine);
+    }
+
+    /// <summary>The bell is told before the devices are forgotten (#1218): a forget that fails leaves the notice written.</summary>
+    [Fact]
+    public async Task Removing_a_way_in_tells_the_account_in_its_bell_before_its_devices_are_forgotten()
+    {
+        var api = await ApiAsync();
+        var bell = new AccountNoticeLog(new InMemoryNoticeStore(), _clock);
+        api.NoticeLog = bell;
+        var devices = Substitute.For<IDeviceStore>();
+        devices.ForgetAsync(Arg.Any<AccountId>(), Arg.Any<CancellationToken>()).Returns<Task>(_ => throw new IOException("out of service (a test)"));
+        api.Devices = new AccountDevices(devices, _clock);
+        var session = await MarkSignedInAsync(api);
+        var id = (await Registry().FindAsync(Mark, Cancel))!.Id;
+        await api.HandleAsync("POST", Route + "/discord", Proof(MarkOnDiscord.Subject), Signed(session));
+
+        var removed = await api.HandleAsync("DELETE", Route + "/google", Recent(), Signed(session));
+
+        removed.Status.ShouldBe(503);
+        var told = (await bell.ListAsync(id, Cancel))[0];
+        (told.Kind, told.Title).ShouldBe((NoticeKind.SignIn, "Google was removed from your account"));
+    }
+
+    [Fact]
+    public async Task A_bell_that_cannot_be_written_still_lets_a_way_in_be_removed_and_says_so()
+    {
+        var api = await ApiAsync();
+        var failing = Substitute.For<INoticeStore>();
+        failing.ReadAsync(Arg.Any<AccountId>(), Arg.Any<CancellationToken>()).Returns<Task<NoticeLogRead>>(_ => throw new IOException("out of service (a test)"));
+        api.NoticeLog = new AccountNoticeLog(failing, _clock);
+        var said = new List<string>();
+        api.Said = said.Add;
+        var session = await MarkSignedInAsync(api);
+        await api.HandleAsync("POST", Route + "/discord", Proof(MarkOnDiscord.Subject), Signed(session));
+
+        var removed = await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(session));
+
+        removed.Status.ShouldBe(200);
+        Providers(removed).ShouldBe(["google"]);
+        said.ShouldContain(line => line.Contains("could not be told in its bell", StringComparison.Ordinal));
     }
 
     [Fact]

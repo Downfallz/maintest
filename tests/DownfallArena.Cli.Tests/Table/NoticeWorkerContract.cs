@@ -301,6 +301,8 @@ public abstract class NoticeWorkerContract
 
         public Task<bool> SaveAsync(AccountId account, IReadOnlyList<PushDevice> devices, string? version, CancellationToken cancellationToken = default) => throw new IOException("The store is out.");
 
+        public Task<IReadOnlyList<AccountId>> ListAccountsAsync(CancellationToken cancellationToken = default) => throw new IOException("The store is out.");
+
         public Task ForgetAsync(AccountId account, CancellationToken cancellationToken = default) => throw new IOException("The store is out.");
     }
 
