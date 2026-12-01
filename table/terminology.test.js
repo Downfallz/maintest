@@ -540,7 +540,7 @@ test('the player pages are every page but the operator\'s, and the scan reaches 
   assert.ok(!modules.some(path => /admin|pilot/.test(path)), 'an admin page is the operator\'s');
   assert.ok(PLAYER_PAGES().includes('table/lobby.html'));
   assert.ok(!PLAYER_PAGES().includes('table/admin.html'));
-  assert.deepEqual(engineersWords(read('table/table.js').replace('UNREACHABLE;', "'Could not reach the host. Try again.';")), ['Could not reach the host. Try again.']);
+  assert.deepEqual(engineersWords(read('table/table.js').replace("'Taking the place…';", "'Could not reach the host. Try again.';")), ['Could not reach the host. Try again.']);
 });
 
 test('the host\'s sentences are read, not its comments, its console or its error codes', () => {
@@ -564,4 +564,46 @@ test('the player pages\' scanner finds "host" and "push service" in every spelli
   assert.ok(!ENGINEERS_WORDS.test('the hosted table, or this computer at localhost, can notify.'));
   assert.ok(!ENGINEERS_WORDS.test('<p id="host-notice" class="host-notice">'), 'an id is not a sentence');
   assert.deepEqual(literals("// the host\nconst a = 'Could not reach the host. Try again.'; b = /host/;").map(({ text }) => text), ['Could not reach the host. Try again.']);
+});
+
+// #1341: the two fallbacks of a failed request are written once, in reach.js, and every page a player reads takes them
+// from there; a page that writes its own copy, or a variant of it, drifts from the others.
+const FALLBACK = /could\s+not\s+reach\s+the\s+(game|table)\s*[.,]|couldn.t\s+reach|the\s+game\s+(has\s+)?(answered|did\s+not\s+answer)|check\s+(your|the)\s+connection\s+and\s+try\s+again/i;
+// A sentence of its own that says more than the fallback: the feedback sheet keeps the player's words (#1341).
+const OWN_SENTENCES = new Set(['The game did not answer. Your words are kept here: try again.']);
+const fallbackCopies = source => literals(source).map(({ text }) => text).filter(text => FALLBACK.test(text) && !OWN_SENTENCES.has(text));
+
+test('the fallbacks of a failed request are written once, in reach.js, and no player page writes its own copy', () => {
+  const found = PLAYER_MODULES().filter(path => path !== 'table/reach.js')
+    .flatMap(path => fallbackCopies(read(path)).map(text => `${path}: "${text}"`));
+  assert.deepEqual(found, []);
+  assert.deepEqual(fallbackCopies(read('table/reach.js')).length, 2);
+});
+
+test('the fallback scan finds a copy, a variant and a template, and leaves the account check\'s own sentence', () => {
+  const copies = ['Could not reach the game. Check your connection and try again.', 'Could not reach the table. Try again.', 'Could not reach the game, try again.',
+    "Couldn't reach the game.", 'Could not  reach the game.', 'The game has answered 503.', 'The game did not answer. Try again.',
+    'Could not save the note. Check your connection and try again.'];
+  for (const copy of copies) assert.equal(fallbackCopies(`a = ${JSON.stringify(copy)};`).length, 1, copy);
+  assert.equal(fallbackCopies('b = `The game answered ${status}.`;').length, 1);
+  assert.equal(fallbackCopies("d = 'Could not reach the game to check your account. Reload the page to try again.';").length, 0);
+});
+
+// #1341: a failure is said through reachLine (or push.js's reachProblem), which reads the `unreached` mark; a page that
+// shows `error.message` itself shows the browser's "Failed to fetch". What reads a message for another purpose is named.
+const READS_A_MESSAGE = [
+  'testForgot({ status: error.status, error: error.code, message: error.message })',
+  "return error?.message ?? error?.code ?? 'no reason given';",
+  'errors.add(event.message || event.error?.message,',
+];
+const shownMessages = source => source.split('\n')
+  .filter(line => /\b(error|failure)\??\.message\b|\((error|failure) as \w+\)\.message\b/.test(line) && !/^\s*(\/\/|\*)/.test(line))
+  .filter(line => !READS_A_MESSAGE.some(read => line.includes(read)));
+
+test('no player page shows a failure\'s own message: it goes through reachLine, which reads the unreached mark', () => {
+  const found = PLAYER_MODULES().filter(path => !['table/reach.js', 'table/push.js'].includes(path))
+    .flatMap(path => shownMessages(read(path)).map(line => `${path}: ${line.trim()}`));
+  assert.deepEqual(found, []);
+  assert.equal(shownMessages("} catch (error) { problem(error.message || 'Could not read the tables.'); }").length, 1);
+  assert.equal(shownMessages("text('opponent-problem', (error as Error).message);").length, 1, 'the battle view\'s TypeScript cast');
 });

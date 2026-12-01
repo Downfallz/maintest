@@ -1,5 +1,6 @@
 import { createBattleMatch } from '../../table/battle-match.js';
 import { rematchPlan } from '../../table/outcome.js';
+import { answeredWith, reach, reachLine } from '../../table/reach.js';
 import { activateSeats } from '../../table/session.js';
 import { presentationPath } from '../../table/battle-preferences.js';
 import { wearResultHead } from '../../table/battle-scenes.js';
@@ -117,9 +118,9 @@ function sideTable(side: Report['sides'][number], label: string, report: Report,
 // a table: its seats saved, the battle opened on them. One the lobby must finish (a player who is not a friend) opens it.
 async function playAgain(plan: NonNullable<Rematch>) {
   if (plan.link) { location.assign(plan.link); return; }
-  const response = await fetch('/api/lobby/tables', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(plan.request), signal: AbortSignal.timeout(15000) });
+  const response = await reach(fetch, '/api/lobby/tables', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(plan.request), signal: AbortSignal.timeout(15000) });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.message || `The game answered ${response.status}. Try again.`);
+  if (!response.ok) throw new Error(body.message || answeredWith(response.status));
   const seats = (body.seats ?? []) as { seat: string; token: string }[];
   try { activateSeats(seats, localStorage); } catch { /* The link below still carries the seats. */ }
   location.assign(`${presentationPath('battle')}?${new URLSearchParams(seats.map(one => [one.seat, one.token]))}`);
@@ -139,7 +140,7 @@ export function matchControls(controller: Controller, beforeOpen: () => void, re
     const plan = rematch();
     if (!plan || starting) return;
     starting = true; rematchError = ''; render();
-    try { await playAgain(plan); } catch (error) { rematchError = (error as Error).message || 'Could not start the rematch. Try again.'; }
+    try { await playAgain(plan); } catch (error) { rematchError = reachLine(error); }
     finally { starting = false; render(); }
   });
   // Play again starts the tutorial over from its cut: the result of the match it ended gives way to its first card.

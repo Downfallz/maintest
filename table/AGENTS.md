@@ -76,4 +76,6 @@ Every flag of `table` is in docs/reference/commands.md.
   build does. A one-word string in a script is read only where it is assigned to `textContent`,
   `innerText`, `title`, `ariaLabel`, `placeholder` or `alt`; any other one-word label comes from `terms.js`.
 - A page reads what changed from the host's streams or the relay, never on a clock (ADR 0164, ADR 0165).
+- A player page's request goes through `reach.js` (`reach`, `readText`, `readJson`) and says a failure with `reachLine`,
+  never `error.message` or its own copy of the fallback: `terminology.test.js` refuses both (#1341).
 - The host decides; the page shows. A legal option, a card's text or a rule computed here is a bug.

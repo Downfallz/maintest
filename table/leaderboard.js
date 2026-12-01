@@ -1,6 +1,7 @@
 import { onLobbyChange } from './changes.js';
 import { browserStorage, numberChanged } from './motion.js';
 import { wearPageHead } from './picture.js';
+import { answeredWith, reach, reachLine, readJson } from './reach.js';
 
 // The ladder (ADR 0124): who ranks where among the players with an account, and, for whoever is signed in,
 // their own place and their record against each bot. The host computes everything; this page only draws it.
@@ -280,17 +281,17 @@ let loaded = false;
 async function load(doc) {
   const problem = doc.getElementById('ladder-problem');
   try {
-    const response = await fetch('/api/leaderboard', { credentials: 'same-origin' });
+    const response = await reach(fetch, '/api/leaderboard', { credentials: 'same-origin' });
     if (response.status === 404) {
       doc.getElementById('ladder-status').textContent = 'The game keeps no ladder: players do not sign in here.';
       return;
     }
-    if (!response.ok) throw new Error(`The game answered ${response.status}. Try again.`);
+    if (!response.ok) throw new Error(answeredWith(response.status));
     problem.hidden = true;
-    drawLadder(doc, await response.json(), { first: !loaded });
+    drawLadder(doc, await readJson(response), { first: !loaded });
     loaded = true;
   } catch (error) {
-    problem.textContent = error.message || 'Could not read the ladder. Try again.';
+    problem.textContent = reachLine(error);
     problem.hidden = false;
   }
 }

@@ -444,3 +444,20 @@ test('an account a guest became is told its tutorials are kept; another account 
   assert.equal(greetingFor({ id: 'acct_a', username: 'bastien' }, null), null);
   assert.equal(greetingFor(null, 'acct_a'), null);
 });
+
+test('a lobby request that never reached the game is marked unreached, and a bare refusal says the shared fallback (#1341)', async () => {
+  await assert.rejects(lobbyRequest('/api/lobby', undefined, null, async () => { throw new TypeError('Failed to fetch'); }), error => error.unreached === true);
+  await assert.rejects(lobbyRequest('/api/lobby', {}, null, async () => ({ ok: false, status: 502, text: async () => '' })),
+    error => error.message === 'The game answered 502. Try again.' && error.unreached === undefined);
+});
+
+test('a proxy\'s page answering a lobby request is said by its status, never in the proxy\'s words (#1341)', async () => {
+  for (const body of ['<!DOCTYPE html><title>502 Bad gateway</title>', '  <html>', 'x'.repeat(501)]) {
+    await assert.rejects(lobbyRequest('/api/lobby', undefined, null, async () => ({ ok: false, status: 502, text: async () => body })),
+      error => error.message === 'The game answered 502. Try again.');
+  }
+  await assert.rejects(lobbyRequest('/api/lobby', undefined, null, async () => ({ ok: false, status: 409, text: async () => 'That seat is taken.' })),
+    error => error.message === 'That seat is taken.', 'a line of plain text is the game\'s own');
+  await assert.rejects(lobbyRequest('/api/lobby', undefined, null, async () => ({ ok: false, status: 409, text: async () => '{"message":"That table is full."}' })),
+    error => error.message === 'That table is full.');
+});

@@ -70,12 +70,14 @@ test('a note is posted to one route, carrying the seat token that wrote it', asy
   assert.equal(answer.status, 204);
 });
 
-test('a refusal keeps the reason the host gave, whether it is json or a line of text', async () => {
+test('a refusal keeps the reason the host gave, whether it is json or a line of text, and a proxy\'s page is no body (#1341)', async () => {
   const late = httpTransport('player1', 'abc', stub({ status: 409, body: '{"error":"Seat.NotWaiting"}' }).fetchImpl);
   const plain = httpTransport('player1', 'abc', stub({ status: 403, body: 'This token is player2\'s.' }).fetchImpl);
+  const proxy = httpTransport('player1', 'abc', stub({ status: 502, body: '<!DOCTYPE html><title>502 Bad gateway</title>' }).fetchImpl);
 
   assert.equal((await late.decide({})).body.error, 'Seat.NotWaiting');
   assert.equal((await plain.seat()).body.message, "This token is player2's.");
+  assert.deepEqual(await proxy.seat(), { status: 502, ok: false, body: null });
 });
 
 test('a transport without a seat or a token refuses to exist', () => {
@@ -262,4 +264,15 @@ test('a replay says nothing of what it showed: it asks the host nothing', async 
 
   assert.equal(calls.length, 0);
   assert.equal(answer.ok, false);
+});
+
+test('a seat request that never reached the game is marked unreached, a replay\'s too, so the page says the shared fallback (#1341)', async () => {
+  const offline = async () => { throw new TypeError('Failed to fetch'); };
+  await assert.rejects(httpTransport('player1', 'tok', offline).decide({}), error => error instanceof TypeError && error.unreached === true);
+  await assert.rejects(replayTransport('t1', 'player1', null, offline).seat(0), error => error.unreached === true);
+});
+
+test('an answer cut off while it was read is marked unreached too, so the page says the shared fallback (#1341)', async () => {
+  const cut = async () => ({ status: 200, ok: true, text: async () => { throw new TypeError('network error'); } });
+  await assert.rejects(httpTransport('player1', 'tok', cut).seat(0), error => error.unreached === true);
 });

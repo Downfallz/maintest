@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { answeredWith, keyBytes, noticeButton, pushSupported, reachProblem, sameKey, testForgot, testReading, UNREACHABLE } from './push.js';
+import { answeredWith, BROWSER_REFUSED, keyBytes, noticeButton, pushSupported, reachProblem, sameKey, testForgot, testReading, UNREACHABLE } from './push.js';
 
 test('a browser pushes when it has a worker, a push manager, notifications and a secure context', () => {
   const nav = { serviceWorker: {} };
@@ -84,11 +84,17 @@ test('a request that never reached the game says so, and a refusal says the game
   assert.equal(reachProblem(new Error('')), UNREACHABLE);
   assert.equal(reachProblem(undefined), UNREACHABLE);
   assert.equal(reachProblem(Object.assign(new Error('The game sends no notifications.'), { status: 404, own: true })), 'The game sends no notifications.');
-  assert.equal(reachProblem(Object.assign(new Error('The game answered 503. Try again.'), { status: 503, own: false })), 'The game answered 503.');
+  assert.equal(reachProblem(Object.assign(new Error('The game answered 503. Try again.'), { status: 503, own: false })), 'The game answered 503. Try again.');
   assert.equal(UNREACHABLE, 'Could not reach the game. Try again.');
-  assert.equal(answeredWith(503), 'The game answered 503.');
+  assert.equal(answeredWith(503), 'The game answered 503. Try again.');
 });
 
 test('a bug of the page\'s own code is not read as a game out of reach (#1288)', () => {
   assert.equal(reachProblem(new TypeError('Cannot read properties of undefined (reading \'id\')')), 'Cannot read properties of undefined (reading \'id\')');
+});
+
+test('a notification test that timed out is said as unreached, not as the browser refusing (#1341)', () => {
+  const timeout = Object.assign(new DOMException('The operation timed out.', 'TimeoutError'), { unreached: true });
+  assert.equal(reachProblem(timeout), UNREACHABLE);
+  assert.equal(reachProblem(new DOMException('Registration failed', 'AbortError')), BROWSER_REFUSED);
 });

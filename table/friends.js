@@ -5,6 +5,7 @@
 import { accountRequest, confirmAction, nameProblem } from './account.js';
 import { accountMoved, backoff, onLobbyChange } from './changes.js';
 import { numberChanged } from './motion.js';
+import { reachLine } from './reach.js';
 
 /** The sections of the panel from the host's list: what each shows, and what is said when it is empty. */
 export function friendSections(list) {
@@ -78,7 +79,7 @@ export function mountFriends(doc, { request = accountRequest, nav = globalThis.n
         problem();
         await act();
         await refresh(true);
-      } catch (error) { problem(error.message || 'Could not reach the game. Try again.'); }
+      } catch (error) { problem(reachLine(error)); }
       finally { busy = false; button.disabled = false; }
     });
     return button;
@@ -174,7 +175,7 @@ export function mountFriends(doc, { request = accountRequest, nav = globalThis.n
       render();
       retry.answered();
     } catch (error) {
-      if (!quiet && account?.id === forAccount) problem(error.message || 'Could not load your friends. Try again.');
+      if (!quiet && account?.id === forAccount) problem(reachLine(error));
       // Read again shortly: the change that asked for this read will not be announced twice.
       if (account?.id === forAccount) retry.failed();
     }
@@ -197,7 +198,7 @@ export function mountFriends(doc, { request = accountRequest, nav = globalThis.n
       el('friend-username').value = '';
       await refresh(true);
     } catch (error) {
-      problem(error.message || 'Could not ask. Try again.');
+      problem(reachLine(error));
     } finally { busy = false; el('friend-ask-submit').disabled = false; }
   });
 

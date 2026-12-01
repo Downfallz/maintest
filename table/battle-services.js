@@ -1,4 +1,4 @@
-import { answeredWith, keyBytes, sameKey, noticeButton, pushSupported, showOwnNotice, testForgot, testReading, TAG, UNREACHABLE } from './push.js';
+import { answeredWith, keyBytes, sameKey, noticeButton, pushSupported, showOwnNotice, testForgot, testReading, reachProblem, TAG } from './push.js';
 
 /** Where the rest of the notifications is chosen, said under the match settings' switch. */
 export const WHERE = 'This switch is this device\'s, for every game. Signed in, Settings, Notifications, in the menu, chooses what pops up. The bell keeps everything.';
@@ -131,7 +131,7 @@ export function createBattleServices({ onChange, scope = globalThis }) {
         if (!valid(context)) return;
         await held?.unsubscribe(); context.push.subscribed = false;
       }
-    } catch { if (valid(context)) context.message = UNREACHABLE; }
+    } catch (error) { if (valid(context)) context.message = reachProblem(error); }
     finally { context.push.busy = false; emit(context); }
   }
   function model() {

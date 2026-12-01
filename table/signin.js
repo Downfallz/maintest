@@ -6,6 +6,7 @@
 import { accountRequest, recentSignIn } from './account.js';
 import { codeReturn, flowLabel, keepTicket, providerOfReturn, redirectFor, returnPath, takeKept } from './codeflow.js';
 import { WAYS_ROUTE, keepWaysNote } from './ways.js';
+import { reachLine } from './reach.js';
 
 /** The lobby, carrying `next` when the sign-in was started on the way somewhere. */
 export function lobbyPath(next) {
@@ -78,7 +79,7 @@ export async function finishCodeFlow({ win = globalThis, doc = globalThis.docume
       win.location.replace(back);
       return 'linked';
     } catch (error) {
-      say(error.message);
+      say(reachLine(error));
       return 'refused';
     }
   }
@@ -88,7 +89,7 @@ export async function finishCodeFlow({ win = globalThis, doc = globalThis.docume
     win.location.replace(back);
     return 'signed-in';
   } catch (error) {
-    say(error.message);
+    say(reachLine(error));
     return 'refused';
   }
 }

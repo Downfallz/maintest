@@ -3,6 +3,8 @@
 // account's practice of that scenario first, so a reload resumes it, and starts one from the cut when there is none or
 // when the player restarts the round.
 
+import { answeredWith, reach } from './reach.js';
+
 const SCENARIO = /^sc-[A-Za-z0-9-]{1,60}$/;
 
 /** The scenario an address names (`/battle?scenario=<id>`), or none. */
@@ -40,15 +42,15 @@ export function practiceBrief(label, seat) {
  */
 export async function openPractice(id, request, { fresh = false } = {}) {
   const path = `/api/scenarios/${encodeURIComponent(id)}/practice`;
-  let response = fresh ? null : await request(path);
+  let response = fresh ? null : await reach(request, path);
   let started = false;
   if (!response || response.status === 404) {
-    response = await request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    response = await reach(request, path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
     started = true;
   }
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(body.message || `The game answered ${response.status}.`);
+    const error = new Error(body.message || answeredWith(response.status));
     error.status = response.status;
     throw error;
   }

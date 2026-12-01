@@ -1,4 +1,7 @@
 // A practice capability is separate from seat storage. Normal matches never expose a reset control.
+
+import { answeredWith, ownMessage, reach, reachLine, readJson, readText } from './reach.js';
+
 const key = 'downfall.table.practice';
 
 export async function mountPractice(document, location, storage, fetchImpl = (...args) => globalThis.fetch(...args)) {
@@ -9,20 +12,20 @@ export async function mountPractice(document, location, storage, fetchImpl = (..
   const section = document.getElementById('practice');
   const status = document.getElementById('practice-status');
   const request = async body => {
-    const response = await fetchImpl('/api/practice', {
+    const response = await reach(fetchImpl, '/api/practice', {
       method: body ? 'POST' : 'GET',
       headers: { 'X-Seat-Token': token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
-    if (!response.ok) throw new Error(await response.text());
-    return response.json();
+    if (!response.ok) throw new Error(ownMessage(await readText(response)) ?? answeredWith(response.status));
+    return readJson(response);
   };
   let state;
   try { state = await request(); }
   catch (error) {
     if (supplied) {
       section.hidden = false;
-      status.textContent = `Could not open practice: ${error.message}. Reload to retry.`;
+      status.textContent = `The practice did not open. ${reachLine(error)}`;
     }
     return supplied ? { seats: [] } : null;
   }
@@ -53,7 +56,7 @@ export async function mountPractice(document, location, storage, fetchImpl = (..
       await request({ scenario: list.value });
       location.replace(`${location.pathname}?practice=${encodeURIComponent(token)}`);
     } catch (error) {
-      status.textContent = `Could not start: ${error.message}`;
+      status.textContent = `The scenario did not start. ${reachLine(error)}`;
       launch.disabled = false;
       list.disabled = false;
     }

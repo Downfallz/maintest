@@ -1,4 +1,5 @@
 import { parseEvents, socketOrStream } from './changes.js';
+import { ownMessage, reach, readText } from './reach.js';
 
 export { parseEvents };
 
@@ -20,8 +21,8 @@ export function httpTransport(seat, token, fetchImpl = globalThis.fetch.bind(glo
       options.headers['Content-Type'] = 'application/json';
       options.body = JSON.stringify(body ?? {});
     }
-    const response = await fetchImpl(path, options);
-    const text = await response.text();
+    const response = await reach(fetchImpl, path, options);
+    const text = await readText(response);
     // A refusal carries the reason the host gave, which is the difference between "late" and "illegal", and
     // the only thing the page can tell the player.
     return { status: response.status, ok: response.ok, body: text ? parse(text) : null };
@@ -80,8 +81,8 @@ export function replayTransport(id, seat, token, fetchImpl = globalThis.fetch.bi
   // or by the platform's sign-in; a player by the account cookie the browser sends, for one of their own games.
   const path = `/api/lobby/tables/${encodeURIComponent(id)}/replay`;
   async function request() {
-    const response = await fetchImpl(path, { method: 'GET', headers: token ? { 'X-Seat-Token': token } : {} });
-    const text = await response.text();
+    const response = await reach(fetchImpl, path, { method: 'GET', headers: token ? { 'X-Seat-Token': token } : {} });
+    const text = await readText(response);
     return { status: response.status, ok: response.ok, body: text ? parse(text) : null };
   }
   function load() {
@@ -124,12 +125,14 @@ function query(since, shown) {
   return asked.length > 0 ? `?${asked.join('&')}` : '';
 }
 
-// A host answers a refusal as JSON when it has a code to give and as a line of text when it does not; the page
-// reads both the same way.
+// The game answers a refusal as JSON when it has a code to give and as a line of text when it does not; the page reads
+// both the same way. A page of HTML is a proxy's (a 52x of Cloudflare): it is read as no body, so the page says
+// `answeredWith` its status, never the proxy's markup (#1341).
 function parse(text) {
   try {
     return JSON.parse(text);
   } catch {
-    return { message: text };
+    const message = ownMessage(text);
+    return message === null ? null : { message };
   }
 }

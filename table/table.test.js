@@ -9,6 +9,7 @@ import * as session from './session.js';
 import * as invitation from './invitation.js';
 import * as players from './players.js';
 import * as push from './push.js';
+import * as reachKit from './reach.js';
 import * as card from './card.js';
 import * as board from './board.js';
 import * as hand from './hand.js';
@@ -78,7 +79,7 @@ function page() {
     querySelectorAll: selector => Object.values(nodes).flatMap(node => node.querySelectorAll(selector)),
   };
   for (const node of Object.values(nodes)) node.owner = document;
-  const context = vm.createContext({ ...transport, ...seats, ...session, ...invitation, ...players, ...push, ...card, ...board, ...hand, ...feed, ...timeline, ...mat, ...notes, ...ties, ...replay, ...guidance, ...practice, ...waiting, ...slot, ...presentation, ...terms, ...combatFx, ...feedback, ...outcome,
+  const context = vm.createContext({ ...transport, ...seats, ...session, ...invitation, ...players, ...push, ...reachKit, ...card, ...board, ...hand, ...feed, ...timeline, ...mat, ...notes, ...ties, ...replay, ...guidance, ...practice, ...waiting, ...slot, ...presentation, ...terms, ...combatFx, ...feedback, ...outcome,
     // These tests read the archived classic table (ADR 0157): its browser asked for it, so /play does not hand on to /battle.
     preferredPresentation: () => 'table',
     document, storage: null, practice: null, URLSearchParams, console, innerHeight: 800, location: { search: '' }, setInterval: () => {},
@@ -369,10 +370,11 @@ test('a decision refusal remains visible across ordinary polls', async () => {
 
 test('a failed request releases the busy state and shows a recoverable error', async () => {
   const p = page(); p.draw();
-  p.current.transport.decide = async () => { throw new Error('Offline'); };
+  // The transport marks a fetch that never arrived (reach.js, #1341): the browser's own words are not shown.
+  p.current.transport.decide = async () => { throw Object.assign(new TypeError('Failed to fetch'), { unreached: true }); };
   await p.context.submit(p.state, p.current, { kind: 'Intent', spell: 'one' });
   assert.equal(p.nodes.problem.hidden, false);
-  assert.match(p.nodes.problem.textContent, /connection/);
+  assert.equal(p.nodes.problem.textContent, 'Could not reach the game. Try again.');
   assert.equal(p.nodes.decision.attributes['aria-busy'], 'false');
 });
 
@@ -2256,7 +2258,8 @@ function lobbyHost(p, answers, asked = []) {
   p.context.fetch = async (path, options) => {
     asked.push({ path, body: options?.body ? JSON.parse(options.body) : null });
     const [status, body] = answers[path] ?? [404, { message: 'No such lobby route.' }];
-    return { ok: status < 300, status, text: async () => JSON.stringify(body) };
+    if (body instanceof Error) throw body;
+    return { ok: status < 300, status, text: async () => typeof body === 'string' ? body : JSON.stringify(body) };
   };
   return asked;
 }
@@ -2320,6 +2323,28 @@ test('a place taken first by another device says so, and leaves only the way out
   assert.equal(p.nodes['invitation-take'].hidden, true);
   assert.equal(p.document.activeElement, p.nodes['invitation-lobby']);
 });
+
+// #1341: a proxy's page (a Cloudflare 52x) is said by its status, and a claim that never arrived by the shared fallback,
+// never as the browser's parse error or "Failed to fetch".
+for (const [answer, said] of [
+  [[502, '<!DOCTYPE html><title>Bad gateway</title>'], 'The game answered 502. Try again.'],
+  [[0, new TypeError('Failed to fetch')], 'Could not reach the game. Try again.'],
+]) {
+  test(`an invitation claim answered ${answer[0] || 'with nothing'} says "${said}"`, async () => {
+    const p = page();
+    p.context.enter = () => assert.fail('nothing is played');
+    lobbyHost(p, {
+      '/api/lobby/invitations': [200, { invitations: [invited] }],
+      '/api/lobby/resume': [200, { tables: [] }],
+      '/api/lobby/claim': answer,
+    });
+
+    await p.context.arrive([{ seat: 'player2', token: 'inv' }]);
+    await p.nodes['invitation-take'].onclick();
+
+    assert.equal(p.nodes['invitation-problem'].textContent, said);
+  });
+}
 
 test('a host that cannot be reached keeps nothing, and only an older host is read the old way', () => {
   const p = page();

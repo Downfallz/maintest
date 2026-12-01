@@ -4,6 +4,7 @@
 // browser, without changing them; a new game starts from them again.
 
 import { accountRequest } from './account.js';
+import { reachLine } from './reach.js';
 
 export const GAME_DEFAULTS = Object.freeze({ pace: 'step', speed: 1, help: true, reducedMotion: false, reactions: true });
 export const SPEEDS = Object.freeze([0.5, 1, 1.5, 2]);
@@ -125,7 +126,7 @@ export function mountGameSettings(doc, storage, { request = accountRequest } = {
     // This browser keeps the choice at once, and the page follows it, without waiting for the host's answer.
     saveLocalSettings(storage, value); told();
     saving = saving.then(() => saveSettings(storage, value, { account, request })).then(() => problem(null),
-      error => problem(`Saved in this browser only: ${error?.message ?? 'the game did not answer'}.`));
+      error => problem(`Saved in this browser only. ${reachLine(error)}`));
   });
   show(localSettings(storage));
   // Whether the host keeps them is the host's answer, read again whenever the player signs in or out.
