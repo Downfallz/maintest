@@ -640,6 +640,8 @@ test.use({ deviceScaleFactor: 2 });
 for (const width of [320, 390]) test(`at ${width} by 568 Crit! stands clear of the caster's rim, beside its head when there is no room above`, async ({ page }, info) => {
   // The scene's page has no viewport tag: a phone project would lay it out 980 px wide.
   test.skip(info.project.name !== 'desktop', 'The scene is read once, at the sizes it names.');
+  // Six creatures, 400 ms each, run frame by frame: 2.4 s of fake clock (studio/AGENTS.md, #784).
+  test.setTimeout(60000);
   await page.setViewportSize({ width, height: 336 }); await denseScene(page);
   const frame = spellFrame({ contact: [] });
   for (const id of ['1', '2', '3', '4', '5', '6']) {
