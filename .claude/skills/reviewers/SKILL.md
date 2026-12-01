@@ -11,9 +11,12 @@ their word for it.
 1. The commit. Commit what is to be reviewed first, so a reviewer reads one named state of the tree. The
    current branch: `git fetch origin main`, the sha of `HEAD`, and the range `origin/main...<sha>`. A pull
    request: its head fetched by name (`git fetch origin <branch>`), the sha of `FETCH_HEAD`, and
-   `origin/main...<sha>`. Then a copy of that commit, outside the checkout:
-   `dir="$(mktemp -d)" && git archive <sha> | tar -x -C "$dir" && echo "$dir"`. Note the path it prints: shell
-   variables do not outlive a call. A reviewer that builds or tests the copy needs the ignored inputs:
+   `origin/main...<sha>`. Then copies of that commit, outside the checkout, one per call of
+   `dir="$(mktemp -d)" && git archive <sha> | tar -x -C "$dir" && echo "$dir"`: one shared by the reviewers that
+   only read, and one more for each reviewer that builds or tests (`code-reviewer`, `host-reviewer`), its own.
+   A reviewer that builds a copy changes it (`bin/`, `obj/`), and one that sees a test red takes the fix out of
+   it; in a shared copy the other reads that mutant as the commit (issue #1336). Note the paths it prints: shell
+   variables do not outlive a call. A reviewer that builds or tests its copy needs the ignored inputs:
    `table/battle-build/`, copied in before `dotnet build` (the Cli tests read it), and DataBuilder's `data/dst/`,
    for the real-engine specs.
 2. The reviewers: `git diff origin/main...<sha> | node scripts/review/reviewers.mjs`. The whole diff, not
@@ -24,13 +27,13 @@ their word for it.
 3. Run them in parallel and in the foreground: one Agent call each in the same message, with
    `run_in_background: false`. The memory writes of `code-reviewer` and `host-reviewer` are allowed in advance
    (`.claude/settings.json`), but a background agent is still refused every other tool not allowed there, such
-   as a build in the copy. Each prompt gives the sha, the range `origin/main...<sha>`, the copy's path and the
-   pull request's text, never your own reading of the change, so the review is not anchored on it. It tells the
+   as a build in the copy. Each prompt gives the sha, the range `origin/main...<sha>`, the path of the reviewer's
+   copy (its own for `code-reviewer` and `host-reviewer`, the shared one for the others) and the pull request's text, never your own reading of the change, so the review is not anchored on it. It tells the
    reviewer to read the changed files in the copy, never in the checkout, and to start its report with
    `Reviewed: <sha>`.
 4. Edit nothing in the tree until every reviewer has reported: the checkout would no longer be the commit they
    read, and the findings would mix several states of it (issue #740). A fix that cannot wait means stopping the
-   reviewers, removing the copy, committing, and running them again on a copy of the new sha.
+   reviewers, removing the copies, committing, and running them again on copies of the new sha.
 5. Check every finding before you act on it, against the sha it names: open the file at the line, and confirm
    the failure it claims (a test that fails, a path through the code, a rule it breaks). A finding that does
    not hold is dismissed, with the line that shows why.
@@ -42,7 +45,7 @@ their word for it.
 7. After the fixes, `/verify` again. A second round only for the reviewers whose findings changed code.
 8. Report to the owner, in French, on a phone's screen: the reviewers that ran, then the three lists, one line
    a finding with its file. In the pull request's `## Notes for the reviewer`, the same three lists in English.
-9. Remove the copy: `rm -rf` the literal path step 1 printed, never a `$(...)` the safety check refuses.
+9. Remove the copies: `rm -rf` each literal path step 1 printed, never a `$(...)` the safety check refuses.
 
 `code-reviewer` and `host-reviewer` keep a memory under `.claude/agent-memory/`; it works in cloud sessions (the
 W5 trial in `docs/engineering/ai-workflow-plan.md`). What they write there, one `lessons/<branch>.md` file each,
