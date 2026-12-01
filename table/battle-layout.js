@@ -116,6 +116,21 @@ export function rimColumn(homeX, art, scale, flipped, growth) {
   return { left: Math.min(...edges), right: Math.max(...edges) };
 }
 
+// Where a point of the field falls in a figure's texture: `dx`, `dy` from the figure's feet (its image's place), at its
+// `scale`, the image's origin and size as Phaser holds them. A figure drawn flipped is mirrored about the other side of
+// its origin: Phaser's renderer adds `-realWidth + 2 × displayOriginX` before flipping (`TransformerImage`), so its
+// feet stay on the texture's `(1 - originX) × width`, which for an opponent is its art's own ground.
+/**
+ * @param {number} dx
+ * @param {number} dy
+ * @param {number} scale
+ * @param {{ originX: number, originY: number, width: number, height: number, flipped: boolean }} image
+ */
+export function textureAt(dx, dy, scale, image) {
+  const anchor = (image.flipped ? 1 - image.originX : image.originX) * image.width;
+  return { u: anchor + dx / scale * (image.flipped ? -1 : 1), v: image.originY * image.height + dy / scale };
+}
+
 // How far to shift a row of words (`left` to `right`, a plaque over a creature) so it stands whole inside the field
 // (`fieldLeft` to `fieldRight`) with `margin` px to spare: the least shift, sideways only. A row wider than the field
 // keeps its start readable.

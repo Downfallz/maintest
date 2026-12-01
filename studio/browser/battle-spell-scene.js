@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
+import { textureAt } from '../../table/battle-layout.js';
 const require = createRequire(new URL('../../battle/package.json', import.meta.url));
 const { build } = require('esbuild');
 let bundle;
@@ -44,7 +45,10 @@ export const actorPosition = page => page.evaluate(() => {
 // The caster's `Crit!` as the scene draws it: its plate, its depth and its caster's, whether that caster is away from
 // home, the column its search was given, and how many points of the plate (on a 2 px grid) lie on each figure's outer rim at rest: the figure's own
 // image grown 1.13 about its feet (battle/src/acting-halo.ts), read in its texture's alpha.
-export const critWord = page => page.evaluate(() => {
+// The texel a point falls on is `textureAt`'s, checked in node against Phaser's own drawing (table/battle-layout.test.js),
+// handed to the page as its source, so the probe reads the pictures at full size with the tested mapping, not a copy.
+export const critWord = page => page.evaluate(source => {
+  const textureAt = (0, eval)(`(${source})`);
   const scene = window.artScene, shown = scene.critMark.shown;
   if (!shown) return null;
   const plate = shown.label.getBounds(), caster = scene.figures.get(shown.crit.id);
@@ -52,8 +56,8 @@ export const critWord = page => page.evaluate(() => {
     const image = figure.image, grow = 1.13, scale = figure.scale * grow;
     let points = 0;
     for (let x = plate.x; x <= plate.right; x += 2) for (let y = plate.y; y <= plate.bottom; y += 2) {
-      const across = (x - figure.home.x) / scale * (image.flipX ? -1 : 1) + image.originX * image.width;
-      const down = (y - figure.home.y - 4) / scale + image.originY * image.height;
+      const { u: across, v: down } = textureAt(x - figure.home.x, y - figure.home.y - 4, scale,
+        { originX: image.originX, originY: image.originY, width: image.width, height: image.height, flipped: image.flipX });
       if (across < 0 || down < 0 || across >= image.width || down >= image.height) continue;
       if (scene.textures.getPixelAlpha(Math.floor(across), Math.floor(down), image.texture.key, image.frame.name) > 40) points++;
     }
@@ -64,4 +68,4 @@ export const critWord = page => page.evaluate(() => {
   return { placed: shown.place?.column ?? null, figure: { x: caster.home.x, art: { bounds: caster.art.bounds, ground: caster.art.ground }, scale: caster.scale, flipped: caster.image.flipX },
     rims: scene.halo.rims.filter(rim => rim.visible).map(rim => rim.depth), centre: plate.centerX, left: plate.x, right: plate.right, top: plate.y, bottom: plate.bottom, depth: shown.label.depth, casterDepth: caster.image.depth,
     away: Math.hypot(caster.image.x - caster.home.x, caster.image.y - caster.home.y) > .5, covered, field: [scene.scale.width, scene.scale.height] };
-});
+}, textureAt.toString());

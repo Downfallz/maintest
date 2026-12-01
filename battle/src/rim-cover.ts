@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { RIM_DROP, RIM_GROWTH } from './acting-halo';
+import { textureAt } from '../../table/battle-layout.js';
 
 // What a figure lends the measure: its image (texture, origin, flip), its place and its own scale at rest.
 type Standing = { image: Phaser.GameObjects.Image; home: { x: number; y: number }; scale: number; alive: boolean };
@@ -27,10 +28,10 @@ export class RimCover {
       if (!figure.alive) continue;
       const { image } = figure, mask = this.mask(image);
       if (!mask) continue;
-      const scale = figure.scale * RIM_GROWTH, flip = image.flipX ? -1 : 1;
+      const scale = figure.scale * RIM_GROWTH;
+      const drawn = { originX: image.originX, originY: image.originY, width: image.width, height: image.height, flipped: image.flipX };
       for (let x = plate.left - GRID; x <= plate.right + GRID; x += GRID) for (let y = plate.top - GRID; y <= plate.bottom + GRID; y += GRID) {
-        const across = (x - figure.home.x) / scale * flip + image.originX * image.width;
-        const down = (y - figure.home.y - RIM_DROP) / scale + image.originY * image.height;
+        const { u: across, v: down } = textureAt(x - figure.home.x, y - figure.home.y - RIM_DROP, scale, drawn);
         if (across < 0 || down < 0 || across >= image.width || down >= image.height) continue;
         const at = Math.floor(down * mask.height / image.height) * mask.width + Math.floor(across * mask.width / image.width);
         if (mask.alpha[at] > OPAQUE) points++;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isPortrait, placements, strikeApproach, calloutSpot, insideShift, rimColumn } from './battle-layout.js';
+import { isPortrait, placements, strikeApproach, calloutSpot, insideShift, rimColumn, textureAt } from './battle-layout.js';
 
 const sizes = { phone: [390, 760], phoneLandscape: [844, 300], narrow: [320, 480], desktop: [1440, 850], short: [720, 420] };
 
@@ -181,6 +181,24 @@ test('a figure\'s column is its art\'s visible span about its feet, grown as the
   // An opponent is drawn flipped: the long side is on its left.
   const flipped = rimColumn(500, art, .1, true, 1.13);
   assert.ok(Math.abs(flipped.left - (500 - 67.8)) < 1e-9 && Math.abs(flipped.right - (500 + 22.6)) < 1e-9);
+});
+
+// Codex on #1359: the read of an opponent's silhouette mirrored about the wrong side of its origin.
+test('a point of the field falls on the texel Phaser draws there, a flipped figure included', () => {
+  // Phaser's own drawing (TransformerImage): a texel u stands at -displayOriginX + u, plus -width + 2 × displayOriginX
+  // when flipped, then scaled by -scale; an opponent's origin is mirrored (figureGeometry), so its ground stays home.
+  const width = 1536, height = 1024, ground = [520, 980], scale = .09;
+  for (const flipped of [false, true]) {
+    const originX = flipped ? 1 - ground[0] / width : ground[0] / width, originY = ground[1] / height, origin = originX * width;
+    for (const [u, v] of [[0, 0], [ground[0], ground[1]], [300, 400], [1400, 1000]]) {
+      const local = -origin + u + (flipped ? -width + 2 * origin : 0);
+      const dx = local * scale * (flipped ? -1 : 1), dy = (v - originY * height) * scale;
+      const back = textureAt(dx, dy, scale, { originX, originY, width, height, flipped });
+      assert.ok(Math.abs(back.u - u) < 1e-6 && Math.abs(back.v - v) < 1e-6, `${flipped ? 'flipped' : 'upright'} texel ${u},${v}: ${back.u},${back.v}`);
+    }
+    // The feet: the art's own ground, upright or flipped.
+    assert.ok(Math.abs(textureAt(0, 0, scale, { originX, originY, width, height, flipped }).u - ground[0]) < 1e-9);
+  }
 });
 
 test('a plaque over a creature at the field\'s edge is shifted the least that keeps it whole inside the field', () => {
