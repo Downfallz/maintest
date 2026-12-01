@@ -466,6 +466,9 @@ no CRIT mark and no gold edge (`fieldChips`, #1309): the word, the chip and the 
 on a phone. The reading card, the last result and History keep the mark beside the number. So does the field's chip
 when no word is drawn: a record that kept no roll, or a caster its own cast felled (`wordCaster`). A screen reader
 hears the critical once, in the result the live region tells; the field's chips are hidden from it.
+A row of chips over a creature at the field's edge is shifted sideways, the least that keeps it whole inside the field
+with 4 px to spare (`keepPlaquesInside` in `src/live.ts`, `insideShift` in `table/battle-layout.js`, #1313): at 320 px
+a round's end plaque over a row's leftmost creature was cut by the screen's edge.
 
 Received sequence, presented sequence and the last explicit **Next** are separate. Auto/Skip do not claim
 an item was explicitly read. A presented upkeep, or one the player passes over with Skip or by opening a live choice, suppresses the
@@ -854,7 +857,10 @@ slowly and still under reduced motion;
 
 The field draws no die ([ADR 0208](../docs/adr/0208-say-a-chance-as-a-percent-in-the-app-and-leave-the-die-to-print.md), `src/crit-mark.ts`). A cast that crit says `Crit!` beside its caster's head as the
 action lands, in the page's ink on a dark plate, sized on the figure (14 to 20 px) and 6 px clear of the acting rim's
-top (`calloutSpot` in `table/battle-layout.js` places it and keeps it inside the field); the word enters over 200 ms
+top (`calloutSpot` in `table/battle-layout.js` places it and keeps it inside the field). On a short stage, where the
+field's top cuts that place, it stands beside the head instead, at the nearest place its plate covers no figure's rim
+(`src/rim-cover.ts` reads the pictures' alpha once each), a quarter of it at least still over its caster's column. While its
+caster is away from home it is drawn under the caster, so a melee caster comes home over it. The word enters over 200 ms
 with the camera's punch, is simply there under reduced motion, and leaves with the result. Its storyboard is
 [A critical's word](../docs/art/storyboards/movement.md). A cast that could crit and did not
 shows nothing there, and a tie's draw shows nothing on the field. `#battle[data-crit]` names the caster. The record

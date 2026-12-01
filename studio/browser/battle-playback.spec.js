@@ -4,7 +4,7 @@ import { audioModule, probeAudio } from './battle-audio-probe.js';
 import { readFileSync } from 'node:fs';
 import { actionCue } from '../../table/battle-playback.js';
 import { WINDUP_MS, IMPACT_MS, SETTLE_MS, REDUCED_MS } from '../../table/battle-timing.js';
-import { mountSpellScene, spellFrame, presentSpell, renderedEffects, actorPosition } from './battle-spell-scene.js';
+import { mountSpellScene, spellFrame, presentSpell, renderedEffects, actorPosition, critWord } from './battle-spell-scene.js';
 import { returningBattlePlayer } from './battle-help-fixture.js';
 import { fitsViewport } from './fit.js';
 test.beforeEach(returningBattlePlayer);
@@ -64,6 +64,66 @@ for (const [name, where, actor, target, short] of CRIT_CASES) test(`Crit! is pic
   await expect(page.locator('#battle')).toHaveAttribute('data-docked', 'false');
   await expect(page.locator(`[data-creature="${target}"] .creature-effect .chip-crit`)).toHaveCount(0);
   await page.screenshot({ path: info.outputPath(`critical-word-${name}.jpg`), type: 'jpeg', quality: 85 });
+  expect(h.errors).toEqual([]);
+});
+// M2 of docs/art/match-frame-follow-ups-plan.md (#1313): the word covers no figure's rim. On the live page's short
+// stage (a phone 568 px tall leaves the field 336) it cannot stand above a top-row caster's head and stands beside it.
+// The scene alone has no viewport tag, so a phone's project lays it out 980 px wide: the desktop project sets each size.
+test('Crit! stands clear of every figure\'s rim, above its caster\'s head or beside it, on a short field and a tall one', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the widths are set one by one');
+  test.setTimeout(90000);
+  for (const [width, height] of [[320, 336], [390, 336], [320, 740], [390, 844], [1440, 1000]]) {
+    await page.setViewportSize({ width, height });
+    await mountSpellScene(page);
+    for (const caster of ['1', '2', '3', '4', '5', '6']) {
+      const frame = { ...spellFrame({ contact: [] }), cue: null, actor: caster, crit: { id: caster, key: `crit-${caster}` } };
+      await presentSpell(page, frame, 'resolved'); await page.clock.runFor(400);
+      const word = await critWord(page);
+      expect(word.covered, `${width} by ${height}, caster ${caster}`).toEqual([]);
+      expect(word.left).toBeGreaterThanOrEqual(0); expect(word.right).toBeLessThanOrEqual(word.field[0]); expect(word.top).toBeGreaterThanOrEqual(0);
+      // A quarter of it at least over its caster's own column: over a neighbour it would read as the neighbour's critical.
+      const over = Math.min(word.right, word.column[1]) - Math.max(word.left, word.column[0]);
+      expect(over).toBeGreaterThanOrEqual((word.right - word.left) / 4 - .5);
+    }
+  }
+});
+test('Crit! is drawn under its caster while the caster is away from home, and over the field once it is back', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'one size: the depth does not depend on it');
+  test.setTimeout(60000);
+  await mountSpellScene(page);
+  const frame = { ...spellFrame({ kind: 'strike', struck: ['4'], effects: [{ creature: '4', tone: 'harm', text: 'Damage 7', wound: false }],
+    visual: { family: 'physical', motif: 'impact', delivery: 'melee' }, recipients: ['4'], contact: ['4'], changes: [] }), crit: { id: '1', key: 'crit-1' } };
+  await presentSpell(page, { ...frame, crit: undefined }, 'decision'); await presentSpell(page, { ...frame, crit: undefined }, 'windup');
+  await page.clock.runFor(WINDUP_MS); await presentSpell(page, frame, 'impact'); await page.clock.runFor(320);
+  const struck = await critWord(page);
+  expect(struck.away).toBe(true); expect(struck.depth).toBeLessThan(struck.casterDepth);
+  await page.clock.runFor(IMPACT_MS);
+  const home = await critWord(page);
+  expect(home.away).toBe(false); expect(home.depth).toBe(2000);
+});
+// M2 (#1313): a round's end writes a plaque over each creature a condition left. Over the leftmost creature of a row at
+// 320 px it crossed the screen's left edge; it now stands whole inside the field, 4 px clear, on every width.
+test('a round\'s end plaque over a creature at the field\'s edge stands whole inside the field', async ({ page }, info) => {
+  test.setTimeout(60000);
+  const h = await mount(page);
+  await page.locator('#settings').click(); await page.selectOption('#playback-preference', 'step'); await page.getByRole('button', { name: 'Close settings' }).click();
+  const ended = { effect: { kind: 'DefenseBuff', amount: 2 } };
+  const cleanup = { sequence: 11, event: { kind: 'ConditionsExpired', roundId: 2, expired: { 1: [ended], 3: [ended], 4: [ended] } } };
+  await h.publish([entry(10, { actor: 4, targets: [1] }), cleanup], { board: { ...h.state.view.board, roundNumber: 3, phase: 'Planning', subPhase: 'Evolution', timeline: [] },
+    waitingFor: 'Evolution', waitingAsked: 6, options: { evolution: { remaining: 2, choices: [] } } });
+  await expect(page.locator('#battle')).toHaveAttribute('data-sequence', '10');
+  await stages(page, [WINDUP_MS, IMPACT_MS]);
+  await page.locator('#playback-next').click();
+  await expect(page.locator('#round-phase .round-short')).toHaveText('END');
+  const plaques = page.locator('.creature-effect:not([hidden]) .effect-chip');
+  await expect(plaques).toHaveCount(3); await page.clock.runFor(400);
+  const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
+  for (const plaque of await plaques.all()) {
+    await expect(plaque).toContainText('Defense Buff ends');
+    const box = await plaque.evaluate(node => node.getBoundingClientRect().toJSON());
+    expect(box.left).toBeGreaterThanOrEqual(field.left + 4 - .5); expect(box.right).toBeLessThanOrEqual(field.right - 4 + .5);
+  }
+  await page.screenshot({ path: info.outputPath('round-end-plaques.jpg'), type: 'jpeg', quality: 85 });
   expect(h.errors).toEqual([]);
 });
 test('with less motion Crit! is there on the frame after the action, with the number alone over the target, and leaves with the result', async ({ page }, info) => {

@@ -53,17 +53,58 @@ export function strikeApproach(actor, target) {
 // 13% of the figure, from 14 to 20 px. With the figure measured (`head`: its `rise`, the acting rim's top above its
 // feet, and the word's own height), the word's bottom edge stands `CALLOUT_CLEAR` above that rim
 // (docs/art/storyboards/movement.md, "A critical's word").
+// On a short stage the field's top limit brings the word down to the rim. Then, with `head.covers` (how much of a
+// plate, `{ left, top, right, bottom }`, lies on any figure's rim), the word stays at that height and slides sideways
+// to the nearest place it covers nothing, in `CALLOUT_STEP` px steps, its open side first on a tie: beside the head
+// (`place: 'beside'`). With no clear place it takes the least covered one. With `head.column` (the span across of the
+// caster's outer rim) a quarter of the plate stays over that column: a word over a neighbour reads as the neighbour's.
 export const CALLOUT_CLEAR = 6;
+export const CALLOUT_OVER = .25;
+export const CALLOUT_STEP = 4;
 /**
  * @param {{ x: number, y: number, size: number }} home
  * @param {number} wordsWidth
  * @param {number} fieldWidth
- * @param {{ rise: number, wordsHeight: number } | null} [head]
+ * @param {{ rise: number, wordsHeight: number, column?: { left: number, right: number }, covers?: (plate: { left: number, top: number, right: number, bottom: number }) => number } | null} [head]
  */
 export function calloutSpot(home, wordsWidth, fieldWidth, head = null) {
   const size = Math.max(28, Math.min(46, home.size * .3));
   const half = wordsWidth / 2 + size * .15;
-  const x = Math.min(Math.max(home.x + home.size * .42, half), Math.max(half, fieldWidth - half));
-  const y = head ? home.y - head.rise - CALLOUT_CLEAR - head.wordsHeight / 2 : home.y - home.size * .92;
-  return { x, y: Math.max(size * .7, y), size, type: Math.max(14, Math.min(20, Math.round(home.size * .13))) };
+  const inside = x => Math.min(Math.max(x, half), Math.max(half, fieldWidth - half));
+  const x = inside(home.x + home.size * .42);
+  // Where the slide may go: inside the field, and with a quarter of the plate at least (`CALLOUT_OVER`) still over the
+  // caster's own column when it is given, against its lit rim. Today's place stays allowed, should it stand past that.
+  const column = head?.column, reach = wordsWidth * (.5 - CALLOUT_OVER);
+  const slide = at => inside(column ? Math.min(Math.max(at, Math.min(x, column.left - reach)), Math.max(x, column.right + reach)) : at);
+  const wanted = head ? home.y - head.rise - CALLOUT_CLEAR - head.wordsHeight / 2 : home.y - home.size * .92;
+  const limit = size * .7, y = Math.max(limit, wanted);
+  const type = Math.max(14, Math.min(20, Math.round(home.size * .13)));
+  const spot = { x, y, size, type, place: 'above' };
+  if (!head?.covers || wanted >= limit) return spot;
+  const covered = at => head.covers({ left: at - wordsWidth / 2, right: at + wordsWidth / 2, top: y - head.wordsHeight / 2, bottom: y + head.wordsHeight / 2 });
+  let best = { x, covered: covered(x) };
+  if (!best.covered) return spot;
+  // Outward from today's place, its open side first: the side of the head it stands on, unless the field's edge
+  // turned it. A side that reached the edge is not tried again.
+  const open = x >= home.x ? 1 : -1, ends = [false, false];
+  for (let step = CALLOUT_STEP; !(ends[0] && ends[1]); step += CALLOUT_STEP) {
+    for (const [side, sign] of [open, -open].entries()) {
+      if (ends[side]) continue;
+      const at = slide(x + sign * step);
+      ends[side] = at !== x + sign * step;
+      const cover = covered(at);
+      if (!cover) return { ...spot, x: at, place: 'beside' };
+      if (cover < best.covered) best = { x: at, covered: cover };
+    }
+  }
+  return { ...spot, x: best.x, place: best.x === x ? 'above' : 'beside' };
+}
+
+// How far to shift a row of words (`left` to `right`, a plaque over a creature) so it stands whole inside the field
+// (`fieldLeft` to `fieldRight`) with `margin` px to spare: the least shift, sideways only. A row wider than the field
+// keeps its start readable.
+export function insideShift(left, right, fieldLeft, fieldRight, margin = 4) {
+  if (left < fieldLeft + margin) return fieldLeft + margin - left;
+  if (right > fieldRight - margin) return Math.max(fieldLeft + margin - left, fieldRight - margin - right);
+  return 0;
 }

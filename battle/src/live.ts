@@ -27,6 +27,7 @@ import { BattleAudio, soundControl } from './audio';
 import { mutationScene } from './mutation-scene';
 import { BattleScene } from './scene';
 import type { SceneFrame } from './types';
+import { insideShift } from '../../table/battle-layout.js';
 import { creatureButton, placeHitTargets, renewCaption, speakCreature } from './targets';
 import { bootScene, renderSize } from './boot';
 import { windowFamily } from './windows';
@@ -728,6 +729,7 @@ function render() {
       : (markers ?? []).filter((marker: { id: string }) => marker.id === one.id).flatMap((marker: { lines: { chip?: EffectChip; text: string }[] }) => marker.lines.map(line => line.chip ?? { kind: 'other', value: line.text, text: line.text }));
     effectChips(node, chips);
   }
+  keepPlaquesInside();
   if (markers && board.round != null && !board.creatures.length) frame = { ...frame, upkeep: { markers, recorded: true, round: board.round } };
   // The reveal's crests stand on the battlefield while its receipt is up, on the live board only.
   const unlocks = showGrowth ? growth.receipt() : null;
@@ -840,6 +842,23 @@ function effectChips(node: HTMLElement, chips: EffectChip[]) {
   if (holder.dataset.chips === key) return;
   holder.dataset.chips = key;
   holder.replaceChildren(...chips.map(chip => chipElement(chip, catalogue?.effects ?? [])));
+}
+
+// A plaque over a creature at the field's edge (a round's end at 320 px, #1313) is shifted sideways, the least that keeps
+// its words whole inside the field (docs/art/storyboards/movement.md, "A turnover's plaques"). Read from the chips'
+// own places, which no shift or entering animation moves, after the chips change and after the scene places creatures.
+function keepPlaquesInside() {
+  const field = document.querySelector('#phaser-mount canvas')?.getBoundingClientRect();
+  for (const holder of document.querySelectorAll<HTMLElement>('#actor-layer .creature-effect')) {
+    const chips = [...holder.children] as HTMLElement[];
+    if (holder.hidden || !chips.length || !field?.width) { holder.style.removeProperty('--inside'); continue; }
+    const box = holder.getBoundingClientRect(), shifted = Number.parseFloat(holder.style.getPropertyValue('--inside')) || 0;
+    const left = box.left - shifted + Math.min(...chips.map(chip => chip.offsetLeft));
+    const right = box.left - shifted + Math.max(...chips.map(chip => chip.offsetLeft + chip.offsetWidth));
+    // Offsets are whole pixels: a pixel each side covers their rounding.
+    const shift = insideShift(left - 1, right + 1, field.left, field.right);
+    if (shift) holder.style.setProperty('--inside', `${shift}px`); else holder.style.removeProperty('--inside');
+  }
 }
 
 // Who the player is up against: the other seat as the table names it, its place on the ladder and whether it is a
@@ -1020,7 +1039,7 @@ async function discover(autoResume = true) {
 }
 
 // The creatures are placed here, so what the pop-ups offer covers is read here too (#1206).
-scene.onLayout = positions => { placeHitTargets(creatures.map(one => nodes.get(one.id)!), positions); orderUI.place(); laidOut = true; pushOffer?.cover(); };
+scene.onLayout = positions => { placeHitTargets(creatures.map(one => nodes.get(one.id)!), positions); keepPlaquesInside(); orderUI.place(); laidOut = true; pushOffer?.cover(); };
 scene.onCrit = id => { if (id) $('battle').dataset.crit = id; else delete $('battle').dataset.crit; };
 scene.onHalo = id => { if (id) $('battle').dataset.halo = id; else delete $('battle').dataset.halo; };
 scene.onAuras = shown => { if (shown) $('battle').dataset.auras = shown; else delete $('battle').dataset.auras; };

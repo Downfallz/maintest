@@ -1,6 +1,6 @@
 # Plan: the match's frame after F6
 
-Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 is built; M2 to M7 are not.
+Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 and M2 are built; M3 to M7 are not.
 
 ## What the owner asked for
 
@@ -93,6 +93,25 @@ Seven stages. The walk changes first, since every later stage films with it and 
    book entry, the storyboard (questions 1 and 2), the build, the film strip at 320 and 390 by 568, the bench's short
    field and the middle of a row. Tests: `battle-playback.spec.js` reads the word clear of every rim and the plaque
    inside the field at 320 px; `table/battle-layout.js` tests for the new spot.
+
+   *Built (2026-12-01)*: one `/battle-pass`. The craft book has its entry, "A word over a figure". "A critical's word"
+   is restaged by questions 1 and 2, and a new storyboard, "A turnover's plaques", stages the chips over a creature.
+   On a short stage the `Crit!` word stays at the field's top limit and slides sideways, 4 px at a time, to the
+   nearest place its plate covers no figure's rim. A quarter of the plate stays over its caster's column, so it is
+   never read as a neighbour's. `src/rim-cover.ts` reads each picture's alpha once, at an eighth of its size. While
+   its caster is away from home, the word is drawn under it. A round's end plaque over a creature at the field's edge
+   is shifted inside the field, 4 px clear (`insideShift`).
+
+   The live page's short field is 336 px tall at 568. At 390 the word stood on the top-right opponent's spikes; it
+   now stands beside its head. At 320 it was already clear. The plaque started at −12 px at 320 and at 0 at 390; it
+   now starts at 4 px. `battle-playback.spec.js` reads the word against every figure's rim, on the pictures' alpha,
+   at 320 and 390 by 336, at the projects' sizes, and at 1440. It also reads the word's depth on a melee return, and
+   the plaques at 320, 390 and 1440.
+
+   Left: the bench's film never reaches the "beside" place, since its field at 390 by 700 lays the figures out too
+   small. The word's open side is the right of every figure, whichever way it faces: for an opponent it stands over
+   the hind end. That rule is older than this stage. The plaques' height over the head is M3's. The `ux-designer`
+   has not walked `round-end` again since the shift.
 3. **M3, the labels on their creature.** The field gives each creature's head; `.creature-effect` and the tempo badges
    stand on it at every width (#1323, part 1). A strip of the round's end at 1280 px, and the shift brought to the aim
    or the reason it cannot be written in `match.md` (#1323, part 2). Tests: a browser spec that reads a label within a

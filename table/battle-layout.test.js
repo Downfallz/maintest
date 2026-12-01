@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isPortrait, placements, strikeApproach, calloutSpot } from './battle-layout.js';
+import { isPortrait, placements, strikeApproach, calloutSpot, insideShift } from './battle-layout.js';
 
 const sizes = { phone: [390, 760], phoneLandscape: [844, 300], narrow: [320, 480], desktop: [1440, 850], short: [720, 420] };
 
@@ -125,4 +125,58 @@ test('a caster\'s Crit! is sized on its figure and stands clear of the acting ri
   assert.equal(high.y, high.size * .7);
   // With no figure measured, the word keeps the place it had beside the head.
   assert.equal(calloutSpot({ x: 200, y: 300, size: 100 }, 50, field).y, 300 - 100 * .92);
+});
+
+// M2 of docs/art/match-frame-follow-ups-plan.md (#1313): on a short stage the word stands beside the head when it
+// cannot stand above it, at the top limit's height, on the nearest place where its plate covers no figure's rim.
+test('a caster\'s Crit! that cannot stand above its head slides beside it, onto the nearest place clear of every rim', () => {
+  const field = 390, home = { x: 200, y: 120, size: 117 }, head = { rise: 132, wordsHeight: 23 };
+  const limit = calloutSpot(home, 44, field, head).y;
+  // A rim from x 150 to 290 under the limit's height: the word slides to its nearest clear side, whole.
+  const rim = rect => Math.max(0, Math.min(rect.right, 290) - Math.max(rect.left, 150)) * (rect.top < 60 ? 1 : 0);
+  const beside = calloutSpot(home, 44, field, { ...head, covers: rim });
+  assert.equal(beside.place, 'beside');
+  assert.equal(beside.y, limit, 'at the top limit\'s height');
+  assert.ok(beside.x - 22 >= 290 || beside.x + 22 <= 150, `clear of the rim (${beside.x})`);
+  // The nearest clear side: the right edge of the rim (290) is nearer the word's open-side place (249) than the left.
+  assert.ok(beside.x - 22 >= 290 && beside.x - 22 < 294, 'the nearest clear place, in 4 px steps');
+  // Nothing covered where it stands: it stays there.
+  const clear = calloutSpot(home, 44, field, { ...head, covers: () => 0 });
+  assert.equal(clear.place, 'above'); assert.equal(clear.x, 200 + 117 * .42);
+  // Room above: the word stands over the rim and never asks what it covers.
+  const roomy = calloutSpot({ ...home, y: 300 }, 44, field, { ...head, covers: () => { throw new Error('not asked'); } });
+  assert.equal(roomy.place, 'above'); assert.equal(roomy.y + 23 / 2, 300 - 132 - 6);
+});
+
+test('a caster\'s Crit! with no clear place takes the least covered one, still whole inside the field', () => {
+  const field = 320, home = { x: 280, y: 110, size: 96 }, head = { rise: 110, wordsHeight: 22 };
+  // Covered everywhere, least near the left edge.
+  const spot = calloutSpot(home, 42, field, { ...head, covers: rect => 1 + rect.left });
+  assert.equal(spot.place, 'beside');
+  assert.equal(spot.x, 42 / 2 + 96 * .3 * .15, 'the leftmost place the word stays whole at');
+  // On a tie between both sides, the open side (the word's place beside the head) wins.
+  const middle = rect => (rect.left + rect.right) / 2;
+  const tie = calloutSpot({ x: 160, y: 110, size: 96 }, 42, field, { ...head, covers: rect => (middle(rect) > 190.3 && middle(rect) < 210.4 ? 1 : 0) });
+  assert.ok(Math.abs(tie.x - (160 + 96 * .42 + 12)) < 1e-9, `the open side first, 12 px on (${tie.x})`);
+});
+
+test('a caster\'s Crit! keeps a quarter of its plate over its caster\'s column: over a neighbour it would read as the neighbour\'s', () => {
+  const field = 390, home = { x: 200, y: 120, size: 117 }, head = { rise: 132, wordsHeight: 23, column: { left: 140, right: 262 } };
+  // Clear only from x 300, over the neighbour: a quarter of the plate (11 px) stays inside the column (to 262), on the
+  // least covered place it may take.
+  const spot = calloutSpot(home, 44, field, { ...head, covers: rect => Math.max(0, 300 - rect.left) });
+  assert.equal(spot.place, 'beside');
+  assert.ok(spot.x - 22 <= 251 && spot.x - 22 > 247, `a quarter over the column's edge (${spot.x})`);
+  // Clear where the plate still touches the column: the nearest such place, as without the column.
+  const near = calloutSpot(home, 44, field, { ...head, covers: rect => (rect.left < 240 ? 1 : 0) });
+  assert.ok(near.x - 22 >= 240 && near.x - 22 < 244, `the nearest clear place (${near.x})`);
+});
+
+test('a plaque over a creature at the field\'s edge is shifted the least that keeps it whole inside the field', () => {
+  assert.equal(insideShift(-12, 121, 0, 320), 16, 'cut by the left edge: 4 px inside it');
+  assert.equal(insideShift(0, 132, 0, 390), 4);
+  assert.equal(insideShift(300, 330, 0, 320), -14, 'and by the right one');
+  assert.equal(insideShift(450, 587, 0, 1440), 0, 'inside: not moved');
+  // Wider than the field: its start stays readable.
+  assert.equal(insideShift(-40, 400, 0, 320), 44);
 });

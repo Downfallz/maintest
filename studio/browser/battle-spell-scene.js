@@ -41,3 +41,26 @@ export const actorPosition = page => page.evaluate(() => {
   const actor = window.artScene.figures.get('1');
   return { x: actor.image.x, y: actor.image.y, homeX: actor.home.x, homeY: actor.home.y };
 });
+// The caster's `Crit!` as the scene draws it: its plate, its depth and its caster's, whether that caster is away from
+// home, the span across of its outer rim (its column), and how many points of the plate (on a 2 px grid) lie on each figure's outer rim at rest: the figure's own
+// image grown 1.13 about its feet (battle/src/acting-halo.ts), read in its texture's alpha.
+export const critWord = page => page.evaluate(() => {
+  const scene = window.artScene, shown = scene.critMark.shown;
+  if (!shown) return null;
+  const plate = shown.label.getBounds(), caster = scene.figures.get(shown.crit.id);
+  const covered = [...scene.figures.values()].filter(figure => figure.alive).map(figure => {
+    const image = figure.image, grow = 1.13, scale = figure.scale * grow;
+    let points = 0;
+    for (let x = plate.x; x <= plate.right; x += 2) for (let y = plate.y; y <= plate.bottom; y += 2) {
+      const across = (x - figure.home.x) / scale * (image.flipX ? -1 : 1) + image.originX * image.width;
+      const down = (y - figure.home.y - 4) / scale + image.originY * image.height;
+      if (across < 0 || down < 0 || across >= image.width || down >= image.height) continue;
+      if (scene.textures.getPixelAlpha(Math.floor(across), Math.floor(down), image.texture.key, image.frame.name) > 40) points++;
+    }
+    return [figure.id, points];
+  }).filter(([, points]) => points > 0);
+  const { bounds, ground } = caster.art, flip = caster.image.flipX ? -1 : 1;
+  const edges = [bounds[0], bounds[2]].map(edge => caster.home.x + (edge - ground[0]) * caster.scale * 1.13 * flip);
+  return { column: [Math.min(...edges), Math.max(...edges)], centre: plate.centerX, left: plate.x, right: plate.right, top: plate.y, bottom: plate.bottom, depth: shown.label.depth, casterDepth: caster.image.depth,
+    away: Math.hypot(caster.image.x - caster.home.x, caster.image.y - caster.home.y) > .5, covered, field: [scene.scale.width, scene.scale.height] };
+});

@@ -141,7 +141,7 @@
 #result-text { display: block; line-height: 1.7; overflow-wrap: anywhere; font-size: 14px; }
 /* Every effect on a creature is one chip, in the badge family: the icon of what moved, the amount, a CRIT mark.
    Spell outcomes, upkeep ticks and conditions ending all speak it, so a drop is always damage and a bolt energy. */
-.creature-effect { position: absolute; left: -24px; right: -24px; bottom: calc(100% + 22px); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; padding-bottom: 4px; pointer-events: none; }
+.creature-effect { position: absolute; left: -24px; right: -24px; bottom: calc(100% + 22px); translate: var(--inside, 0px) 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; padding-bottom: 4px; pointer-events: none; }
 .creature-effect[hidden] { display: none; }
 .effect-chip { --chip: #c7d5cd; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px 3px 6px; border: 1px solid color-mix(in srgb, var(--chip) 70%, transparent); border-radius: var(--radius-sharp);
   background: linear-gradient(#152a30f2, #0d1b20f2); color: #f4efe2; box-shadow: 0 3px 10px #0008, 0 0 0 1px #0006; font: 800 13px/1.2 system-ui, sans-serif; letter-spacing: .02em; white-space: nowrap; text-shadow: none; font-variant-numeric: tabular-nums;
