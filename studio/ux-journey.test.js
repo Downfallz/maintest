@@ -65,6 +65,14 @@ test('the match films a round\'s end after the second round, and before the wind
   assert.deepEqual(screens.slice(at - 1, at + 2), ['second-round', 'round-end', 'settings']);
 });
 
+// #1331 made the page lay a cast out again for a resize its dock owed, so the walk no longer holds its requests a
+// network away to cover for it (#1337): what it films is the page answered at once, as on every other screen.
+test('the walk holds none of the page\'s requests a network away', () => {
+  for (const path of ['scripts/ux/play.mjs', 'scripts/ux/journeys.mjs', 'scripts/ux/journey.mjs']) {
+    assert.doesNotMatch(read(path), /emulateNetworkConditions|aNetworkAway|NETWORK_MS/, path);
+  }
+});
+
 // The walk knows the end is read by the bar's own words (roundBar, table/battle-upkeep.js), in the short form of a
 // phone and in the plan's words of a wide screen: a word the page changes is changed here, or the walk misses its screen.
 test('the walk reads a round\'s end in every word the bar says of one, and in no other word of the bar', () => {
