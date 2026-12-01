@@ -13,7 +13,9 @@ export interface LabState {
     timeline: { creature: string; owner: string; speed: string }[]; slot: string };
   changes: { creature: string; health?: number; energy?: number; defeated?: boolean }[];
 }
-export interface Placement { x: number; y: number; size: number; hitWidth: number; lift?: number; caption?: number; }
+// `head` is the y of the figure's visible top at rest, read from its picture by the scene: the layout gives the slot,
+// which on a wide field stands far above a figure scaled to fit its width (#1323).
+export interface Placement { x: number; y: number; size: number; hitWidth: number; lift?: number; caption?: number; head?: number; }
 // `staging` is the card's own list of beats, as the host serves it (ADR 0196); `table/battle-staging.js` reads it.
 export interface SpellVisual { family: string; motif: string; delivery: string; staging?: unknown; }
 export const creaturesOf = (state: LabState) => [...state.board.allies, ...state.board.enemies];

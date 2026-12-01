@@ -817,7 +817,9 @@ bake the drawing to a texture first, or filter a container.
   creature (`.creature-effect`, the chips of a spell's outcome or a turnover, `table/battle.css`) are HTML, not the
   canvas's, but keep the same rule for the field's edges: whole inside it, shifted sideways, never up or down
   ([a turnover's plaques](storyboards/movement.md#a-turnovers-plaques)). M2 of
-  `docs/art/match-frame-follow-ups-plan.md` builds both.
+  `docs/art/match-frame-follow-ups-plan.md` builds both. M3 stands them 4 px over the creature's head as the scene draws
+  it (`figureHead` in `table/battle-art.js`, given with each place the scene lays out). Where the stage is too short to
+  hold them there, they stand at the field's top.
 
 ## Phaser 3 names that are gone
 

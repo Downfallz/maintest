@@ -835,7 +835,7 @@ function readingDetail(reading: { detail: string; groups?: { target: string; chi
 }
 
 function effectChips(node: HTMLElement, chips: EffectChip[]) {
-  // Above the creature's head, where the hit area begins: never over its body, which the caption already shares.
+  // Just over the creature's head as the scene reads it from the picture (`--head`): never over its body, which the caption shares.
   let holder = node.querySelector<HTMLElement>('.creature-effect');
   if (!holder) { holder = document.createElement('span'); holder.className = 'creature-effect'; holder.setAttribute('aria-hidden', 'true'); node.prepend(holder); }
   const key = JSON.stringify(chips);

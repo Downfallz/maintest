@@ -5,7 +5,7 @@ import { BattleGround } from './ground';
 import { CritMark } from './crit-mark';
 import { RimCover } from './rim-cover';
 import { placements, strikeApproach } from '../../table/battle-layout.js';
-import { CREATURE_ART, figureArt, figureGeometry } from '../../table/battle-art.js';
+import { CREATURE_ART, figureArt, figureGeometry, figureHead } from '../../table/battle-art.js';
 import { MOTION_SCALE, playbackRate } from '../../table/battle-timing.js';
 import { DEFEATED_ALPHA, WEIGHTS, blowWeight, breath, lossOf, punches, traumaOf } from '../../table/battle-motion.js';
 import { castRelease, castWindup, fall, meleeReturn, meleeWindup, struck, throwWindup } from './body-motion';
@@ -404,7 +404,11 @@ export class BattleScene extends Phaser.Scene implements Restful {
     const homes = new Map(this.state.creatures.map((one, i) => [one.id, positions[i]]));
     this.upkeepMarkers.present(this.state.upkeep, homes, this.reduced);
     this.mutationReveal.present(this.state.upkeep ? undefined : this.state.reveal, homes, this.reduced);
-    this.onLayout(positions);
+    // Each creature's head as its picture stands at home, for the words the page writes over it (#1323).
+    this.onLayout(positions.map((home, index) => {
+      const figure = this.figures.get(this.state.creatures[index].id)!;
+      return { ...home, head: figureHead(figure.art, home, figure.scale) };
+    }));
   }
 
   private followCues(figure: Figure) {

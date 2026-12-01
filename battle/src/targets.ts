@@ -47,7 +47,12 @@ export function placeHitTargets(buttons: HTMLButtonElement[], positions: Placeme
     // Placed by a translation, not by left and top: a button that follows its figure when a sheet docks or closes
     // moves with the canvas, and is no layout shift of the page (UX11, docs/art/journeys/match.md).
     node.style.left = '0'; node.style.top = '0';
-    node.style.transform = `translate(${position.x - position.hitWidth / 2}px, ${Math.max(0, position.y - position.size)}px)`;
+    const top = Math.max(0, position.y - position.size);
+    node.style.transform = `translate(${position.x - position.hitWidth / 2}px, ${top}px)`;
+    // The labels over a creature stand on its head, read from the button's top, and never above the field (#1323).
+    // Custom properties feed a transform alone: a head read again moves no layout.
+    node.style.setProperty('--head', `${Math.max(0, Math.round((position.head ?? top) - top))}px`);
+    node.style.setProperty('--top', `${Math.round(top)}px`);
     node.style.width = `${position.hitWidth}px`;
     const height = Math.max(44, position.size + (position.caption ?? 42));
     node.style.height = `${height}px`;

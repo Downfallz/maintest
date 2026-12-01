@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { actionCue } from '../../table/battle-playback.js';
 import { WINDUP_MS, IMPACT_MS, SETTLE_MS, REDUCED_MS } from '../../table/battle-timing.js';
 import { mountSpellScene, spellFrame, presentSpell, renderedEffects, actorPosition, critWord } from './battle-spell-scene.js';
-import { rimColumn } from '../../table/battle-layout.js';
+import { placements, rimColumn } from '../../table/battle-layout.js';
+import { CREATURE_ART, figureGeometry, figureHead } from '../../table/battle-art.js';
 import { returningBattlePlayer } from './battle-help-fixture.js';
 import { fitsViewport } from './fit.js';
 test.beforeEach(returningBattlePlayer);
@@ -130,6 +131,44 @@ test('a round\'s end plaque over a creature at the field\'s edge stands whole in
     expect(box.left).toBeGreaterThanOrEqual(field.left + 4 - .5); expect(box.right).toBeLessThanOrEqual(field.right - 4 + .5);
   }
   await page.screenshot({ path: info.outputPath('round-end-plaques.jpg'), type: 'jpeg', quality: 85 });
+  expect(h.errors).toEqual([]);
+});
+// M3 (#1323): a creature's labels stand on its head, read from its picture, not on the slot the layout gives it. On a
+// wide field the slot stood 100 to 160 px over a figure scaled to its width, level with the back row. At 1280 px (the
+// desktop project, where the journey films the match) and on a phone, every plaque of a round's end stands within
+// 2 to 12 px over its own creature's visible top, worked out here from the layout and the pictures' opaque bounds.
+test('a round\'s end plaques stand just over their own creature\'s head', async ({ page }, info) => {
+  test.setTimeout(60000);
+  if (page.viewportSize().width > 900) await page.setViewportSize({ width: 1280, height: 800 });
+  const h = await mount(page);
+  await page.locator('#settings').click(); await page.selectOption('#playback-preference', 'step'); await page.getByRole('button', { name: 'Close settings' }).click();
+  const ended = { effect: { kind: 'DefenseBuff', amount: 2 } };
+  const cleanup = { sequence: 11, event: { kind: 'ConditionsExpired', roundId: 2, expired: { 1: [ended], 3: [ended], 5: [ended] } } };
+  await h.publish([entry(10, { actor: 4, targets: [1] }), cleanup], { board: { ...h.state.view.board, roundNumber: 3, phase: 'Planning', subPhase: 'Evolution', timeline: [] },
+    waitingFor: 'Evolution', waitingAsked: 6, options: { evolution: { remaining: 2, choices: [] } } });
+  await expect(page.locator('#battle')).toHaveAttribute('data-sequence', '10');
+  await stages(page, [WINDUP_MS, IMPACT_MS]);
+  await page.locator('#playback-next').click();
+  await expect(page.locator('#round-phase .round-short')).toHaveText('END');
+  await expect(page.locator('.creature-effect:not([hidden]) .effect-chip')).toHaveCount(3); await page.clock.runFor(400);
+  // Each figure's visible top at home, worked out in the runner: the layout's slot for the field's size, the
+  // picture the scene says it shows, and that picture's opaque bounds (figureHead, checked against the pictures in
+  // table/battle-art.test.js).
+  const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
+  const shown = await page.locator('#actor-layer .creature').evaluateAll(nodes => nodes.map(node => [node.dataset.creature, node.dataset.artworkShown]));
+  const homes = placements(field.width, field.height);
+  const heads = Object.fromEntries(shown.map(([id, art], index) => {
+    const asset = CREATURE_ART.find(one => `form:${one.form}` === art);
+    return [id, field.top + figureHead(asset, homes[index], figureGeometry(asset, homes[index], false).scale)];
+  }));
+  for (const id of ['1', '3', '5']) {
+    const holder = page.locator(`[data-creature="${id}"] .creature-effect`);
+    await expect(holder).toContainText('Defense Buff ends');
+    const box = await holder.evaluate(node => node.getBoundingClientRect().toJSON());
+    expect(heads[id] - box.bottom, `creature ${id}'s plaque over its head`).toBeGreaterThanOrEqual(2);
+    expect(heads[id] - box.bottom, `creature ${id}'s plaque over its head`).toBeLessThanOrEqual(12);
+  }
+  await page.screenshot({ path: info.outputPath('plaques-on-heads.jpg'), type: 'jpeg', quality: 85 });
   expect(h.errors).toEqual([]);
 });
 test('with less motion Crit! is there on the frame after the action, with the number alone over the target, and leaves with the result', async ({ page }, info) => {

@@ -1,6 +1,6 @@
 # Plan: the match's frame after F6
 
-Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 and M2 are built; M3 to M7 are not.
+Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 to M3 are built; M4 to M7 are not.
 
 ## What the owner asked for
 
@@ -116,6 +116,23 @@ Seven stages. The walk changes first, since every later stage films with it and 
    stand on it at every width (#1323, part 1). A strip of the round's end at 1280 px, and the shift brought to the aim
    or the reason it cannot be written in `match.md` (#1323, part 2). Tests: a browser spec that reads a label within a
    fixed distance of its creature's head at 390 and 1280 px.
+
+   *Built (2026-12-01)*: the scene gives each creature's head with its place in `onLayout`: `figureHead`
+   (`table/battle-art.js`) is the picture's opaque top at the scale it is drawn. `placeHitTargets` writes it on the button
+   as `--head`, and writes the button's place in the field as `--top`. `.creature-effect` stands 4 px over the head, or
+   at the field's top where the stage is too short. This limit to the field's top replaces the rules for a docked sheet
+   and for widths under 360 px. The plaques, the results and the tempo badges stand on their own creature at every
+   width; at 1280 px they no longer sit over the back row. Only a transform moves, so the labels add no layout shift.
+   `battle-playback.spec.js` reads the plaques of a round's end 2 to 12 px over their creature's head at 320, 390 and
+   1280 px, the head worked out in the runner from the layout and the pictures' bounds. Before, they stood 29 px off at
+   390 px and 100 px off at 1280 px. `battle-art.test.js` holds `figureHead` to the pictures' bounds.
+
+   No strip was filmed. The round's end at 1280 px was read from the walk's layout-shift entries and their sources,
+   which are the same on `main` and on this branch. The shift comes from the side sheet docking and leaving without a
+   click (the header and the captions' names move, about 0.05 a dock, #1363) and from the reading card's detail (0.03
+   a result, #1364). It is not brought to 0.1: the reason is in [`match.md`](journeys/match.md), "The match at 1280
+   px", "The round's end shifts the frame at 1280". The `battle-designer` did not stage the labels' height. It is a
+   layout, and the session read it on the walk's film at 1280 px.
 4. **M4, the bar and the dock at 1280 px.** The order of play scrolled with a mouse (#1319), and the dock's repeat
    removed (#1320), by the owner's answers (questions 3 and 4). `/ux-pass` on the three screens at 1280 px. Tests: a
    spec that reaches the sixth card with a mouse beside a docked sheet; a spec that finds the spell's name once on
