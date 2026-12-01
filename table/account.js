@@ -113,7 +113,7 @@ export async function accountRequest(path, body, fetchImpl = globalThis.fetch.bi
   if (body !== undefined) { options.headers['Content-Type'] = 'application/json'; options.body = JSON.stringify(body); }
   let response;
   // A fetch that never reached the game is said apart from a bug of the page's own (push.js, `reachProblem`, #1288).
-  try { response = await fetchImpl(path, options); } catch (error) { throw Object.assign(error ?? new Error(), { unreached: true }); }
+  try { response = await fetchImpl(path, options); } catch (error) { throw Object.assign(error ?? new Error('The request did not reach the game.'), { unreached: true }); }
   const text = await response.text();
   let result, json = true;
   try { result = text ? JSON.parse(text) : {}; } catch { result = { message: text }; json = false; }
