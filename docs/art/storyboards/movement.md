@@ -1,7 +1,8 @@
 # Storyboards: the movement
 
 The body and camera language every action shares, whatever its spell: how a figure loads, strikes, is struck, falls,
-rests, how the view answers a hit, and the word a critical leaves on its caster. It is BC5 of
+rests, how the view answers a hit; and the words the field writes over a figure: a critical's on its caster, a
+turnover's plaques on each creature. It is BC5 of
 [the battle's craft plan](../battle-craft-plan.md). It stages no spell: BC6 to BC8 place each spell's own beats on
 top of these, and [Strike](base-actions.md) already names which of its beats are this file's. The numbers here are the defaults a staging does not repeat.
 
@@ -521,57 +522,85 @@ node scripts/battle/filmstrip.mjs spell:bone_ward:v1 --actor a1 --targets a1 --w
 The player reads which caster's cast crit, on the caster, as the blow lands: one word, `Crit!`, standing over the
 caster's place until the result leaves (ADR 0208). It is the caption the die used to carry, not an effect: it does
 not move, glow or flash, and it takes less of the eye than the blow it labels. A critical comes a few times a game,
-on any spell that can crit, so the word must read on every family without becoming one.
+on any spell that can crit, so the word must read on every family without becoming one. It labels the caster and
+never hides it: above its head when there is room, beside it when there is not, under it while it is away from home
+([A word over a figure](../battle-craft.md#a-word-over-a-figure)).
 
 ### Today
 
-No film strip: the bench (`scripts/battle/filmstrip.mjs`) films a spell's look and does not play a critical, so the
-word has never been filmed frame by frame. What exists is one picture a project, at `97aea83`, from
-`studio/browser/battle-playback.spec.js` ("a cast that crit says Crit! beside the caster as it lands…"): creature 3,
-at the right edge of the ally row, strikes creature 4 for 7 with a critical; the picture is taken about 300 ms after
-the word was first drawn, near 1160 ms.
+The first pictures, at `97aea83`, from `studio/browser/battle-playback.spec.js` ("a cast that crit says Crit! beside
+the caster as it lands…"): creature 3, at the right edge of the ally row, strikes creature 4 for 7 with a critical;
+the picture is taken near 1160 ms.
 
-- 320 by 740: `Crit!` in 13 px bold, pale gold (`#ffe2a6`, `--brand-gold-bright`) on the labels' dark plate, at the
-  field's right edge, above and to the right of creature 3. The plate's bottom edge almost touches the top of the gold
-  rim's spikes. `ACTING` sits across the body, the name and stats under the feet. The word is smaller than the
-  creature's name.
-- 390 by 844: the same, 13 px, clamped to the right edge; the plate's bottom edge about touches the rim.
-- On both, the target's chip reads `−7 CRIT` in gold and the dock's card `−7 CRIT` again: the critical is said three
-  times on one screen, twice in gold, and the caster's word in gold beside the gold acting rim reads as part of the
-  "whose turn" marker.
-- From the code (`battle/src/crit-mark.ts`): it settles in over 180 ms, linear (scale .8 to 1, alpha .4 to 1); it
-  stands over the caster's home, not its image, so it does not follow a lunge; it is gone when the frame's `crit` is.
-  No desktop picture was taken.
+- 320 by 740 and 390 by 844: `Crit!` in 13 px bold, pale gold, on the labels' dark plate, clamped to the field's
+  right edge, above and to the right of creature 3, its bottom edge about touching the gold rim's spikes.
+- The target's chip and the dock's card both read `−7 CRIT` in gold: the critical was said three times on one screen.
+  Since #1309 the chip says the number alone, the word is ivory, and the bench plays a critical (`--crit`).
+
+Filmed on 2026-12-01, before M2's change (the size, colour, entry and height of #1309 built):
+
+- The live page at 390 by 568 (`live-critical-word-short-phone`, opponent caster creature 6, top right, striking
+  creature 1): the plate stands in the field's top right corner, about 11 px under the field's top, and covers about
+  12 px of the gold rim's spikes over creature 6's back. Its head, to the left, is clear. The word stands on the
+  "whose turn" marker and reads as part of it.
+- The live page at 320 by 568 (`live-critical-word-short-small-phone`, the same play): the plate is 2 or 3 px clear
+  of the rim's spikes, in the corner. It holds by a hair: a taller figure would put it on the rim.
+- The bench, a2 in the middle of your row striking b2 (`crit-middle-bench-contact`, 390 by 844, 1020 to 1740 ms
+  every 60 ms): at 1020 ms a2 comes back down from b2, the word already over a2's home. At 1140 and 1200 ms the
+  returning figure passes under the plate: the plate covers its head, then the top of its back, on two frames. From
+  1260 ms the plate is clear of a2, which lands home about 1380 ms; the plate stands above and right of its head,
+  clear of the rim, and stays so to 1740 ms.
+- The bench's film at 568 px tall (`crit-top-390x568`) gives a field too short to read the figures by: the short
+  stage is pictured by the live spec, not the bench.
 
 ### Beats
 
 The rows are a melee critical that took health (the spec's Strike, 7 lost, a heavy blow): the caster is at its target
 at 840 ms and back home by 1740 ms ("A melee blow"). A cast or a projectile keeps the same rows; its caster is home
-throughout.
+throughout, so the word is always at depth 2000.
 
 | At | Lasts | Window | Layer | Beat | Pattern |
 | --- | --- | --- | --- | --- | --- |
-| 840 | 200 | impact | the word | `Crit!` enters on the contact frame, on the first frame the scene draws it, over the caster's home: scale .8 to 1 and alpha .4 to 1 over 200 ms (*house*; 180 today), eased `Cubic.Out`, so it arrives fast and lands softly. No travel: it grows where it stays. | [Easing families](../battle-craft.md#easing-families), [The three parts of an effect](../battle-craft.md#the-three-parts-of-an-effect) |
+| 840 | 200 | impact | the word | `Crit!` enters on the contact frame, on the first frame the scene draws it, over the caster's home (above its head, or beside it on a short stage): scale .8 to 1 and alpha .4 to 1 over 200 ms (*house*), eased `Cubic.Out`, so it arrives fast and lands softly. No travel: it grows where it stays. A melee caster is at its target then, away from home, so the word is drawn under it from its first frame. | [Easing families](../battle-craft.md#easing-families), [A word over a figure](../battle-craft.md#a-word-over-a-figure) |
 | 840 | 200 | impact | the camera | The punch zoom of "The camera" (3% in, back over 200 ms), not repeated here: the word is drawn in the world and rides it, and the shake with it (1 to 4 px on the film, gone by 1040 ms), and its entry ends with the punch, so the two land as one arrival. | [Punch zoom](../battle-craft.md#punch-zoom) |
-| 1040 | 1500 | impact | the word | Still, at scale 1 and alpha 1. It does not breathe, pulse, glow or follow the caster's image: on a melee blow the caster returns home under it (1020 to 1740 ms), so the return leads the eye from the target's number to the word. The result is read here. | [The hold before the number](../battle-craft.md#the-hold-before-the-number), [One effect, one meaning](../battle-craft.md#one-effect-one-meaning) |
+| 1040 | 1500 | impact | the word | Still, at scale 1 and alpha 1. It does not breathe, pulse, glow or follow the caster's image. On a melee blow the caster returns home over it (1020 to 1740 ms): while the image is more than 1 px from home the word is drawn just under the caster's figure, so the figure wins; once home, the word is back above the field (depth 2000), clear of the head. The return leads the eye from the target's number to the word. The result is read here. | [A word over a figure](../battle-craft.md#a-word-over-a-figure), [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
 | 2540 | 500 | settle | the word | Still. It leaves with the result in one frame, no fade, when the playback leaves the action: at 3040 ms when the next action starts, later when an opponent's action waits for its OK. | [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
 
 The numbers:
 
-- Size: the type is `clamp(14, round(home.size × .13), 20)` px (*house*), bold, on the plate as today (padding 6 by
-  2). At 320 px (`home.size` about 96) it is 14 px, one step above the creature's name (13 px); at 390 (about 117),
-  15 px; at 1440 by 1000 the figures are past 154 px, so 20 px, against a 16 px name. The text is drawn at twice its
-  size, as today, and drawn again only when the size changes.
-- Place: across, as `calloutSpot` places it today (`home.x + home.size × .42`, kept whole inside the field). Up: the
-  plate's bottom edge stands 6 px (*house*) above the acting rim's top at rest, which is the figure's height above its
-  feet at its own scale (`image.displayHeight × image.originY`, from `figureGeometry`'s scale, never the breathed or
-  stretched one) × 1.13 (the outer rim's growth in `battle/src/acting-halo.ts`). `calloutSpot`'s top limit
-  (`size × .7` from the field's top) still holds: never off the top of the field.
-- Colour: ivory (`--ink`, `#ece9dc`) on the dark plate (`#0b1519d9`), not pale gold. The word says "critical", the
-  rim says "acting": gold stays the acting and target marker's (`docs/art/creature-art-direction.md`, "Reserve bright
-  warm gold"), and a gold word over a gold rim reads as one marker. The shape (a word on a plate) carries the meaning,
-  as the book asks. A person may prefer the gold that matches the chip and the card: see **Left**.
-- Depth as today, 2000: above the figures and the motif.
+- Size: the type is `clamp(14, round(home.size × .13), 20)` px (*house*), bold, on the plate (padding 6 by 2). At 320
+  px (`home.size` about 96) it is 14 px, one step above the creature's name (13 px); at 390 (about 117), 15 px; at
+  1440 by 1000, 20 px against a 16 px name. The text is drawn at twice its size, and drawn again only when the size
+  changes.
+- The rim, measured on the figure at rest (`figureGeometry`'s scale, never the breathed or stretched one), from the
+  art's `bounds` and `ground` (`table/battle-art.js`), grown by 1.13 about the feet (the outer rim of
+  `battle/src/acting-halo.ts`):
+  - its top stands `rise = (ground[1] − bounds[1]) × scale × 1.13` above the feet, at `home.y − rise`;
+  - its half width is `max(ground[0] − bounds[0], bounds[2] − ground[0]) × scale × 1.13` from `home.x`: the wider
+    side of the art about its feet, so the word clears the rim on either side, mirrored or not.
+- Above, the rule whenever there is room: across, `home.x + home.size × .42`, but never past
+  `home.x + half width − plate width / 2`, so the plate stays over its own rim and short of a neighbour's name (the
+  critique, 2026-12-01: at 1440 by 1000 creature 2's word ran into `Creature 3`), kept whole inside the field
+  (`calloutSpot`); up, the plate's bottom edge 6 px (`CALLOUT_CLEAR`, *house*) above the rim's top, so its centre at
+  `home.y − rise − 6 − plate height / 2`.
+- The top limit: the word's centre never stands higher than `size × .7` from the field's top, where `size` is the
+  callout's, `clamp(28, home.size × .3, 46)` (`table/battle-layout.js`): about 20 px at 320, 25 px at 390.
+- Beside, when the centre above would be over that limit (a short stage, the top row): the plate's top level with the
+  rim's top, its centre at `max(size × .7, home.y − rise + plate height / 2)`, never above the limit. Across, 6 px
+  (`CALLOUT_CLEAR`) clear of the rim's side: on the right first, centre at `home.x + half width + 6 + plate width / 2`,
+  the side it uses today; on the left, centre at `home.x − half width − 6 − plate width / 2`, when the right would
+  leave the field. Whole inside the field either way: when neither side holds the plate whole, the side with more
+  room, kept inside as above. The owner chose beside over a higher limit (question 1, 2026-12-01): a number left
+  about 3 px on the rim at 390 by 568.
+- Beside may stand over a neighbour's body: at 320 and 390 a top-right caster has no room on its right, and its word
+  stands on the left, over the back of the figure beside it. That is accepted: the neighbour is at rest and carries
+  no rim, so the word labels no one but the acting figure, and the neighbour's head and caption stay clear (the plate
+  stands at the rim's top, above the neighbour's caption).
+- Colour: ivory (`--ink`, `#ece9dc`) on the dark plate (`#0b1519d9`), not gold: gold stays the acting and target
+  marker's (`docs/art/creature-art-direction.md`, "Reserve bright warm gold"). The shape carries the meaning.
+- Depth: 2000, above the figures and the motif, while the caster's image is home. While it is more than 1 px from
+  home, the caster's image's depth − 0.00005: under the figure and above its acting halo, whose rims stand at the
+  figure's depth − 0.0004 and − 0.0005. The owner chose it (question 2, 2026-12-01).
 
 Flashes and light: none. The entry's alpha rise is one change, not a pair, on an area far under the book's limit; the
 word adds no light and no shake. The blow keeps its own one flash on the target.
@@ -579,94 +608,176 @@ word adds no light and no shake. The blow keeps its own one flash on the target.
 ### Reduced motion
 
 The word is simply there, at scale 1 and alpha 1, on the frame the reduced playback shows after the action, in the
-same place and size, and gone with the result: that frame's 650 ms (`REDUCED_MS`) and the settle that holds the result
-after it (`SETTLE_MS`, 500 ms), 1150 ms in all, since the page says the word while the action's cue is on the field
-(`live.ts`). No entry, no punch. (The film corrected this: an earlier draft said 650 ms, which would have taken the word
-away while the result it labels was still read.)
+same place and size (above, or beside on a short stage), and gone with the result: that frame's 650 ms
+(`REDUCED_MS`) and the settle that holds the result after it (`SETTLE_MS`, 500 ms), 1150 ms in all, since the page
+says the word while the action's cue is on the field (`live.ts`). No entry, no punch. With no lunge the caster is
+always home, so the word is at depth 2000.
 
 ### Cost
 
-- Objects: one `Phaser.GameObjects.Text`, as today. Draw calls: one (its own texture; on a phone each texture is its
-  own batch). Particles: none. Tweens: none; the entry is computed in `follow` from the scene's time, so `killAll`
-  has nothing of it to end.
-- The resting loop: `settling` keeps the field at its full rate for the 200 ms of the entry only (180 today); a word at
-  rest does not count in `busy()`.
+- Objects: one `Phaser.GameObjects.Text`. Draw calls: one (its own texture). Particles: none. Tweens: none; the entry
+  and the depth are computed in `follow` from the scene's time and the caster's image, so `killAll` has nothing of it
+  to end.
+- The resting loop: `settling` keeps the field at its full rate for the 200 ms of the entry only; a word at rest does
+  not count in `busy()`. A depth change costs no texture: the word is not drawn again for it.
 - The cancel path: the word is the frame's, so a skip to a board with no `crit` removes it. A skip that lands on the
-  same action's result while the word still enters must leave it settled: `clearMotion` sets a shown word to its
-  settled scale and alpha (one line).
-- What changes in `battle/src/crit-mark.ts`: the duration (200 ms), the ease (`Cubic.Out` on the progress), the size
-  rule, the colour, and the height above the rim (which `calloutSpot` takes, or `CritMark` computes). No primitive of
-  `docs/art/battle-craft-plan.md` is needed: stage F1 of `docs/tabletop/first-playtest-plan.md` builds it (#1304).
+  same action's result while the word still enters leaves it settled (`settle`). A skip that sends the caster home
+  puts the word back at depth 2000 on the next frame.
+- What changes: `calloutSpot` (`table/battle-layout.js`) takes the rim's half width and says `beside`;
+  `battle/src/crit-mark.ts` measures the half width and sets the depth. No primitive of
+  `docs/art/battle-craft-plan.md` is needed: M2 of `docs/art/match-frame-follow-ups-plan.md` builds it (#1313).
 
 ### On the film strip
 
-The bench plays a critical (#1309), and its sheet's twelve frames are the times below, with 0 and 600 ms (the
-windup, no word), 840 (the contact) and 3040 (the result leaves):
+The live page, `studio/browser/battle-playback.spec.js`, on the projects `small-phone` (320 by 740), `phone` (390 by
+844) and `desktop` (1440 by 1000). The times are in ms from the start of the action at 1×.
+
+"a cast that crit says Crit! beside the caster as it lands…" (creature 3 strikes creature 4; the fixture's Strike has
+no look, so its caster stays home):
+
+- 860 ms: the word over creature 3's home, visibly smaller and fainter than at 1160 ms.
+- 900 ms: nearly opaque, still smaller. The punch (about 1%) is read in the bench's `--motion` log, not the picture.
+- 1040 ms and 1160 ms: full size and alpha, the same place on both; 14 px type at 320, 15 at 390, 20 at 1440. Ivory on
+  the dark plate, never gold. The plate's bottom edge clear of the gold rim's top (8 to 14 px on the live page); it
+  covers no part of creature 3, its `ACTING` tag, its name, nor the caption of the row above.
+- 1800 ms: the same word, the same place.
+- 2600 ms and 3000 ms: the same word, the same place.
+- 3100 ms: no word, and `#battle` has no `data-crit`.
+
+The other pictures of the spec:
+
+- "with less motion Crit! is there on the frame after the action…": the word at full size and alpha on the first
+  frame after the action, in its place, gone with that frame.
+- "Crit! is pictured beside…", at 1160 ms, at 320, 390 and 1440:
+  - `opponent` (creature 6, the top row's right, under the `OPPONENT` label): above the rim, whole inside the field,
+    clear of the label and of the neighbours' captions.
+  - `middle` (creature 2, the middle of your row): above the rim, clear of creatures 1 and 3 and their captions.
+  - `short` (creature 6 on a screen 568 px tall; 600 at 1440): at 320 and 390 the word stands beside creature 6's
+    head, on its left, its plate's top level with the rim's top, 6 px clear of the rim's left side, over the back of
+    creature 5, whose head and caption are clear. It touches no part of the gold rim. At 1440 by 600 the top row has
+    no room above either (the film of M2): the word stands beside creature 6 on its right, its top level with the
+    rim's, clear of it, whole inside the field.
+- A new scene test in the same spec reads the word clear of the caster's rim at 320 by 568 and 390 by 568: the
+  plate's box and the rim's (from the art's `bounds` and `ground`, the rest scale, the 1.13 growth) do not meet, and
+  the plate is whole inside the field.
+
+The bench, the middle of a row at the default phone size (390 by 844); the second command films the return:
 
 ```bash
-node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor a3 --targets b1 --motion
-node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor a3 --targets b1 --viewport 320x740
-node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor a3 --targets b1 --viewport 1440x1000 --columns 3
+node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor a2 --targets b2 --motion
+node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor a2 --targets b2 \
+  --at 1020,1080,1140,1200,1260,1320,1380,1440,1500,1560,1620,1740 --columns 4
 ```
 
-a3 stands at the right edge of your row on a phone, and b1 across the field. `--actor b3 --targets a1` films an
-opponent's caster in the top row, and `--actor a2 --targets b2` one in the middle of its row. The bench's field is
-shorter than the live page's, the more so at 320 px: its sheets are the short stage.
+- 840 ms: the word over a2's home, a2 at b2: nothing between them.
+- At 1140 and 1200 ms, a2 coming home passes over the plate: its head and back drawn whole, the plate cut by the figure
+  where they meet, its rim drawn under the plate. No frame shows the plate on a2's head.
+- From 1260 ms: the plate clear of a2, which lands home about 1380 ms; then the plate above and right of its head,
+  clear of the rim, as at 1740 ms.
 
-The live page is pictured at the same times by `studio/browser/battle-playback.spec.js`, "a cast that crit says Crit!
-beside the caster as it lands…" (creature 3 strikes creature 4 for 7 with a critical; the fixture's Strike has no
-look of its own, so its caster stays home, as for a cast), on the projects `small-phone` (320 by 740), `phone` (390 by
-844) and `desktop` (1440 by 1000). The times are in ms from the start of the action at 1×:
-
-- 860 ms (the spec's first wait): the word is there over creature 3's home, visibly smaller and fainter than at
-  1160 ms. On the bench a3 is at b1, not under the word; on the live page creature 3 stays home under it (the
-  fixture's Strike has no look).
-- 900 ms: the word nearly opaque and still smaller than at 1160 ms. The punch is about 1% there (`view.zoom` 1.011 in
-  the bench's `--motion` log, 1.024 at 840 ms): read it in the log, not on the picture.
-- 1040 ms and 1160 ms (the spec's picture today): the word at its full size and alpha, the same place on both.
-  At 320 px its type is 14 px, at 390 px 15 px, at 1440 px 20 px. Ivory on the dark plate, never gold.
-- 1160 ms: the plate's bottom edge clear of the gold rim's top by a few pixels at 320, 390 and 1440 (8 to 14 px on the
-  live page: the 6 px are from the rim's highest point, which is rarely under the plate); it covers no part of
-  creature 3 at home, its `ACTING` tag, its name, nor the caption of the row above. Whole inside the field at the
-  right edge.
-- 1800 ms: creature 3 home under the word; the word where it was at 1160 ms.
-- 2600 ms and 3000 ms: the same word, the same place.
-- 3100 ms, or the spec's last wait: no word on the field, and `#battle` has no `data-crit`.
-- With reduced motion (the spec's "with less motion Crit! is there on the frame after the action…"; the film strip
-  has no flag for it, the bench's own Less motion setting plays it): the word at full size and alpha on the first
-  frame after the action, and gone with that frame.
-- The spec also pictures, at 1160 ms, an opponent's caster in the top row under the `OPPONENT` label, a caster in the
-  middle of a row, and an opponent's caster on a short screen (568 px tall on a phone): the plate whole inside the
-  field, clear of the label and of its neighbours' captions, never over the caster's head. On the short screen it may
-  stand on the rim's top (see **Left**); that is the one place it may touch the caster.
-
-A picture cannot show the ease or the feel at full speed; the critique compares sizes between frames only.
+`--actor a3 --targets b1` films a caster at the right edge of your row, `--actor b3 --targets a1` an opponent's caster
+in the top row. A picture cannot show the ease or the feel at full speed; the critique compares sizes between frames
+only.
 
 ### Left
 
-- Settled by the owner on 2026-11-27, and built (#1309): three marks of one critical on one screen were one too many
-  on a phone, so the target's chip drops its `CRIT` while the action plays and says the number alone (`fieldChips`,
-  `table/battle-playback.js`). The caster's word says the critical on the field (ADR 0208), and the dock's card keeps
-  its `CRIT` beside the number. The chip keeps its mark where no word is drawn: a record that kept no roll, a caster
-  its own cast felled. History and the last result keep theirs.
-- Settled by the owner on 2026-11-27: ivory, not gold, for the word. Kept as built. The chip's and the card's gold
-  badges are the pages' question.
-- The word leaves in one frame, no fade: the scene cannot know when a held action's OK comes, and at 3040 ms the
-  next action moves the halo on the same frame, so the field changes all at once there. A fade over the settle is a
-  choice the film could ask for later.
-- The craft book has no entry for a word on the field (its size against the figure, its plate, its place). The entry
-  here leans on Easing families; if the word ever travels or other words join it, the book gains that entry first.
-- On a short stage the top limit (`calloutSpot`, `size × .7` of the callout's size from the field's top) brings the
-  word down onto the rim: at 390 by 568 on the live page the plate stands about 11 px under the field's top and covers
-  about 12 px of the rim's spikes and the top of the caster's back, never its head; at 320 by 568 it stands 2 or 3 px
-  clear; on the bench's short field it covers the rim at 320 and 390 for a top-row caster. Raising the limit to the
-  plate's half height plus 2 px gains about 9 px and still leaves about 3 px on the rim at 390 by 568, so a number does
-  not settle it: the word beside the head when it cannot stand over it is a restaging, for a later pass. No docked
-  sheet shortens the field under a word: the spell choice steps aside while a result is read, and under an open
-  mutation or tempo sheet no action plays.
-- A melee caster in the middle of a row comes home through the word: the plate, drawn above the figures (depth 2000),
-  covers the returning figure's head near 1160 ms on the bench, for part of the 720 ms return. A caster at a row's end
-  returns beside it, not under it. Drawing the word under a figure that is away from home would let the figure win; it
-  changes the beat at 1040 ms ("returns home under it"), so it waits for a pass on the return.
+- Settled by the owner on 2026-11-27, and built (#1309): the target's chip drops its `CRIT` while the action plays
+  and says the number alone (`fieldChips`, `table/battle-playback.js`). The caster's word says the critical on the
+  field (ADR 0208), and the dock's card keeps its `CRIT` beside the number. The chip keeps its mark where no word is
+  drawn: a record that kept no roll, a caster its own cast felled.
+- Settled by the owner on 2026-11-27: ivory, not gold, for the word.
+- Settled by the owner on 2026-12-01 (question 1 of `docs/art/match-frame-follow-ups-plan.md`): on a short stage the
+  word stands beside the head when it cannot stand above it, rather than a higher top limit. Above stays the rule
+  whenever there is room. No docked sheet shortens the field under a word: the spell choice steps aside while a
+  result is read, and under an open mutation or tempo sheet no action plays.
+- Settled by the owner on 2026-12-01 (question 2): a caster away from home is drawn over its word, so a melee caster
+  in the middle of a row no longer comes home under the plate.
+- The word leaves in one frame, no fade: the scene cannot know when a held action's OK comes. A fade over the settle
+  is a choice the film could ask for later.
+- Beside stands over a neighbour's back. A person may prefer the word inside the caster's own slot, over its own
+  back and rim; that is what the owner's question 1 refused.
+- Away from home the word is ordered among the figures by the caster's depth: a figure of the front row, or a
+  neighbour of a higher index in the same row, draws over it too while the caster is away. The film has not shown a
+  case where that hides the word; if it does, the word could take a depth just under the caster's and above every
+  figure at rest.
 - At 1440 the 20 px ceiling gives a plate about a quarter of a figure wide; at 320 the 14 px floor about half. Both
   read on the film; the size rule stands until a person finds the desktop word too slight.
+
+## A turnover's plaques
+
+### Intent
+
+At a round's start or end the player reads what the turnover did to each creature (`Defense Buff ends`, `+2 EN`), on
+the creature, while the turnover's card waits for Next. One plaque a line, over the creature it touched, whole on the
+screen. It is a caption, not an effect: it arrives softly and stands still. It is seen twice a round, so it takes no
+more of the eye than the creatures' own captions
+([A word over a figure](../battle-craft.md#a-word-over-a-figure)).
+
+### Today
+
+Filmed by the match's walk (`node scripts/ux/journey.mjs match`, M1 of `docs/art/match-frame-follow-ups-plan.md`,
+2026-12-01), read in [`match.md`](../journeys/match.md#a-rounds-end-read-round-end), `round-end`, and filmed again for
+M2 at 320 by 568 before any change:
+
+- At 320 px the two plaques over Creature 1, the leftmost creature of your row (`Defense Buff ends`, twice), cross the
+  screen's left edge: their icon is cut. `battle-pacing.spec.js` measured the plaque's left edge at −10 px.
+- On the live page a plaque is an HTML chip, not the canvas's: `live.ts` draws every effect on a creature as a chip
+  in its hit target's `.creature-effect` (`table/battle.css`), whose box overhangs the target by 24 px on each side
+  and centres its chips. Over a row's end creature at 320 px that box starts past the screen's edge.
+- The canvas draws plaques of its own (`battle/src/upkeep-markers.ts`) only for a turnover with no recorded board
+  to stand on, by name: a dark plate with a 1 px stroke, alpha .35 to 1 over 220 ms, scaled to the creature's
+  `hitWidth`, clamped down inside the field but not across.
+
+### Beats
+
+A turnover is not an action and has no windows of its own: its plaques stand from the turnover's first frame until
+its reading ends (Next). The rows count from that first frame, on the action's clock.
+
+| At | Lasts | Window | Layer | Beat | Pattern |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 220 | windup | the plaques | Every plaque at once, each over its creature. The chips appear as the page's chips do; the canvas's plaques fade in, alpha .35 to 1 over 220 ms, linear. No scale, no travel. | [A word over a figure](../battle-craft.md#a-word-over-a-figure) |
+| 220 | 620 | windup | the plaques | Still, until the turnover's reading ends; the player reads them here. They leave with the turnover in one frame. | [A word over a figure](../battle-craft.md#a-word-over-a-figure), [One effect, one meaning](../battle-craft.md#one-effect-one-meaning) |
+
+The numbers (only the clamp across is new):
+
+- The chips: the hit target publishes its room to each side of the field (`--room-left`, `--room-right`,
+  `battle/src/targets.ts`), and `.creature-effect` overhangs it by 24 px or by that room less 2 px, whichever is
+  less (*house*). Its chips stay centred, and a chip wider than its box spills inwards (`justify-content: safe
+  center`). Over a creature away from the edges nothing moves.
+- The canvas's plaques: centre at `home.x`, clamped to `[displayWidth / 2 + 2, field width − displayWidth / 2 − 2]`;
+  down as today, `home.y − home.size × .76` clamped inside the field's height; depth 2100.
+- Over a row's end creature a plaque may stand off its creature's centre by up to the overhang it lost, and still
+  over it.
+
+Flashes and light: none.
+
+### Reduced motion
+
+No fade: every plaque simply there, at alpha 1, in the same place, for as long as the turnover is read.
+
+### Cost
+
+Unchanged: two custom properties a hit target, set where it is placed (`scene.onLayout`); one
+`Phaser.GameObjects.Container` a canvas plaque and its fade, ended by `killTweensOf` when the turnover leaves. The
+clamp is arithmetic. No primitive of `docs/art/battle-craft-plan.md` is needed: M2 of
+`docs/art/match-frame-follow-ups-plan.md` builds it (#1313).
+
+### On the film strip
+
+- `studio/browser/battle-pacing.spec.js`, "Step reads the closing attack…": at the round's end every chip over a
+  creature is whole inside the screen, at 320, 390 and 1440 px.
+- `studio/browser/battle-playback.spec.js`, "a turnover's plaques stay whole…": the canvas's plaques over all six
+  creatures whole inside a field 320 px wide.
+- The match's walk at 320 px, `round-end` (`node scripts/ux/journey.mjs match --width 320`): `Defense Buff ends`
+  over Creature 1, whole, its icon inside the screen. At 390 and 1280 px nothing moves from today. Where the plaques
+  stand at 1280 px (over the back row) is M3's, not this storyboard's.
+
+### Left
+
+- The plaque at a row's end stands off its creature's centre. A person may prefer it scaled down further to stay
+  centred; that would make its words smaller than the creatures' own captions at 320 px, so the clamp was chosen.
+- The plaques bear no tie to the creatures' own heads (M3 gives the field each creature's head).
+- At 320 px the two chips over Creature 1, now 12 px further in, cover the heart of Creature 4's health on the row
+  above; before they ended beside it. The chips stand over the row above because `.creature-effect` hangs from the
+  top of its hit target, not from its creature's head: M3 stands them on the head. A smaller type at 320 px would
+  free the heart too, and is refused for now, as above.

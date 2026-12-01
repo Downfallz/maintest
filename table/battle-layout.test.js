@@ -120,9 +120,34 @@ test('a caster\'s Crit! is sized on its figure and stands clear of the acting ri
   // The plate's bottom edge stands 6 px above the rim's top: the figure's height at rest, grown as the outer rim is.
   const spot = calloutSpot({ x: 200, y: 300, size: 100 }, 50, field, { rise: 113, wordsHeight: 20 });
   assert.equal(spot.y + 20 / 2, 300 - 113 - 6);
-  // A figure near the field's top keeps the word inside it, as before.
+  // A figure near the field's top with no width measured keeps the word inside it, as before.
   const high = calloutSpot({ x: 200, y: 60, size: 100 }, 50, field, { rise: 113, wordsHeight: 20 });
-  assert.equal(high.y, high.size * .7);
+  assert.equal(high.y, high.size * .7); assert.equal(high.beside, false);
   // With no figure measured, the word keeps the place it had beside the head.
   assert.equal(calloutSpot({ x: 200, y: 300, size: 100 }, 50, field).y, 300 - 100 * .92);
+});
+
+// M2 (docs/art/match-frame-follow-ups-plan.md, question 1): on a short stage the word cannot stand above the rim
+// without leaving the field, so it stands beside the head, its plate's top level with the rim's, clear of its side.
+test('a caster\'s Crit! stands beside the head when the field leaves no room above the rim', () => {
+  const field = 390, head = { rise: 113, wordsHeight: 20, halfWidth: 60 };
+  // Room above: above, as before, and not beside.
+  const above = calloutSpot({ x: 200, y: 300, size: 100 }, 44, field, head);
+  assert.equal(above.beside, false); assert.equal(above.y + 10, 300 - 113 - 6);
+  // Above, the word stays over its own rim, short of a neighbour's name: its right edge at the rim's side at most.
+  assert.equal(calloutSpot({ x: 200, y: 300, size: 100 }, 44, field, { ...head, halfWidth: 50 }).x + 22, 250);
+  // No room above: on the rim's right, 6 px clear of its side, the plate's top level with the rim's top.
+  const right = calloutSpot({ x: 120, y: 140, size: 100 }, 44, field, head);
+  assert.equal(right.beside, true);
+  assert.equal(right.x - 44 / 2, 120 + 60 + 6);
+  assert.equal(right.y - 10, 140 - 113);
+  // At the field's right edge the right side would leave the field: on the left, as clear.
+  const left = calloutSpot({ x: 330, y: 140, size: 100 }, 44, field, head);
+  assert.equal(left.beside, true); assert.equal(left.x + 44 / 2, 330 - 60 - 6);
+  // Never above the field's top limit, even beside.
+  const top = calloutSpot({ x: 120, y: 100, size: 100 }, 44, field, head);
+  assert.equal(top.y, top.size * .7);
+  // A field too narrow for either side keeps the word whole inside it.
+  const narrow = calloutSpot({ x: 60, y: 140, size: 100 }, 44, 130, head);
+  assert.ok(narrow.x - 22 >= 0 && narrow.x + 22 <= 130);
 });

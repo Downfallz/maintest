@@ -16,6 +16,8 @@ const SETTLE_MS = 200;
 const easeOut = (progress: number) => 1 - (1 - progress) ** 3;
 // How far the acting halo's outer rim grows past the figure (acting-halo.ts): the word stands clear of it.
 const RIM_GROWTH = 1.13;
+// Under the figure and over its halo, whose rims stand at the figure's depth less .0004 and more (acting-halo.ts).
+const UNDER = .00005;
 // The word's colours: the page's ink on the field labels' dark plate. Gold stays the acting and target marker's, and a
 // gold word over the gold rim read as part of it.
 const CRIT_INK = '#ece9dc', PLATE = '#0b1519d9';
@@ -59,11 +61,16 @@ export class CritMark {
     // Beside the head and clear of the acting rim's top, inside the field whole (calloutSpot). The rim is measured
     // on the figure at rest: a caster that lunged or breathes does not carry the word with it.
     // The rim is a grown copy of the figure about its feet: its top is the art's visible top, not the texture's.
-    const { art, scale } = one.spot;
+    // Its half width is the wider side of the art about its feet, so the word beside the head clears either side.
+    const { art, scale, image, home } = one.spot;
     const rise = (art.ground[1] - art.bounds[1]) * scale * RIM_GROWTH;
-    const { x, y } = calloutSpot(one.spot.home, one.label.width, this.scene.scale.width, { rise, wordsHeight: one.label.height });
+    const halfWidth = Math.max(art.ground[0] - art.bounds[0], art.bounds[2] - art.ground[0]) * scale * RIM_GROWTH;
+    const { x, y } = calloutSpot(home, one.label.width, this.scene.scale.width, { rise, wordsHeight: one.label.height, halfWidth });
     const landed = reduced ? 1 : easeOut(Math.min(1, Math.max(0, (time - one.born) / SETTLE_MS)));
-    one.label.setPosition(x, y).setScale(.8 + .2 * landed).setAlpha(.4 + .6 * landed);
+    // A caster away from home (a melee blow, its return) passes over its word: the word is drawn just under the
+    // figure and above its acting halo, and back over the field once the figure is home (the owner, 2026-12-01).
+    const away = Math.hypot(image.x - home.x, image.y - home.y) > 1;
+    one.label.setPosition(x, y).setScale(.8 + .2 * landed).setAlpha(.4 + .6 * landed).setDepth(away ? image.depth - UNDER : 2000);
   }
 
   /** A word still entering is settled at once: a skip that lands on its own action's result leaves it whole. */

@@ -130,6 +130,12 @@ test('Step reads the closing attack, aftermath and upkeep before showing the nex
   await expect(page.locator('#reading-title')).toHaveText('Round end'); await expect(page.locator('#reading-detail')).toHaveText('1 condition ended');
   await expect(page.locator('#result-text')).toContainText('DefenseBuff ends');
   await expect(page.locator('#actor-layer .creature')).toHaveCount(6);
+  // Each plaque over a creature, a row's end creature's too, stands whole inside the screen (M2, #1313): at 320 px the
+  // one over the leftmost creature crossed its left edge.
+  const plaques = await page.locator('#actor-layer .creature-effect .effect-chip').evaluateAll(chips => chips
+    .map(chip => chip.getBoundingClientRect()).map(box => ({ left: box.left, right: box.right, width: innerWidth })));
+  expect(plaques.length).toBeGreaterThan(0);
+  for (const plaque of plaques) expect(plaque.left >= 0 && plaque.right <= plaque.width, JSON.stringify(plaque)).toBe(true);
   await page.locator('#playback-next').click();
   await expect(page.locator('#round-number')).toHaveText('03');
   // Nor at the next round's start: the moment alone, and what it gave in the card beside it.

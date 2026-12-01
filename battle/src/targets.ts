@@ -53,6 +53,12 @@ export function placeHitTargets(buttons: HTMLButtonElement[], positions: Placeme
     node.style.height = `${height}px`;
     // The caption hangs from this by a translation (battle-lab.css): a height that changes moves no layout.
     node.style.setProperty('--hit-height', `${height}px`);
+    // The room between the target and each side of the field: the chips over a row's end creature (`Defense Buff
+    // ends`) keep inside it rather than past the screen's edge (docs/art/storyboards/movement.md, "A turnover's
+    // plaques").
+    const field = node.parentElement?.clientWidth || innerWidth;
+    node.style.setProperty('--room-left', `${Math.round(position.x - position.hitWidth / 2)}px`);
+    node.style.setProperty('--room-right', `${Math.round(field - position.x - position.hitWidth / 2)}px`);
     node.style.zIndex = String(Math.round(position.y));
   }
 }

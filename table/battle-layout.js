@@ -51,19 +51,32 @@ export function strikeApproach(actor, target) {
 // Where a caster's `Crit!` stands (ADR 0208): beside its head on its open side, never off the top of the field nor
 // off either side, the word (`wordsWidth` wide) staying whole on a figure at the field's edge. `type` is its size:
 // 13% of the figure, from 14 to 20 px. With the figure measured (`head`: its `rise`, the acting rim's top above its
-// feet, and the word's own height), the word's bottom edge stands `CALLOUT_CLEAR` above that rim
-// (docs/art/storyboards/movement.md, "A critical's word").
+// feet, and the word's own height), the word's bottom edge stands `CALLOUT_CLEAR` above that rim. With the rim's
+// `halfWidth` too, a word with no room above it inside the field stands beside the head instead (`beside`): its
+// plate's top level with the rim's, `CALLOUT_CLEAR` from the rim's side, on the right first, on the left when the
+// right would leave the field (docs/art/storyboards/movement.md, "A critical's word"; the craft book, "A word over a
+// figure").
 export const CALLOUT_CLEAR = 6;
 /**
  * @param {{ x: number, y: number, size: number }} home
  * @param {number} wordsWidth
  * @param {number} fieldWidth
- * @param {{ rise: number, wordsHeight: number } | null} [head]
+ * @param {{ rise: number, wordsHeight: number, halfWidth?: number } | null} [head]
  */
 export function calloutSpot(home, wordsWidth, fieldWidth, head = null) {
   const size = Math.max(28, Math.min(46, home.size * .3));
   const half = wordsWidth / 2 + size * .15;
-  const x = Math.min(Math.max(home.x + home.size * .42, half), Math.max(half, fieldWidth - half));
+  const inside = x => Math.min(Math.max(x, half), Math.max(half, fieldWidth - half));
+  const type = Math.max(14, Math.min(20, Math.round(home.size * .13)));
+  const top = size * .7;
   const y = head ? home.y - head.rise - CALLOUT_CLEAR - head.wordsHeight / 2 : home.y - home.size * .92;
-  return { x, y: Math.max(size * .7, y), size, type: Math.max(14, Math.min(20, Math.round(home.size * .13))) };
+  // Above, the word stays over its own rim: it never reaches past the rim's side towards a neighbour's name.
+  const over = head?.halfWidth ? Math.min(home.x + home.size * .42, home.x + head.halfWidth - wordsWidth / 2) : home.x + home.size * .42;
+  if (!head?.halfWidth || y >= top) return { x: inside(over), y: Math.max(top, y), size, type, beside: false };
+  const gap = head.halfWidth + CALLOUT_CLEAR + wordsWidth / 2;
+  const right = home.x + gap, left = home.x - gap;
+  const x = right + wordsWidth / 2 <= fieldWidth ? right
+    : left - wordsWidth / 2 >= 0 ? left
+      : inside(fieldWidth - right >= left ? right : left);
+  return { x, y: Math.max(top, home.y - head.rise + head.wordsHeight / 2), size, type, beside: true };
 }

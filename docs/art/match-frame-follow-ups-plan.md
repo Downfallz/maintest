@@ -1,6 +1,6 @@
 # Plan: the match's frame after F6
 
-Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 is built; M2 to M7 are not.
+Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 and M2 are built; M3 to M7 are not.
 
 ## What the owner asked for
 
@@ -93,6 +93,19 @@ Seven stages. The walk changes first, since every later stage films with it and 
    book entry, the storyboard (questions 1 and 2), the build, the film strip at 320 and 390 by 568, the bench's short
    field and the middle of a row. Tests: `battle-playback.spec.js` reads the word clear of every rim and the plaque
    inside the field at 320 px; `table/battle-layout.js` tests for the new spot.
+
+   *Built (2026-12-01)*: the craft book has "A word over a figure". `calloutSpot` puts the critical's word beside
+   the head when there is no room above the rim inside the field. It stands on the rim's right, or on its left when the
+   right would leave the field. Above, it no longer reaches past its own rim towards a neighbour's name. While the caster
+   is away from home the word is drawn just under it, so a returning melee caster passes over it. The round-end plaque on
+   the live page is the HTML chip row (`.creature-effect`), not the canvas's. The hit target publishes its room to each
+   side (`--room-left`, `--room-right`), and the chips stay whole inside the screen. The canvas's own plaques are clamped
+   across too. Both storyboards are in `docs/art/storyboards/movement.md`. The `battle-designer` read one film round:
+   2 changes, one fixed and one left to M3.
+
+   Left: at 320 px the chips over Creature 1 now cover the heart of the row above's health. They hang from the hit
+   target's top, not from the head, which is M3's work. The bench cannot film a 568 px tall phone: its field is a strip,
+   so the short stage is pictured by the live spec and the scene tests.
 3. **M3, the labels on their creature.** The field gives each creature's head; `.creature-effect` and the tempo badges
    stand on it at every width (#1323, part 1). A strip of the round's end at 1280 px, and the shift brought to the aim
    or the reason it cannot be written in `match.md` (#1323, part 2). Tests: a browser spec that reads a label within a
