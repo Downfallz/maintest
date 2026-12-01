@@ -20,6 +20,11 @@ the checkout's branch, `git fetch origin <branch>` and `FETCH_HEAD` for a pull r
 If it is no longer the sha you reviewed, read `git diff <reviewed sha>..<tip>`, re-check each finding on the
 new sha and name both shas (seen more than twenty times, `lessons.md`). A `git archive` copy holds no ignored file: build what the gate reads there
 (`table/battle-build/`, the battle bundle's packages) before you trust a red test in it.
+A copy may be read by another reviewer: edit only one that is yours alone (`/reviewers` gives you one; one you
+made yourself is yours). To take a fix out and see its test red, or to add logging, make a private copy
+(`git archive <sha> | tar -x` into a new empty folder) and remove it after. Before you report a test red in a copy,
+check that its sources are the commit: `git archive <sha> | tar -d -C <copy>` prints nothing when they are, and
+any file it names was changed by someone; rebuild in a clean copy before you trust the red (#1336).
 
 Look for, in this order:
 
