@@ -52,10 +52,10 @@ export function strikeApproach(actor, target) {
 // off either side, the word (`wordsWidth` wide) staying whole on a figure at the field's edge. `type` is its size:
 // 13% of the figure, from 14 to 20 px. With the figure measured (`head`: its `rise`, the acting rim's top above its
 // feet, and the word's own height), the word's bottom edge stands `CALLOUT_CLEAR` above that rim. With the rim's
-// `halfWidth` too, a word with no room above it inside the field stands beside the head instead (`beside`): its
-// plate's top level with the rim's, `CALLOUT_CLEAR` from the rim's side, on the right first, on the left when the
+// `halfWidth` too, a word with no room above it inside the field stands beside the head instead (`beside`). Its
+// plate's top is level with the rim's, `CALLOUT_CLEAR` from the rim's side: on the right first, on the left when the
 // right would leave the field (docs/art/storyboards/movement.md, "A critical's word"; the craft book, "A word over a
-// figure").
+// figure"). `fieldWidth` is in the world's pixels, as `home` is, not the canvas's.
 export const CALLOUT_CLEAR = 6;
 /**
  * @param {{ x: number, y: number, size: number }} home
@@ -75,8 +75,8 @@ export function calloutSpot(home, wordsWidth, fieldWidth, head = null) {
   if (!head?.halfWidth || y >= top) return { x: inside(over), y: Math.max(top, y), size, type, beside: false };
   const gap = head.halfWidth + CALLOUT_CLEAR + wordsWidth / 2;
   const right = home.x + gap, left = home.x - gap;
-  const x = right + wordsWidth / 2 <= fieldWidth ? right
-    : left - wordsWidth / 2 >= 0 ? left
+  const x = right + half <= fieldWidth ? right
+    : left - half >= 0 ? left
       : inside(fieldWidth - right >= left ? right : left);
   return { x, y: Math.max(top, home.y - head.rise + head.wordsHeight / 2), size, type, beside: true };
 }

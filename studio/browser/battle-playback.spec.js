@@ -612,7 +612,8 @@ test('a page opened again plays the opponent\'s actions it missed before the pla
 
 // M2 (docs/art/match-frame-follow-ups-plan.md, #1313): on a short stage the word stands beside the head rather than on
 // the acting rim (the owner's question 1), a caster away from home passes over its word (question 2), and a turnover's
-// plaques stay whole inside the field at 320 px. The scene is read directly, as the storyboard's numbers are.
+// chips stay whole inside the screen at 320 px (battle-pacing.spec.js). The scene is read directly, as the storyboard's
+// numbers are.
 const rimOf = (page, id) => page.evaluate(id => {
   const figure = window.artScene.figures.get(id), { bounds, ground } = figure.art, scale = figure.scale, grow = 1.13;
   const half = Math.max(ground[0] - bounds[0], bounds[2] - ground[0]) * scale * grow;
@@ -622,13 +623,24 @@ const wordOf = page => page.evaluate(() => {
   const label = window.artScene.critMark.shown?.label;
   if (!label) return null;
   const box = label.getBounds();
-  return { left: box.x, right: box.x + box.width, top: box.y, bottom: box.y + box.height, depth: label.depth, field: window.artScene.scale.width };
+  // The field as the page lays it out, in the world's pixels: the canvas is the density's times wider than that.
+  return { left: box.x, right: box.x + box.width, top: box.y, bottom: box.y + box.height, depth: label.depth, field: document.querySelector('canvas').clientWidth };
 });
+// A phone draws the field at twice or three times its CSS size (boot.ts): the word is placed in CSS pixels all the same.
+// The scene's page sizes its canvas as the live page does, so the density shows.
+const denseScene = async page => {
+  await mountSpellScene(page);
+  await page.addStyleTag({ content: 'canvas { display: block; width: 100%; height: 100%; }' });
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await page.clock.runFor(100);
+};
 // On a phone 568 px tall the live page leaves the field 336 px under its header and over its dock: the scene is that field.
+test.describe('on a phone\'s density', () => {
+test.use({ deviceScaleFactor: 2 });
 for (const width of [320, 390]) test(`at ${width} by 568 Crit! stands clear of the caster's rim, beside its head when there is no room above`, async ({ page }, info) => {
   // The scene's page has no viewport tag: a phone project would lay it out 980 px wide.
   test.skip(info.project.name !== 'desktop', 'The scene is read once, at the sizes it names.');
-  await page.setViewportSize({ width, height: 336 }); await mountSpellScene(page);
+  await page.setViewportSize({ width, height: 336 }); await denseScene(page);
   const frame = spellFrame({ contact: [] });
   for (const id of ['1', '2', '3', '4', '5', '6']) {
     await presentSpell(page, { ...frame, actor: id, crit: { id, key: `crit-${id}` } }, 'decision');
@@ -640,6 +652,7 @@ for (const width of [320, 390]) test(`at ${width} by 568 Crit! stands clear of t
     expect(word.depth).toBe(2000);
   }
   await page.screenshot({ path: info.outputPath(`critical-word-beside-${width}.png`) });
+});
 });
 test('a caster away from home passes over its Crit!, which returns above the field once it is home', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'The scene is read once.');
@@ -653,18 +666,4 @@ test('a caster away from home passes over its Crit!, which returns above the fie
   await page.evaluate(() => { const figure = window.artScene.figures.get('2'); figure.image.y = figure.home.y; });
   await page.clock.runFor(100);
   expect((await wordOf(page)).depth).toBe(2000);
-});
-test('a turnover\'s plaques stay whole inside the field at 320 px, the row\'s end creatures\' included', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'The narrowest field is read once, on a page with no viewport tag.');
-  await page.setViewportSize({ width: 320, height: 568 }); await mountSpellScene(page);
-  const markers = ['1', '2', '3', '4', '5', '6'].map(id => ({ id, name: `Creature ${id}`, side: Number(id) > 3 ? 'Opponent' : 'Your team',
-    lines: [{ text: 'Defense Buff ends', tone: 'condition' }] }));
-  await presentSpell(page, { ...spellFrame({ contact: [] }), upkeep: { markers, recorded: false, round: 2 } }, 'decision');
-  await page.clock.runFor(400);
-  const plaques = await page.evaluate(() => [...window.artScene.upkeepMarkers.labels.values()].map(label => {
-    const box = label.getBounds(); return { left: box.x, right: box.x + box.width, field: window.artScene.scale.width };
-  }));
-  expect(plaques).toHaveLength(6);
-  for (const plaque of plaques) expect(plaque.left >= 0 && plaque.right <= plaque.field, JSON.stringify(plaque)).toBe(true);
-  await page.screenshot({ path: info.outputPath('turnover-plaques-320.png') });
 });

@@ -1,8 +1,6 @@
 import Phaser from 'phaser';
 import type { Placement, SceneFrame, UpkeepMarker } from './types';
 
-// How far a plaque keeps from the field's side.
-const EDGE = 2;
 const toneColors: Record<string, string> = { energy: '#b9e2ff', recovery: '#ace0bf', harm: '#ffb9a8', condition: '#eac88e' };
 
 // One anchored plaque per recipient. Keep objects across polls and recompute only positions
@@ -59,10 +57,7 @@ export class UpkeepMarkers {
         const y = home ? home.y - home.size * .76 : height * (side === 'Opponent' ? .28 : .74);
         const available = home?.hitWidth ?? width / row.length;
         label.setScale(Math.max(.1, Math.min(1, (available - 4) / label.width, height * .45 / label.height)));
-        // Whole inside the field, across as well as down: over a row's end creature it stands a little off its
-        // centre rather than past the screen's edge (docs/art/storyboards/movement.md, "A turnover's plaques").
-        const across = label.displayWidth / 2 + EDGE, down = label.displayHeight / 2;
-        label.setPosition(Phaser.Math.Clamp(x, across, Math.max(across, width - across)), Phaser.Math.Clamp(y, down, height - down));
+        label.setPosition(x, Phaser.Math.Clamp(y, label.displayHeight / 2, height - label.displayHeight / 2));
       });
     }
   }

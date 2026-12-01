@@ -1589,10 +1589,9 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
 @media (max-width: 399px) { #match-dialog[data-tutorial="true"] .match-footer :is(#match-replay, #match-leave) { flex: 1 1 100%; } }
 /* A creature's effects (upkeep ticks, a spell's outcomes, its place in the order) read above its head, not over its
    body; a stage squeezed under a docked sheet keeps them at the top of the head, inside the field. */
-#battle .creature > .creature-effect { left: -24px; right: -24px; top: 0; bottom: auto; padding-bottom: 0; transform: translateY(-100%); }
 /* Whole inside the field: 2 px from its side over a row's end creature, and a chip wider than its room spills inwards
-   (docs/art/storyboards/movement.md, "A turnover's plaques"). */
-#battle .creature > .creature-effect { left: max(-24px, calc(2px - var(--room-left, 24px))); right: max(-24px, calc(2px - var(--room-right, 24px))); justify-content: safe center; align-items: safe center; }
+   (docs/art/storyboards/movement.md, "A turnover's plaques"). A browser without `safe` keeps plain `center`. */
+#battle .creature > .creature-effect { left: max(-24px, calc(2px - var(--room-left, 24px))); right: max(-24px, calc(2px - var(--room-right, 24px))); top: 0; bottom: auto; padding-bottom: 0; transform: translateY(-100%); justify-content: safe center; align-items: safe center; }
 #battle[data-docked="true"] .creature > .creature-effect { transform: translateY(-35%); }
 @media (max-height: 500px) { .match-team-standing strong { font-size: 26px; } #match-dialog .match-footer :is(button, a) { min-height: 44px; } }
 

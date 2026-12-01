@@ -16,7 +16,8 @@ const SETTLE_MS = 200;
 const easeOut = (progress: number) => 1 - (1 - progress) ** 3;
 // How far the acting halo's outer rim grows past the figure (acting-halo.ts): the word stands clear of it.
 const RIM_GROWTH = 1.13;
-// Under the figure and over its halo, whose rims stand at the figure's depth less .0004 and more (acting-halo.ts).
+// Under the figure and over its halo, whose rims stand at the figure's depth minus .0004 and minus .0005
+// (acting-halo.ts).
 const UNDER = .00005;
 // The word's colours: the page's ink on the field labels' dark plate. Gold stays the acting and target marker's, and a
 // gold word over the gold rim read as part of it.
@@ -55,7 +56,9 @@ export class CritMark {
     const one = this.shown;
     if (!one) return;
     if (Number.isNaN(one.born)) one.born = time;
-    const type = calloutSpot(one.spot.home, 0, this.scene.scale.width).type;
+    // The field's width in the world's pixels, as `home` is: the canvas itself is the density's times wider (boot.ts).
+    const field = this.scene.cameras.main.displayWidth;
+    const type = calloutSpot(one.spot.home, 0, field).type;
     // The word's texture is drawn again only when its size changes, never on every frame.
     if (type !== one.size) { one.size = type; one.label.setFontSize(type); }
     // Beside the head and clear of the acting rim's top, inside the field whole (calloutSpot). The rim is measured
@@ -65,7 +68,7 @@ export class CritMark {
     const { art, scale, image, home } = one.spot;
     const rise = (art.ground[1] - art.bounds[1]) * scale * RIM_GROWTH;
     const halfWidth = Math.max(art.ground[0] - art.bounds[0], art.bounds[2] - art.ground[0]) * scale * RIM_GROWTH;
-    const { x, y } = calloutSpot(home, one.label.width, this.scene.scale.width, { rise, wordsHeight: one.label.height, halfWidth });
+    const { x, y } = calloutSpot(home, one.label.width, field, { rise, wordsHeight: one.label.height, halfWidth });
     const landed = reduced ? 1 : easeOut(Math.min(1, Math.max(0, (time - one.born) / SETTLE_MS)));
     // A caster away from home (a melee blow, its return) passes over its word: the word is drawn just under the
     // figure and above its acting halo, and back over the field once the figure is home (the owner, 2026-12-01).

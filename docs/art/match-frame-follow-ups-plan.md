@@ -96,12 +96,14 @@ Seven stages. The walk changes first, since every later stage films with it and 
 
    *Built (2026-12-01)*: the craft book has "A word over a figure". `calloutSpot` puts the critical's word beside
    the head when there is no room above the rim inside the field. It stands on the rim's right, or on its left when the
-   right would leave the field. Above, it no longer reaches past its own rim towards a neighbour's name. While the caster
-   is away from home the word is drawn just under it, so a returning melee caster passes over it. The round-end plaque on
-   the live page is the HTML chip row (`.creature-effect`), not the canvas's. The hit target publishes its room to each
-   side (`--room-left`, `--room-right`), and the chips stay whole inside the screen. The canvas's own plaques are clamped
-   across too. Both storyboards are in `docs/art/storyboards/movement.md`. The `battle-designer` read one film round:
-   2 changes, one fixed and one left to M3.
+   right would leave the field. Above the head, it no longer reaches past its own rim towards a neighbour's name. The
+   field's width it reads is the camera's, in CSS pixels: the canvas's own is two or three times wider on a phone, which
+   kept the word off the screen's right edge there (found in review). While the caster is away from home the word is
+   drawn just under it, so a returning melee caster passes over it. The round-end plaque on the live page is the HTML
+   chip row (`.creature-effect`), not the canvas's. The hit target publishes its room on each side (`--room-left`,
+   `--room-right`), so the chips stay whole inside the screen. The canvas's own plaques already fit, so they are
+   unchanged. Both storyboards are in `docs/art/storyboards/movement.md`. The `battle-designer` read one film round and
+   asked for 2 changes: one is fixed, one is left to M3.
 
    Left: at 320 px the chips over Creature 1 now cover the heart of the row above's health. They hang from the hit
    target's top, not from the head, which is M3's work. The bench cannot film a 568 px tall phone: its field is a strip,

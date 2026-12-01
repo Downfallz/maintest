@@ -800,8 +800,8 @@ None: there is no beat of the frame's to reduce.
     `2 conditions ended`.
   - `second-round`: `02` over `COMMAND`. At 1280 also `COMMAND · MUTATION NEXT ROUND` and the toast `NEW ROUND`,
     `Round 2`, each filmed for the first time.
-- Seen in the same film and left to their stages. At 320 the leftmost plaque (`Defense Buff ends`) still touches the
-  screen's left edge (M2; whole inside the screen since M2, `docs/art/storyboards/movement.md`, "A turnover's
+- Seen in the same film and left to their stages. At 320 the leftmost plaque (`Defense Buff ends`) touched the screen's
+  left edge (M2, now fixed: whole inside the screen, see `docs/art/storyboards/movement.md`, "A turnover's
   plaques"). At 1280 both plaques sit over the back row, about 150 px above Creature 1, the creature
   whose conditions ended (M3).
 - The one target under 44 px at 320 and 390 (**Accessibility** above) is new since 2026-11-28; the measures count it
