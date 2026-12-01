@@ -16,6 +16,15 @@ public interface IFriendStore
     /// <summary>Replaces the account's list; an empty one leaves nothing behind.</summary>
     Task SaveAsync(AccountId account, FriendList list, CancellationToken cancellationToken = default);
 
+    /// <summary>The account's list and the version it was read at; no version for an account that has no list.</summary>
+    Task<FriendListRead> ReadAsync(AccountId account, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Replaces the account's list only if it is still at <paramref name="version" /> (none: only if there is no list
+    /// yet). False, writing nothing, when another write came first; an empty list leaves nothing behind (#1286).
+    /// </summary>
+    Task<bool> SaveIfUnchangedAsync(AccountId account, FriendList list, string? version, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// The accounts that have a list of friends kept, read from where each is kept: what the hourly job sweeps for the accounts
     /// that are gone, when a deletion stopped before it forgot this one (#1286).

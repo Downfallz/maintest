@@ -120,12 +120,12 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
   });
 
   /**
-   * A removal answered signed out (#1334): the session it carried is one an earlier try ended, its answer lost, so the
+   * A removal answered 401, signed out (#1334): the session it carried is one an earlier try ended, its answer lost, so the
    * way may be gone. The lobby asks for the sign-in, and Settings opens on the list after, with a line that says so.
    */
   function signInAgainAfter(provider) {
     forgetRecentSignIn(session);
-    keepWaysNote(session, `Signed in again. ${wayName(provider)} may already be removed: check the list above.`);
+    keepWaysNote(session, `Signed in again. ${wayName(provider)} may already be removed. Check the list above.`);
     win.location.assign('/lobby');
   }
 

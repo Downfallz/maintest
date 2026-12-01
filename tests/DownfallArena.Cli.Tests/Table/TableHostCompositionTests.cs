@@ -583,6 +583,33 @@ public sealed class TableHostCompositionTests : IAsyncDisposable
     }
 
     /// <summary>
+    /// The panel's "Run now" forgets what a player's own deletion that stopped partway left (#1286), as the hourly job
+    /// does: its devices, its bell and its friends, with the link on the other player's list. Built here and not in
+    /// <c>TableTend.ComposeAsync</c>, so each of the three is asserted.
+    /// </summary>
+    [Fact]
+    public async Task A_pass_run_from_the_panel_forgets_the_devices_bell_and_friends_a_deleted_account_left_behind()
+    {
+        var host = await ComposeAsync();
+        var mark = await SignInAsync(host, "MarkF");
+        var bastien = await SignInAsync(host, "bastien");
+        (await host.Friends!.HandleAsync("POST", "/api/friends/requests", """{"username":"bastien"}""", Signed(mark.Session))).Status.ShouldBe(200);
+        await host.Accounts!.Devices!.AddAsync(mark.Id, new PushDevice("https://fcm.googleapis.com/fcm/send/left-behind", "key", "auth", DateTimeOffset.UtcNow), Cancel);
+        await host.Accounts.NoticeLog!.AddAsync(mark.Id, new Notice(NoticeKind.MatchOver, "Victory", "You won.", "/lobby", "match:left-behind"), Cancel);
+        await host.AccountStore!.DeleteAsync(mark.Id, Cancel);
+
+        var pass = await host.Admin.Jobs!.HandleAsync("POST", JobsApi.TendRoute, null, "op");
+
+        pass.Status.ShouldBe(200);
+        (await host.Accounts.Devices.ListAsync(mark.Id, Cancel)).ShouldBeEmpty();
+        (await host.Accounts.NoticeLog.ListAsync(mark.Id, Cancel)).ShouldBeEmpty();
+        // Read from the store: the route may leave out a link to an account that is gone, which is still kept at rest.
+        var friends = await ArtifactStores.OpenFriendsAsync(Path.Combine(_root, "playtest"), Cancel);
+        (await friends.ListAsync(bastien.Id, Cancel)).Incoming.ShouldBeEmpty();
+        (await friends.ListAccountsAsync(Cancel)).ShouldNotContain(mark.Id);
+    }
+
+    /// <summary>
     /// Each provider's client id is read from its variable when no flag gives it (#1239): production passes the flags,
     /// so only this test fails when a fallback is deleted. The variables are read through the options' own
     /// (<c>CliOptions.Variables</c>), not the process's environment, which the test classes running in parallel share.

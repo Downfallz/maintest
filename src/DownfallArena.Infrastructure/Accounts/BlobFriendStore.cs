@@ -52,6 +52,18 @@ public sealed class BlobFriendStore : IFriendStore
             cancellationToken);
     }
 
+    public async Task<FriendListRead> ReadAsync(AccountId account, CancellationToken cancellationToken = default)
+    {
+        var (text, version) = await ConditionalBlob.ReadAsync(_container.GetBlobClient(FriendDocuments.PathOf(account)), cancellationToken);
+        return new FriendListRead(text is null ? FriendList.Empty : FriendDocuments.Read(text), version);
+    }
+
+    public Task<bool> SaveIfUnchangedAsync(AccountId account, FriendList list, string? version, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        return ConditionalBlob.WriteAsync(_container.GetBlobClient(FriendDocuments.PathOf(account)), FriendDocuments.IsEmpty(list) ? null : FriendDocuments.Write(list), version, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<AccountId>> ListAccountsAsync(CancellationToken cancellationToken = default)
     {
         var accounts = new List<AccountId>();

@@ -693,9 +693,9 @@ days, forgotten with the account. `GET /api/account/notices` lists it, newest fi
   a session the removal ended, it answers `401 Account.SignInRequired`, and Settings sends the player to sign in
   again, then opens on the list with a line that says the way may already be removed (#1334).
   A way added or removed is told in the account's bell, never pushed (`sign-in`: "Discord was added to your
-  account", "Google was removed from your account", #1218); a removal tells it before the devices are forgotten. A
-  bell that cannot be written is a console line, `Way in added|removed (<provider>) for account <id>: it could not be
-  told in its bell: …`, and the change stands.
+  account", "Google was removed from your account", #1218), each change an entry of its own. A removal writes the
+  notice before the devices are forgotten. A bell that cannot be written gives a console line, and the change stands.
+  The line reads `Way in added|removed (<provider>) for account <id>: it could not be told in its bell: …`.
   Both ask for a sign-in of this account made in the last ten minutes: every sign-in's answer carries `recent`,
   which the page sends back; without it they answer `403 Account.SignInAgain`. A removal ends every other session of
   the account and forgets its devices. The console says
@@ -882,13 +882,15 @@ One pass of what is due on the tables, then exit (ADR 0162), kept as a run for t
   log, and a log left empty removed (ADR 0201, #1118);
 - with `--sign-in` or `--accounts google|dev`, every guest last used 31 days ago removed, with its name, settings,
   tutorials and activity (ADR 0207);
-- with `--sign-in` or `--accounts google|dev`, the devices, the notice log and the friends an account that is gone
-  left behind forgotten, the links other players hold to it with them: what a player's own deletion that stopped
-  partway leaves (#1286). Each store is listed on its own; one that cannot be listed is said and costs its sweep alone.
+- with `--sign-in` or `--accounts google|dev`, what a deleted account left behind removed: its devices, its notice
+  log, its friends, and the links other players hold to it. This is what a player's own deletion leaves when it
+  stopped partway (#1286). Each store is listed on its own; one that cannot be listed is said and costs its sweep
+  alone. A link is taken off another player's list over the version read, so a friend request the API writes
+  meanwhile is kept. The panel's *Run now* sweeps the same.
 
 The stages that read every account (the suspended accounts' seats, the guests) read them one at a time: a document
-that does not read is named on the console (`Account <id>: its document could not be read, …`) and passed, and a
-store that refuses two in a row is said once and stops that stage alone (#1285, #1333).
+that does not read is named on the console (`Account <id>: its document could not be read, …`) and passed. A store that
+refuses twice in a row is named once and stops that stage only (#1285, #1333).
 
 What the hourly job runs. The tables it picks up take no bot turn.
 

@@ -875,13 +875,13 @@ internal sealed class AccountApi
     }
 
     /// <summary>The line under a way's notice in the bell (#1218): what to do when the change was not the player's.</summary>
-    internal const string WayNoticeLine = "Not you? Open Settings, check how you sign in, and sign out everywhere.";
+    internal const string WayNoticeLine = "Not you? From the lobby, open Settings, check how you sign in, then sign out everywhere.";
 
     /// <summary>
     /// Tells the account in its bell that a way to sign in was added or removed (#1218): in the bell only, never pushed,
     /// as the owner chose. Someone holding a device just after its owner signed in could change how the account is
-    /// reached; the owner reads it on the next sign-in. A bell that cannot be written is a line, never a refusal: the
-    /// change is made.
+    /// reached. The owner reads the notice on the next sign-in. A bell that cannot be written is a line, never a
+    /// refusal: the change is made.
     /// </summary>
     private async Task TellWayAsync(AccountId account, string name, bool added)
     {
@@ -893,7 +893,10 @@ internal sealed class AccountApi
         var title = $"{WayLabel(name)} was {(added ? "added to" : "removed from")} your account";
         try
         {
-            await log.AddAsync(account, new Notice(NoticeKind.SignIn, title, WayNoticeLine, "/lobby", $"sign-in:{name}"));
+            // A tag of its own: a way removed then added again, or added then removed, is two entries, never one in
+            // place of the other, or the bell would hide a swap of the owner's way for someone else's.
+            var tag = $"sign-in:{name}:{Guid.CreateVersion7():N}";
+            await log.AddAsync(account, new Notice(NoticeKind.SignIn, title, WayNoticeLine, "/lobby", tag));
             Changes?.Account(account);
         }
         catch (Exception failure) when (TableRegistry.StoreFails(failure) || failure is JsonException or InvalidDataException)

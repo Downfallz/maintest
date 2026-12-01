@@ -148,7 +148,7 @@ public sealed class TableTendCompositionTests : IAsyncDisposable
     {
         var host = await HostAsync();
         var (mark, markId) = await SignInAsync(host, "MarkF");
-        var (bastien, bastienId) = await SignInAsync(host, "bastien");
+        var (_, bastienId) = await SignInAsync(host, "bastien");
         (await host.Friends!.HandleAsync("POST", "/api/friends/requests", """{"username":"bastien"}""", Signed(mark))).Status.ShouldBe(200);
         await host.Accounts!.Devices!.AddAsync(markId, new PushDevice("https://fcm.googleapis.com/fcm/send/left-behind", "key", "auth", DateTimeOffset.UtcNow), Cancel);
         await host.Accounts.NoticeLog!.AddAsync(markId, News, Cancel);
@@ -159,8 +159,10 @@ public sealed class TableTendCompositionTests : IAsyncDisposable
 
         (await host.Accounts.Devices.ListAsync(markId, Cancel)).ShouldBeEmpty();
         (await host.Accounts.NoticeLog.ListAsync(markId, Cancel)).ShouldBeEmpty();
-        var theirs = JsonDocument.Parse((await host.Friends.HandleAsync("GET", "/api/friends", "", Signed(bastien))).Body).RootElement;
-        theirs.GetProperty("incoming").GetArrayLength().ShouldBe(0);
+        // Read from the store: the route may leave out a link to an account that is gone, which is still kept at rest.
+        var friends = await ArtifactStores.OpenFriendsAsync(Record, Cancel);
+        (await friends.ListAsync(bastienId, Cancel)).Incoming.ShouldBeEmpty();
+        (await friends.ListAccountsAsync(Cancel)).ShouldNotContain(markId);
         (await host.AccountStore.FindAsync(bastienId, Cancel)).ShouldNotBeNull();
     }
 

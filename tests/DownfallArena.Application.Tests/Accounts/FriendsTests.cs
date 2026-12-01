@@ -209,9 +209,36 @@ public sealed class FriendsTests
         (await _friends.ListAsync(third, Cancel)).Incoming.Select(link => link.Other).ShouldBe([_bastien]);
     }
 
+    /// <summary>
+    /// Taking a gone account off a friend's list is written over the version read (#1286): the API accepting a request
+    /// for that friend between the read and the write is not lost, and the gone account's link still goes.
+    /// </summary>
+    [Fact]
+    public async Task A_gone_accounts_link_is_taken_off_a_list_the_api_writes_meanwhile_without_losing_that_write()
+    {
+        var third = AccountId.New();
+        _store.BeforeConditionalSave = async () =>
+        {
+            _store.BeforeConditionalSave = null;
+            var theirs = await _store.ListAsync(_bastien, Cancel);
+            await _store.SaveAsync(_bastien, theirs with { Friends = [.. theirs.Friends, new FriendLink(third, FixedTimeProvider.Default)] }, Cancel);
+        };
+        await _friends.AskAsync(_mark, "bastien", Cancel);
+        await _friends.AcceptAsync(_bastien, _mark, Cancel);
+
+        await _friends.ForgetAsync(_mark, Cancel);
+
+        (await _friends.ListAsync(_bastien, Cancel)).Friends.Select(link => link.Other).ShouldBe([third]);
+        (await _friends.ListAsync(_mark, Cancel)).ShouldBe(FriendList.Empty);
+    }
+
     private sealed class InMemoryFriends : IFriendStore
     {
         private readonly Dictionary<AccountId, FriendList> _held = [];
+        private readonly Dictionary<AccountId, int> _versions = [];
+
+        /// <summary>What another writer does between a read and the conditional write after it, once.</summary>
+        public Func<Task>? BeforeConditionalSave { get; set; }
 
         public Task<FriendList> ListAsync(AccountId account, CancellationToken cancellationToken = default) =>
             Task.FromResult(_held.GetValueOrDefault(account, FriendList.Empty));
@@ -219,7 +246,27 @@ public sealed class FriendsTests
         public Task SaveAsync(AccountId account, FriendList list, CancellationToken cancellationToken = default)
         {
             _held[account] = list;
+            _versions[account] = _versions.GetValueOrDefault(account) + 1;
             return Task.CompletedTask;
+        }
+
+        public Task<FriendListRead> ReadAsync(AccountId account, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new FriendListRead(_held.GetValueOrDefault(account, FriendList.Empty), _held.ContainsKey(account) ? $"{_versions[account]}" : null));
+
+        public async Task<bool> SaveIfUnchangedAsync(AccountId account, FriendList list, string? version, CancellationToken cancellationToken = default)
+        {
+            if (BeforeConditionalSave is { } other)
+            {
+                await other();
+            }
+
+            if ((_held.ContainsKey(account) ? $"{_versions[account]}" : null) != version)
+            {
+                return false;
+            }
+
+            await SaveAsync(account, list, cancellationToken);
+            return true;
         }
 
         public Task<IReadOnlyList<AccountId>> ListAccountsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<AccountId>>([.. _held.Keys]);

@@ -350,11 +350,13 @@ public sealed class AccountIdentitiesApiTests : IDisposable
     }
 
     [Fact]
-    public async Task Adding_a_way_in_tells_the_account_in_its_bell()
+    public async Task Adding_a_way_in_tells_the_account_in_its_bell_and_its_open_pages()
     {
         var api = await ApiAsync();
         var bell = new AccountNoticeLog(new InMemoryNoticeStore(), _clock);
         api.NoticeLog = bell;
+        var relay = new RecordedRelay();
+        api.Changes = new LobbyChanges { Relay = relay };
         var session = await MarkSignedInAsync(api);
         var id = (await Registry().FindAsync(Mark, Cancel))!.Id;
 
@@ -363,6 +365,28 @@ public sealed class AccountIdentitiesApiTests : IDisposable
         var told = (await bell.ListAsync(id, Cancel)).ShouldHaveSingleItem();
         (told.Kind, told.Title, told.Read).ShouldBe((NoticeKind.SignIn, "Discord was added to your account", false));
         told.Body.ShouldBe(AccountApi.WayNoticeLine);
+        relay.Said.ShouldContain($"account {id.Value}");
+    }
+
+    /// <summary>
+    /// The owner's way removed and someone's own added through the same provider are two entries, not one in place of
+    /// the other: the bell shows the swap #1218 is about.
+    /// </summary>
+    [Fact]
+    public async Task A_way_removed_then_added_again_through_the_same_provider_is_two_entries_in_the_bell()
+    {
+        var api = await ApiAsync();
+        var bell = new AccountNoticeLog(new InMemoryNoticeStore(), _clock);
+        api.NoticeLog = bell;
+        var session = await MarkSignedInAsync(api);
+        var id = (await Registry().FindAsync(Mark, Cancel))!.Id;
+        await api.HandleAsync("POST", Route + "/discord", Proof(MarkOnDiscord.Subject), Signed(session));
+        var removed = await api.HandleAsync("DELETE", Route + "/discord", Recent(), Signed(session));
+
+        (await api.HandleAsync("POST", Route + "/discord", Proof("80351110224678999"), Signed(Session(removed)))).Status.ShouldBe(200);
+
+        (await bell.ListAsync(id, Cancel)).Select(entry => entry.Title).ShouldBe(
+            ["Discord was added to your account", "Discord was removed from your account", "Discord was added to your account"]);
     }
 
     /// <summary>The bell is told before the devices are forgotten (#1218): a forget that fails leaves the notice written.</summary>

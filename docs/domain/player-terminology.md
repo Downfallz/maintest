@@ -178,6 +178,16 @@ Settings' ways to sign in name a way whose removal stopped before it finished (#
 | What the button asks first | **Finish removing Discord?** *You no longer sign in with Discord. This finishes its removal. You stay signed in here. Pop-ups stop on every device, this one too.* | **Terminer le retrait de Discord ?** *Vous ne vous connectez plus avec Discord. Ceci termine son retrait. Vous restez connecté ici. Les fenêtres surgissantes s'arrêtent sur tous les appareils, celui-ci compris.* |
 | The line once done | **Discord removed.** | **Discord retiré.** |
 
+A removal answered signed out sends the player to sign in again (#1334), and a way added or removed is told in the
+bell (#1218):
+
+| What the page shows | Player-facing EN | Player-facing FR |
+| --- | --- | --- |
+| Settings' line after signing in again | **Signed in again. Discord may already be removed. Check the list above.** | **Vous êtes reconnecté. Discord est peut-être déjà retiré. Vérifiez la liste ci-dessus.** |
+| The bell's entry, a way added | **Discord was added to your account** | **Discord a été ajouté à votre compte** |
+| The bell's entry, a way removed | **Google was removed from your account** | **Google a été retiré de votre compte** |
+| The bell's line under either | **Not you? From the lobby, open Settings, check how you sign in, then sign out everywhere.** | **Ce n'était pas vous ? Depuis le salon, ouvrez les Réglages, vérifiez vos façons de vous connecter, puis déconnectez-vous partout.** |
+
 ## The ladder
 
 The leaderboard and the rulebook's section on it (ADR 0124, `rules/05-reference.md`):

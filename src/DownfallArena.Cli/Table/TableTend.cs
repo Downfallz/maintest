@@ -177,7 +177,7 @@ internal static class TableTend
             : new IdleGuests(suspendedAccounts, await ArtifactStores.OpenActivityAsync(target), await ArtifactStores.OpenPreferencesAsync(target), clock)
             {
                 Devices = new AccountDevices(await ArtifactStores.OpenDevicesAsync(target), clock),
-                Notices = new AccountNoticeLog(await ArtifactStores.OpenNoticesAsync(target), clock),
+                Notices = composer.Notifier?.Log,
                 Friends = friends,
             };
 

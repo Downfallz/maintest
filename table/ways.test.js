@@ -147,9 +147,11 @@ test('a removal the host answers signed out sends the player to sign in again an
   await doc.getElementById('ways-list').children[1].children.at(-1).listeners.click();
 
   assert.deepEqual(went, ['/lobby']);
+  assert.equal(reads, 1, 'the list is not read again with the session the removal ended');
+  assert.equal(doc.getElementById('ways-list').children[1].children.at(-1).disabled, false);
   assert.equal(doc.getElementById('ways-problem').hidden, true);
   assert.equal(session.getItem('downfall.recentSignIn'), null);
-  assert.equal(takeWaysNote(session), 'Signed in again. Discord may already be removed: check the list above.');
+  assert.equal(takeWaysNote(session), 'Signed in again. Discord may already be removed. Check the list above.');
 });
 
 test('finishing a removal asks first in words that say this device stays signed in and pop-ups stop, and no sign-out', () => {
