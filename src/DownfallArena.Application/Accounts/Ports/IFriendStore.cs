@@ -13,7 +13,10 @@ public interface IFriendStore
     /// <summary>The account's list; <see cref="FriendList.Empty" /> for an account that has none.</summary>
     Task<FriendList> ListAsync(AccountId account, CancellationToken cancellationToken = default);
 
-    /// <summary>Replaces the account's list; an empty one leaves nothing behind.</summary>
+    /// <summary>
+    /// Replaces the account's list whatever was there; an empty one leaves nothing behind. For seeding a store only:
+    /// <see cref="Friends" /> writes over the version read, as the hourly job writes these lists too (#1344).
+    /// </summary>
     Task SaveAsync(AccountId account, FriendList list, CancellationToken cancellationToken = default);
 
     /// <summary>The account's list and the version it was read at; no version for an account that has no list.</summary>

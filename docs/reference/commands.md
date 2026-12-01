@@ -877,6 +877,8 @@ One pass of what is due on the tables, then exit (ADR 0162), kept as a run for t
   for whoever it still asks, its result kept and its seats told with `--push-keys`, and the player asked at a
   game whose time reaches its last quarter in the pass told so once (ADR 0169);
 - every begun game with a seat its player left and no move for a day ended with that seat conceding (ADR 0170);
+- with `--sign-in` or `--accounts google|dev`, the seats of every account suspended a day or more offered to other
+  players (ADR 0178), after the stages that end games, so a failure here never stops that hour's timeouts (#1348);
 - every piece of feedback closed more than 180 days ago deleted (ADR 0189);
 - with `--sign-in` or `--accounts google|dev`, every notice older than 90 days erased from its account's notice
   log, and a log left empty removed (ADR 0201, #1118);

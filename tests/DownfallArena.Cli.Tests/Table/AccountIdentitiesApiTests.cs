@@ -800,7 +800,6 @@ public sealed class AccountIdentitiesApiTests : IDisposable
             throw new SignInUnavailableException("out of reach") { RetryAfter = RetryAfter };
     }
 
-    /// <summary>The accounts on disk, whose next removal of a binding fails once <see cref="FailNextUnbinding" /> is set: the store out of service.</summary>
     /// <summary>A notice store where the account named is deleted, its log forgotten, just before a notice lands for it.</summary>
     private sealed class DeletesBeforeTheWrite(INoticeStore inner, IAccountStore accounts) : INoticeStore
     {
@@ -825,6 +824,7 @@ public sealed class AccountIdentitiesApiTests : IDisposable
         public Task ForgetAsync(AccountId account, CancellationToken cancellationToken = default) => inner.ForgetAsync(account, cancellationToken);
     }
 
+    /// <summary>The accounts on disk, whose next removal of a binding fails once <see cref="FailNextUnbinding" /> is set: the store out of service.</summary>
     private sealed class UnbindingStore(IAccountStore inner) : IAccountStore
     {
         public bool FailNextUnbinding { get; set; }

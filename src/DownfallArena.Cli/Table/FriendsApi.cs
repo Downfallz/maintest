@@ -26,6 +26,9 @@ internal sealed class FriendsApi(Friends friends, AccountApi accounts, AccountNo
     /// </summary>
     public LobbyChanges? Changes { get; set; }
 
+    /// <summary>Where a store that failed a route is said: the console, unless a test listens.</summary>
+    public Action<string> Said { get; init; } = Console.WriteLine;
+
     public static bool Names(string path) => path == Prefix || path.StartsWith(Prefix + "/", StringComparison.Ordinal);
 
     public async Task<StudioResponse> HandleAsync(string method, string path, string body, AccountRequest request)
@@ -53,6 +56,12 @@ internal sealed class FriendsApi(Friends friends, AccountApi accounts, AccountNo
         catch (JsonException)
         {
             return Problem(400, "Friend.BadRequest", "The request is not valid JSON.");
+        }
+        catch (Exception failure) when (TableRegistry.StoreFails(failure))
+        {
+            // A store out of service, or a list that lost every write to the hourly job (#1344): try again later.
+            Said($"  Friends of account {who.Account.Id}: {method} {path} failed: {Hosting.HttpHost.OneLine(failure)}");
+            return Problem(503, "Friend.Unavailable", "Friends cannot be changed right now. Try again in a minute.");
         }
     }
 

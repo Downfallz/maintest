@@ -63,7 +63,8 @@ public sealed class Friends
         await Writes.WaitAsync(cancellationToken);
         try
         {
-            return await DecidedAsync(() => AskOnceAsync(me, other, cancellationToken), me, other);
+            var linking = false;
+            return await DecidedAsync(() => AskOnceAsync(me, other, () => linking = true, linking, cancellationToken), me, other);
         }
         finally
         {
@@ -167,11 +168,12 @@ public sealed class Friends
         throw new IOException($"The friends of accounts {me} and {other} lost {Tries} writes in a row to others.");
     }
 
-    private async Task<(bool Lost, Result<FriendAsked> Answer)> AskOnceAsync(AccountId me, AccountId other, CancellationToken cancellationToken)
+    // linked: an earlier try of this ask decided on a friendship, and may have written one side of it.
+    private async Task<(bool Lost, Result<FriendAsked> Answer)> AskOnceAsync(AccountId me, AccountId other, Action linking, bool linked, CancellationToken cancellationToken)
     {
         // Checked again under the lock, on both sides: an account deleted since the name was resolved is nobody
         // to ask, and a request that signed in before its own account went must not write that account back.
-        if (await _accounts.FindAsync(other, cancellationToken) is null || await _accounts.FindAsync(me, cancellationToken) is null)
+        if (await GoneAsync(me, other, cancellationToken))
         {
             return (false, Result.Failure<FriendAsked>(FriendErrors.NoSuchPlayer));
         }
@@ -181,17 +183,20 @@ public sealed class Friends
         var (mine, theirs) = (mineRead.List, theirsRead.List);
         if (mine.Has(other) || theirs.Has(me))
         {
-            // One side only is a change that stopped halfway: both sides are made to agree.
-            return (!await LinkAsync(me, mineRead, other, theirsRead, cancellationToken), Result.Failure<FriendAsked>(FriendErrors.AlreadyFriends));
+            // One side only is a change that stopped halfway: both sides are made to agree. Halfway through this very
+            // ask, the friendship is the one it made, not one already there.
+            var agreed = !await LinkAsync(me, mineRead, other, theirsRead, cancellationToken);
+            return (agreed, linked ? Result.Success(new FriendAsked(other, Accepted: true)) : Result.Failure<FriendAsked>(FriendErrors.AlreadyFriends));
         }
 
         if (mine.AskedBy(other) || theirs.Asked(me))
         {
-            if (FriendsFull(mine, theirs))
+            if (FriendsFull(mine.Without(other), theirs.Without(me)))
             {
                 return (false, Result.Failure<FriendAsked>(FriendErrors.TooMany));
             }
 
+            linking();
             return (!await LinkAsync(me, mineRead, other, theirsRead, cancellationToken), Result.Success(new FriendAsked(other, Accepted: true)));
         }
 
@@ -216,7 +221,7 @@ public sealed class Friends
 
     private async Task<(bool Lost, Result Answer)> AcceptOnceAsync(AccountId me, AccountId other, CancellationToken cancellationToken)
     {
-        if (await _accounts.FindAsync(other, cancellationToken) is null || await _accounts.FindAsync(me, cancellationToken) is null)
+        if (await GoneAsync(me, other, cancellationToken))
         {
             return (false, Result.Failure(FriendErrors.NoSuchPlayer));
         }
@@ -229,12 +234,30 @@ public sealed class Friends
             return (false, mine.Has(other) ? Result.Failure(FriendErrors.AlreadyFriends) : Result.Failure(FriendErrors.NoSuchRequest));
         }
 
-        if (FriendsFull(mine, theirs))
+        // Without the link between the two: a friend this accept wrote on an earlier try is not one more.
+        if (FriendsFull(mine.Without(other), theirs.Without(me)))
         {
             return (false, Result.Failure(FriendErrors.TooMany));
         }
 
         return (!await LinkAsync(me, mineRead, other, theirsRead, cancellationToken), Result.Success());
+    }
+
+    // Whether either account is gone. The one still there loses its link to the gone one first, over the version read:
+    // an earlier try may have written it before the other's list was forgotten, and no sweep lists a list that is gone.
+    private async Task<bool> GoneAsync(AccountId me, AccountId other, CancellationToken cancellationToken)
+    {
+        var (meThere, otherThere) = (await _accounts.FindAsync(me, cancellationToken) is not null, await _accounts.FindAsync(other, cancellationToken) is not null);
+        if (meThere && !otherThere)
+        {
+            await UnlinkGoneAsync(me, other, cancellationToken);
+        }
+        else if (otherThere && !meThere)
+        {
+            await UnlinkGoneAsync(other, me, cancellationToken);
+        }
+
+        return !(meThere && otherThere);
     }
 
     private async Task<(bool Lost, bool Answer)> UnlinkOnceAsync(AccountId me, AccountId other, CancellationToken cancellationToken)

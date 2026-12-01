@@ -244,12 +244,7 @@ public sealed class FriendsTests
         await _friends.AskAsync(gone, "bastien", Cancel);
         await _friends.AcceptAsync(_bastien, gone, Cancel);
         _accounts.Accounts.Remove(gone);
-        _store.BeforeWritingTo = (_bastien, async () =>
-        {
-            var theirs = await _store.ListAsync(_bastien, Cancel);
-            await _store.SaveAsync(_bastien, theirs.Without(gone), Cancel);
-            await _store.ForgetAsync(gone, Cancel);
-        });
+        _store.BeforeWritingTo = (_bastien, () => SweepAsync(_bastien, gone));
 
         var asked = await _friends.AskAsync(_mark, "bastien", Cancel);
 
@@ -258,6 +253,85 @@ public sealed class FriendsTests
         theirs.Links(gone).ShouldBeFalse();
         theirs.Incoming.Select(link => link.Other).ShouldBe([_mark]);
     }
+
+    /// <summary>The asker's own list is as open to the hourly pass as the other's (#1344): its write is over the version read too.</summary>
+    [Fact]
+    public async Task The_askers_write_from_a_list_read_before_the_sweep_does_not_bring_a_gone_accounts_link_back()
+    {
+        var gone = Register("gone");
+        await _friends.AskAsync(gone, "MarkF", Cancel);
+        await _friends.AcceptAsync(_mark, gone, Cancel);
+        _accounts.Accounts.Remove(gone);
+        _store.BeforeWritingTo = (_mark, () => SweepAsync(_mark, gone));
+
+        await _friends.AskAsync(_mark, "bastien", Cancel);
+
+        var mine = await _friends.ListAsync(_mark, Cancel);
+        mine.Links(gone).ShouldBeFalse();
+        mine.Outgoing.Select(link => link.Other).ShouldBe([_bastien]);
+    }
+
+    /// <summary>
+    /// The asker's list written, then the other account deleted and its list forgotten before the other write lands
+    /// (#1344): the refusal that follows takes the link off the asker's list, since no sweep lists a list that is gone.
+    /// </summary>
+    [Fact]
+    public async Task An_ask_refused_after_its_first_write_because_the_other_went_leaves_no_link_to_it()
+    {
+        await _store.SaveAsync(_bastien, new FriendList([], [], [new FriendLink(AccountId.New(), FixedTimeProvider.Default)]), Cancel);
+        _store.BeforeWritingTo = (_bastien, () => DeleteAsync(_bastien));
+
+        var asked = await _friends.AskAsync(_mark, "bastien", Cancel);
+
+        asked.Error.ShouldBe(FriendErrors.NoSuchPlayer);
+        (await _friends.ListAsync(_mark, Cancel)).Links(_bastien).ShouldBeFalse();
+    }
+
+    /// <summary>Asking back whose second write lost to another writer is still a friendship made, not one already there.</summary>
+    [Fact]
+    public async Task Asking_back_whose_second_write_loses_once_still_answers_accepted()
+    {
+        await _friends.AskAsync(_bastien, "MarkF", Cancel);
+        _store.BeforeWritingTo = (_bastien, () => TouchAsync(_bastien));
+
+        var asked = await _friends.AskAsync(_mark, "bastien", Cancel);
+
+        asked.IsSuccess.ShouldBeTrue();
+        asked.Value.ShouldBe(new FriendAsked(_bastien, Accepted: true));
+        (await _friends.AreFriendsAsync(_bastien, _mark, Cancel)).ShouldBeTrue();
+    }
+
+    /// <summary>The friend an accept wrote on its first try is not counted against the limit on the next one.</summary>
+    [Fact]
+    public async Task Accepting_a_last_friend_whose_second_write_loses_once_still_makes_friends_of_both()
+    {
+        await _store.SaveAsync(_mark, new FriendList([.. Enumerable.Range(0, Friends.MostLinks - 1).Select(_ => new FriendLink(AccountId.New(), FixedTimeProvider.Default))], [], []), Cancel);
+        await _friends.AskAsync(_bastien, "MarkF", Cancel);
+        _store.BeforeWritingTo = (_bastien, () => TouchAsync(_bastien));
+
+        var accepted = await _friends.AcceptAsync(_mark, _bastien, Cancel);
+
+        accepted.IsSuccess.ShouldBeTrue();
+        (await _friends.AreFriendsAsync(_bastien, _mark, Cancel)).ShouldBeTrue();
+    }
+
+    // The hourly pass, from its own process: the gone account taken off that list, and its own list forgotten.
+    private async Task SweepAsync(AccountId list, AccountId gone)
+    {
+        var held = await _store.ListAsync(list, Cancel);
+        await _store.SaveAsync(list, held.Without(gone), Cancel);
+        await _store.ForgetAsync(gone, Cancel);
+    }
+
+    // The account deleted from another tab and its list forgotten by the hourly pass.
+    private async Task DeleteAsync(AccountId account)
+    {
+        _accounts.Accounts.Remove(account);
+        await _store.ForgetAsync(account, Cancel);
+    }
+
+    // Another writer's write to that list, which changes its version and nothing else.
+    private async Task TouchAsync(AccountId account) => await _store.SaveAsync(account, await _store.ListAsync(account, Cancel), Cancel);
 
     private sealed class InMemoryFriends : IFriendStore
     {
