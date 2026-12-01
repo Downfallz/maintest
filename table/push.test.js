@@ -84,9 +84,9 @@ test('a request that never reached the game says so, and a refusal says the game
   assert.equal(reachProblem(new Error('')), UNREACHABLE);
   assert.equal(reachProblem(undefined), UNREACHABLE);
   assert.equal(reachProblem(Object.assign(new Error('The game sends no notifications.'), { status: 404, own: true })), 'The game sends no notifications.');
-  assert.equal(reachProblem(Object.assign(new Error('The game answered 503. Try again.'), { status: 503, own: false })), 'The game answered 503.');
+  assert.equal(reachProblem(Object.assign(new Error('The game answered 503. Try again.'), { status: 503, own: false })), 'The game answered 503. Try again.');
   assert.equal(UNREACHABLE, 'Could not reach the game. Try again.');
-  assert.equal(answeredWith(503), 'The game answered 503.');
+  assert.equal(answeredWith(503), 'The game answered 503. Try again.');
 });
 
 test('a bug of the page\'s own code is not read as a game out of reach (#1288)', () => {

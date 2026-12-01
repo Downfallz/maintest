@@ -263,3 +263,9 @@ test('a replay says nothing of what it showed: it asks the host nothing', async 
   assert.equal(calls.length, 0);
   assert.equal(answer.ok, false);
 });
+
+test('a seat request that never reached the game is marked unreached, a replay\'s too, so the page says the shared fallback (#1341)', async () => {
+  const offline = async () => { throw new TypeError('Failed to fetch'); };
+  await assert.rejects(httpTransport('player1', 'tok', offline).decide({}), error => error instanceof TypeError && error.unreached === true);
+  await assert.rejects(replayTransport('t1', 'player1', null, offline).seat(0), error => error.unreached === true);
+});

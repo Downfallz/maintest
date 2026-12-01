@@ -565,3 +565,20 @@ test('the player pages\' scanner finds "host" and "push service" in every spelli
   assert.ok(!ENGINEERS_WORDS.test('<p id="host-notice" class="host-notice">'), 'an id is not a sentence');
   assert.deepEqual(literals("// the host\nconst a = 'Could not reach the host. Try again.'; b = /host/;").map(({ text }) => text), ['Could not reach the host. Try again.']);
 });
+
+// #1341: the two fallbacks of a failed request are written once, in reach.js, and every page a player reads takes them
+// from there; a page that writes its own copy, or a variant of it, drifts from the others.
+const FALLBACK = /could not reach the (game|table)\.|the game answered/i;
+const fallbackCopies = source => literals(source).map(({ text }) => text).filter(text => FALLBACK.test(text));
+
+test('the fallbacks of a failed request are written once, in reach.js, and no player page writes its own copy', () => {
+  const found = PLAYER_MODULES().filter(path => path !== 'table/reach.js')
+    .flatMap(path => fallbackCopies(read(path)).map(text => `${path}: "${text}"`));
+  assert.deepEqual(found, []);
+  assert.deepEqual(fallbackCopies(read('table/reach.js')).length, 2);
+});
+
+test('the fallback scan finds a copy, a variant and a template, and leaves the account check\'s own sentence', () => {
+  const source = "a = 'Could not reach the game. Check your connection and try again.'; b = `The game answered ${status}.`; c = 'Could not reach the table. Try again.'; d = 'Could not reach the game to check your account.';";
+  assert.equal(fallbackCopies(source).length, 3);
+});

@@ -9,6 +9,7 @@ import * as session from './session.js';
 import * as invitation from './invitation.js';
 import * as players from './players.js';
 import * as push from './push.js';
+import * as reachKit from './reach.js';
 import * as card from './card.js';
 import * as board from './board.js';
 import * as hand from './hand.js';
@@ -78,7 +79,7 @@ function page() {
     querySelectorAll: selector => Object.values(nodes).flatMap(node => node.querySelectorAll(selector)),
   };
   for (const node of Object.values(nodes)) node.owner = document;
-  const context = vm.createContext({ ...transport, ...seats, ...session, ...invitation, ...players, ...push, ...card, ...board, ...hand, ...feed, ...timeline, ...mat, ...notes, ...ties, ...replay, ...guidance, ...practice, ...waiting, ...slot, ...presentation, ...terms, ...combatFx, ...feedback, ...outcome,
+  const context = vm.createContext({ ...transport, ...seats, ...session, ...invitation, ...players, ...push, ...reachKit, ...card, ...board, ...hand, ...feed, ...timeline, ...mat, ...notes, ...ties, ...replay, ...guidance, ...practice, ...waiting, ...slot, ...presentation, ...terms, ...combatFx, ...feedback, ...outcome,
     // These tests read the archived classic table (ADR 0157): its browser asked for it, so /play does not hand on to /battle.
     preferredPresentation: () => 'table',
     document, storage: null, practice: null, URLSearchParams, console, innerHeight: 800, location: { search: '' }, setInterval: () => {},
@@ -369,10 +370,11 @@ test('a decision refusal remains visible across ordinary polls', async () => {
 
 test('a failed request releases the busy state and shows a recoverable error', async () => {
   const p = page(); p.draw();
-  p.current.transport.decide = async () => { throw new Error('Offline'); };
+  // The transport marks a fetch that never arrived (reach.js, #1341): the browser's own words are not shown.
+  p.current.transport.decide = async () => { throw Object.assign(new TypeError('Failed to fetch'), { unreached: true }); };
   await p.context.submit(p.state, p.current, { kind: 'Intent', spell: 'one' });
   assert.equal(p.nodes.problem.hidden, false);
-  assert.match(p.nodes.problem.textContent, /connection/);
+  assert.equal(p.nodes.problem.textContent, 'Could not reach the game. Try again.');
   assert.equal(p.nodes.decision.attributes['aria-busy'], 'false');
 });
 

@@ -2,6 +2,7 @@ import { accountMoved, onLobbyChange } from './changes.js';
 import { numberChanged } from './motion.js';
 import { pictureElement, wearPageHead } from './picture.js';
 import { focusableScrolls, recordBar, recordParts } from './leaderboard.js';
+import { answeredWith, reach, reachLine } from './reach.js';
 
 // A player's own statistics (ADR 0168): how their ranked 3v3 games went (ADR 0171), and the mutations and spells
 // they played in them. The host computes everything from the results it keeps for the player; this page only draws it.
@@ -149,7 +150,7 @@ export function drawStats(doc, stats) {
 async function load(doc) {
   const problem = doc.getElementById('stats-problem');
   try {
-    const response = await fetch('/api/stats', { credentials: 'same-origin' });
+    const response = await reach(fetch, '/api/stats', { credentials: 'same-origin' });
     if (response.status === 404) {
       doc.getElementById('stats-status').textContent = 'The game keeps no statistics: players do not sign in here.';
       return;
@@ -160,11 +161,11 @@ async function load(doc) {
       doc.getElementById('stats-empty').hidden = true;
       return;
     }
-    if (!response.ok) throw new Error(`The game answered ${response.status}. Try again.`);
+    if (!response.ok) throw new Error(answeredWith(response.status));
     problem.hidden = true;
     drawStats(doc, await response.json());
   } catch (error) {
-    problem.textContent = error.message || 'Could not read your statistics. Try again.';
+    problem.textContent = reachLine(error);
     problem.hidden = false;
   }
 }

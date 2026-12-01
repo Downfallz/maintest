@@ -236,8 +236,8 @@ test('a refusal with no sentence of the table\'s own says this table answered, n
   h.listeners['device-test:click']();
   await settled();
 
-  assert.equal(h.elements['device-result'].textContent, 'The game answered 503.');
-  assert.equal(reachProblem(page), 'The game answered 502.');
+  assert.equal(h.elements['device-result'].textContent, 'The game answered 503. Try again.');
+  assert.equal(reachProblem(page), 'The game answered 502. Try again.');
 });
 
 test('a browser that will not subscribe is said in the page\'s words, not its own "push service"', () => {

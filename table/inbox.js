@@ -4,6 +4,7 @@ import { preferredPresentation, presentationPath } from './battle-preferences.js
 import { sinceVisitLine, turnOf } from './players.js';
 import { sentAgo } from './battle-reactions.js';
 import { activateSeats } from './session.js';
+import { reachLine } from './reach.js';
 
 // What waits for a signed-in player, wherever they are in the app: the games against another person where it is their turn, the
 // invitations a friend sent them, the friend requests they were sent, and an invitation of theirs a friend
@@ -140,7 +141,7 @@ export function mountInbox(doc, { storage = null, request = accountRequest, win 
       button.disabled = true;
       problem();
       try { await act(); }
-      catch (error) { problem(error.message || 'Could not reach the game. Try again.'); }
+      catch (error) { problem(reachLine(error)); }
       finally { busy = false; button.disabled = false; }
     });
     return button;

@@ -5,6 +5,8 @@
 // worker (sw.js) shows it, unless the game is visible and focused. Everything here is the pure part: what the
 // one button says, and what a key is to the browser. The page does the asking.
 
+import { UNREACHABLE, answeredWith } from './reach.js';
+
 export const TAG = 'turn';
 
 const NAMES = { player1: 'Player 1', player2: 'Player 2' };
@@ -62,9 +64,8 @@ export function noticeButton({ supported, keyed, permission, subscribed, busy, p
 }
 
 // What the notification pages say when the game cannot be reached, or refuses without a sentence of its own
-// (player-terminology.md, ## Notifications, #1266): Settings, the seat page and the battle view say it alike.
-export const UNREACHABLE = 'Could not reach the game. Try again.';
-export const answeredWith = status => `The game answered ${status}.`;
+// (player-terminology.md, ## Notifications, #1266): every page's, from reach.js (#1341).
+export { UNREACHABLE, answeredWith };
 
 // What a notification page says when the browser itself refuses to subscribe (a DOMException from `pushManager`):
 // its own words name the "push service", the engineers' word.

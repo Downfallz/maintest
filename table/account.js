@@ -5,6 +5,7 @@
 
 import { undressScene, wearScene } from './picture.js';
 import { CODE_FLOWS, startCodeFlow, takeTicket } from './codeflow.js';
+import { answeredWith, reach } from './reach.js';
 
 const NAME = /^[A-Za-z][A-Za-z0-9_-]{2,19}$/;
 const GOOGLE_SCRIPT = 'https://accounts.google.com/gsi/client';
@@ -111,14 +112,13 @@ function tabSession() {
 export async function accountRequest(path, body, fetchImpl = globalThis.fetch.bind(globalThis), method = body === undefined ? 'GET' : 'POST') {
   const options = { method, headers: {}, credentials: 'same-origin' };
   if (body !== undefined) { options.headers['Content-Type'] = 'application/json'; options.body = JSON.stringify(body); }
-  let response;
-  // A fetch that never reached the game is said apart from a bug of the page's own (push.js, `reachProblem`, #1288).
-  try { response = await fetchImpl(path, options); } catch (error) { throw Object.assign(error ?? new Error('The request did not reach the game.'), { unreached: true }); }
+  // A fetch that never reached the game is said apart from a bug of the page's own (reach.js, #1288, #1341).
+  const response = await reach(fetchImpl, path, options);
   const text = await response.text();
   let result, json = true;
   try { result = text ? JSON.parse(text) : {}; } catch { result = { message: text }; json = false; }
   if (!response.ok) {
-    const error = new Error(result.message || `The game answered ${response.status}. Try again.`);
+    const error = new Error(result.message || answeredWith(response.status));
     error.code = result.error;
     error.status = response.status;
     // Whether the words are the host's own sentence, not this page's stand-in: a notification page says its own (push.js).

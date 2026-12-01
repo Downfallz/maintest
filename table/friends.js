@@ -5,6 +5,7 @@
 import { accountRequest, confirmAction, nameProblem } from './account.js';
 import { accountMoved, backoff, onLobbyChange } from './changes.js';
 import { numberChanged } from './motion.js';
+import { reachLine } from './reach.js';
 
 /** The sections of the panel from the host's list: what each shows, and what is said when it is empty. */
 export function friendSections(list) {
@@ -78,7 +79,7 @@ export function mountFriends(doc, { request = accountRequest, nav = globalThis.n
         problem();
         await act();
         await refresh(true);
-      } catch (error) { problem(error.message || 'Could not reach the game. Try again.'); }
+      } catch (error) { problem(reachLine(error)); }
       finally { busy = false; button.disabled = false; }
     });
     return button;

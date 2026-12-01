@@ -16,6 +16,7 @@ import { mountFeatured } from './lobby-featured.js';
 import { initialOf } from './friends.js';
 import { motion, wantsLessMotion } from './motion.js';
 import { undressScene, wearScene } from './picture.js';
+import { answeredWith, reach, reachLine } from './reach.js';
 
 export function visibleTables(tables, mine, all = false) {
   const held = new Set(mine.map(entry => entry.table.id));
@@ -34,11 +35,11 @@ export async function lobbyRequest(path, body, token, fetchImpl = globalThis.fet
   if (token) headers['X-Seat-Token'] = token;
   const options = { method, headers };
   if (body !== undefined) { headers['Content-Type'] = 'application/json'; options.body = JSON.stringify(body); }
-  const response = await fetchImpl(path, options);
+  const response = await reach(fetchImpl, path, options);
   const text = await response.text();
   let result;
   try { result = text ? JSON.parse(text) : {}; } catch { result = { message: text }; }
-  if (!response.ok) throw new Error(result.message || `The game answered ${response.status}. Try again.`);
+  if (!response.ok) throw new Error(result.message || answeredWith(response.status));
   return result;
 }
 
@@ -460,7 +461,7 @@ export function mountLobby(doc, location, storage, { changes = onLobbyChange, fe
     button.disabled = true;
     problem();
     try { enter(await action()); }
-    catch (error) { problem(error.message || 'Could not reach the table. Try again.'); await refresh(); }
+    catch (error) { problem(reachLine(error)); await refresh(); }
     finally { busy = false; button.disabled = false; }
   }
   function tableAction(label, className, path, method = 'POST', body = {}) {
@@ -472,7 +473,7 @@ export function mountLobby(doc, location, storage, { changes = onLobbyChange, fe
       button.disabled = true;
       problem();
       try { await lobbyRequest(path, body, undefined, undefined, method); await refresh(); }
-      catch (error) { problem(error.message || 'Could not reach the game. Try again.'); }
+      catch (error) { problem(reachLine(error)); }
       finally { busy = false; button.disabled = false; }
     });
     return button;

@@ -444,3 +444,9 @@ test('an account a guest became is told its tutorials are kept; another account 
   assert.equal(greetingFor({ id: 'acct_a', username: 'bastien' }, null), null);
   assert.equal(greetingFor(null, 'acct_a'), null);
 });
+
+test('a lobby request that never reached the game is marked unreached, and a bare refusal says the shared fallback (#1341)', async () => {
+  await assert.rejects(lobbyRequest('/api/lobby', undefined, null, async () => { throw new TypeError('Failed to fetch'); }), error => error.unreached === true);
+  await assert.rejects(lobbyRequest('/api/lobby', {}, null, async () => ({ ok: false, status: 502, text: async () => '' })),
+    error => error.message === 'The game answered 502. Try again.' && error.unreached === undefined);
+});

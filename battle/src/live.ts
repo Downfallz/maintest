@@ -42,6 +42,7 @@ import { replayOf, operatorToken, replayMessage } from '../../table/session.js';
 import { httpTransport, replayTransport } from '../../table/transport.js';
 import { battleSeats, seatPath } from '../../table/battle-seats.js';
 import { openPractice, practiceBand, practiceBrief, practiceOf } from '../../table/battle-practice.js';
+import { reachLine } from '../../table/reach.js';
 import { holdsTheNextRound, lessonOverText, tutorialOf, withoutAssisted } from '../../table/battle-tutorial.js';
 import { tutorialControls } from './tutorial.js';
 import { battleMoment, mountPushOffer } from '../../table/push-offer.js';
@@ -977,7 +978,7 @@ async function discover(autoResume = true) {
     } catch (error) {
       if (ticket !== discovering) return;
       if ((error as { status?: number }).status === 401) status('signin');
-      else { text('load-title', 'Practice unavailable'); text('load-detail', (error as Error).message); $('retry').hidden = false; }
+      else { text('load-title', 'Practice unavailable'); text('load-detail', reachLine(error)); $('retry').hidden = false; }
     }
     return;
   }

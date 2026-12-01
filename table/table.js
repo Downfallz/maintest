@@ -3,7 +3,8 @@ import { httpTransport, replayTransport } from './transport.js';
 import { activeSeat, holdsOn, isAsked, needsPass } from './seats.js';
 import { activateSeats, forget, heldSeats, isOperator, keeps, operatorToken, playPath, replayOf, resumeTokens, savedSeats, seatsFromLocation, selectTableSeats, tableFromLocation } from './session.js';
 import { addressAfter, battleAddress, invitationPlan, invitationText, spentLink } from './invitation.js';
-import { answeredWith, keyBytes, noticeButton, pushSupported, sameKey, testForgot, testReading, showOwnNotice, TAG, UNREACHABLE } from './push.js';
+import { keyBytes, noticeButton, pushSupported, sameKey, testForgot, testReading, showOwnNotice, TAG } from './push.js';
+import { answeredWith, reach, reachLine, UNREACHABLE } from './reach.js';
 import { cardCost, cardHead, cardDetails, cardStats, cardTitle, loadCatalogue, referenceLines } from './card.js';
 import { badges, chipSource, chipText, conditionDock, healthShare, healthText, laneOf, statPairs, turnOrder, liveChoice } from './board.js';
 import { declarableSpells, energyShortfall, guidedShortfall, handRows } from './hand.js';
@@ -133,11 +134,11 @@ function signInFirst() {
 }
 
 async function lobbyPost(path, body) {
-  const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const response = await reach(fetch, path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (response.status === 401) signInFirst();
   const text = await response.text();
   const answer = text ? JSON.parse(text) : {};
-  if (!response.ok) throw Object.assign(new Error(answer.message ?? `The game answered ${response.status}.`), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(answer.message ?? answeredWith(response.status)), { status: response.status });
   return answer;
 }
 
@@ -515,7 +516,7 @@ async function note(state, body) {
     line.hidden = false;
     return false;
   }
-  line.textContent = answer.ok ? noted(body.kind) : (answer.body?.message ?? `The game answered ${answer.status}.`);
+  line.textContent = answer.ok ? noted(body.kind) : (answer.body?.message ?? answeredWith(answer.status));
   line.hidden = false;
   return answer.ok;
 }
@@ -648,7 +649,7 @@ async function poll(state) {
 
     if (!answer.ok) {
       state.rendered = null;
-      setPhase(answer.body?.message ?? `The game answered ${answer.status}.`);
+      setPhase(answer.body?.message ?? answeredWith(answer.status));
       return;
     }
 
@@ -1115,7 +1116,7 @@ function setupLeave(state) {
       forget(storage, current.seat);
       globalThis.location.assign('/');
     } catch (error) {
-      element('leave-problem').textContent = error.message || 'Could not reach the game. Try again.';
+      element('leave-problem').textContent = reachLine(error);
       element('leave-problem').hidden = false;
     } finally { state.leaving = false; element('leave-yes').disabled = false; }
   });
@@ -1287,15 +1288,15 @@ async function concede(state) {
   try {
     const answer = await current.transport.concede();
     if (!answer.ok) {
-      problem.textContent = answer.body?.message ?? `The game answered ${answer.status}.`;
+      problem.textContent = answer.body?.message ?? answeredWith(answer.status);
       problem.hidden = false;
       return;
     }
     element('match-tools').open = false;
     resetConcede();
     await refresh(state);
-  } catch {
-    problem.textContent = 'Could not reach the game. Check your connection and try again.';
+  } catch (error) {
+    problem.textContent = reachLine(error);
     problem.hidden = false;
   } finally {
     state.conceding = false;
@@ -2514,9 +2515,9 @@ async function replayMatch(state, current) {
   if (state.matchFeed?.seat !== current.seat) {
     let answer;
     try { answer = await current.transport.seat(0); }
-    catch { answer = { ok: false, body: { message: 'Could not reach the game. Try again.' } }; }
+    catch (error) { answer = { ok: false, body: { message: reachLine(error) } }; }
     if (!answer.ok) {
-      setPhase(answer.body?.message ?? `The game answered ${answer.status}.`);
+      setPhase(answer.body?.message ?? answeredWith(answer.status));
       return;
     }
     state.matchFeed = { seat: current.seat, entries: answer.body?.feed ?? [] };
@@ -4057,7 +4058,7 @@ async function submit(state, current, decision) {
     // stops a tap validated against one question from landing on the next of the same shape.
     const answer = await current.transport.decide({ ...decision, asked: current.view.waitingAsked ?? null });
     if (!answer.ok) {
-      state.error = answer.body?.message ?? `The game answered ${answer.status}.`;
+      state.error = answer.body?.message ?? answeredWith(answer.status);
       return;
     }
 
@@ -4069,8 +4070,8 @@ async function submit(state, current, decision) {
     if (current.view.askedAs === 'Action') state.answered = `${current.seat}/${current.view.waitingAsked}`;
     state.stepSeen ??= new Map();
     state.stepSeen.set(current.seat, Math.max(state.stepSeen.get(current.seat) ?? -1, latestResolution(current.view.roundEvents) ?? -1));
-  } catch {
-    state.error = 'Could not reach the game. Check your connection before trying again.';
+  } catch (error) {
+    state.error = reachLine(error);
   } finally {
     state.sending = false;
     element('decision').setAttribute('aria-busy', 'false');
