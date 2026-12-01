@@ -761,7 +761,7 @@ None: the field is the canvas.
 
 ### Motion
 
-None of its own: the bar's word is set at once (`second-round`, **Motion**); the plaques are the canvas's.
+None of its own: the bar's word is set at once (`second-round`, **Motion**); the plaques are the field's (a shift inside the field is set, not played).
 
 ### Less motion
 
@@ -785,8 +785,10 @@ None: there is no beat of the frame's to reduce.
 
 ### Left
 
-- At 320 px a plaque over the leftmost creature of a row (`Defense Buff ends`) crosses the screen's left edge and is
-  cut. The film shows it; nothing was changed here. It is the canvas's, for a pass of the battle craft.
+- At 320 px a plaque over the leftmost creature of a row (`Defense Buff ends`) crossed the screen's left edge and was
+  cut. M2 of [the match's frame after F6](../match-frame-follow-ups-plan.md) shifts it inside the field, 4 px clear
+  (storyboard [A turnover's plaques](../storyboards/movement.md#a-turnovers-plaques)); `battle-playback.spec.js` reads it
+  at 320, 390 and 1440 px. The walk has not filmed this screen again since.
 - The `ux-designer` did not read this screen's sheet: the session wrote this section from the film.
 - From 760 px the long form (`ROUND END`; `2 CONDITIONS ENDED` before 2026-11-30) is seen at 1280 px on `round-end` (F5); between 760 and 1279 px
   it is held by `battle-density.spec.js`, not filmed.
@@ -800,8 +802,8 @@ None: there is no beat of the frame's to reduce.
     `2 conditions ended`.
   - `second-round`: `02` over `COMMAND`. At 1280 also `COMMAND · MUTATION NEXT ROUND` and the toast `NEW ROUND`,
     `Round 2`, each filmed for the first time.
-- Seen in the same film and left to their stages. At 320 the leftmost plaque (`Defense Buff ends`) still touches the
-  screen's left edge (M2). At 1280 both plaques sit over the back row, about 150 px above Creature 1, the creature
+- Seen in the same film and left to their stages. At 320 the leftmost plaque (`Defense Buff ends`) still touched the
+  screen's left edge (M2, since shifted inside). At 1280 both plaques sit over the back row, about 150 px above Creature 1, the creature
   whose conditions ended (M3).
 - The one target under 44 px at 320 and 390 (**Accessibility** above) is new since 2026-11-28; the measures count it
   but do not say which control it is: #1352.

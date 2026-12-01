@@ -1,5 +1,9 @@
 import type Phaser from 'phaser';
-import { calloutSpot } from '../../table/battle-layout.js';
+import { calloutSpot, rimColumn } from '../../table/battle-layout.js';
+import { RIM_GROWTH } from './acting-halo';
+
+/** How much of a plate lies on a figure's outer rim at rest: the scene measures it (`BattleScene#rimCover`). */
+export type Covers = (plate: { left: number; top: number; right: number; bottom: number }) => number;
 
 // A caster's `Crit!` (ADR 0208): the word beside its head as its critical lands, gone with the result. A cast that
 // could crit and did not shows nothing, and no die is drawn: the record keeps the face the roll showed (ADR 0154),
@@ -14,21 +18,22 @@ type Spot = { image: Phaser.GameObjects.Image; home: { x: number; y: number; siz
 // and lands softly, without travelling.
 const SETTLE_MS = 200;
 const easeOut = (progress: number) => 1 - (1 - progress) ** 3;
-// How far the acting halo's outer rim grows past the figure (acting-halo.ts): the word stands clear of it.
-const RIM_GROWTH = 1.13;
 // The word's colours: the page's ink on the field labels' dark plate. Gold stays the acting and target marker's, and a
 // gold word over the gold rim read as part of it.
 const CRIT_INK = '#ece9dc', PLATE = '#0b1519d9';
 // Text is drawn into a texture and then sampled at a fractional position: drawn at twice its size it stays as
 // sharp as the page's own labels around it.
 const SHARP = 2;
+// Over the figures and the motif at home; under the caster away, below its rims (acting-halo.ts, a hair under the image).
+const OVER = 2000, UNDER = .0006;
 
 export class CritMark {
-  private shown: { crit: Crit; label: Phaser.GameObjects.Text; born: number; spot: Spot; size: number } | null = null;
+  private shown: { crit: Crit; label: Phaser.GameObjects.Text; born: number; spot: Spot; size: number; place: { key: string; x: number; y: number; column: { left: number; right: number } | null } | null } | null = null;
   // The time of the last frame drawn.
   private time = 0;
 
-  constructor(private readonly scene: Phaser.Scene) {}
+  // `covers` reads the figures where they stand at rest; `layout` changes whenever the scene places them again.
+  constructor(private readonly scene: Phaser.Scene, private readonly covers: Covers = () => 0, private readonly layout: () => number = () => 0) {}
 
   /** The critical the frame asks for, on the figure that stands for its caster; any other leaves. */
   show(crit: Crit | null, spot: Spot | null) {
@@ -37,10 +42,10 @@ export class CritMark {
     this.clear();
     const label = this.scene.add.text(0, 0, 'Crit!', {
       fontFamily: 'system-ui, sans-serif', fontStyle: 'bold', color: CRIT_INK, backgroundColor: PLATE, padding: { x: 6, y: 2 },
-    }).setOrigin(.5).setResolution(SHARP).setDepth(2000);
+    }).setOrigin(.5).setResolution(SHARP).setDepth(OVER);
     // The word is born on the first frame that draws it. A board reaches a resting field between two of its steps,
     // so a word born at the last step's time would have less of its settling left when it is first drawn.
-    this.shown = { crit, label, born: Number.NaN, spot, size: 0 };
+    this.shown = { crit, label, born: Number.NaN, spot, size: 0, place: null };
   }
 
   /** Whether the word still settles in, which keeps the field at its full rate. */
@@ -59,11 +64,22 @@ export class CritMark {
     // Beside the head and clear of the acting rim's top, inside the field whole (calloutSpot). The rim is measured
     // on the figure at rest: a caster that lunged or breathes does not carry the word with it.
     // The rim is a grown copy of the figure about its feet: its top is the art's visible top, not the texture's.
-    const { art, scale } = one.spot;
-    const rise = (art.ground[1] - art.bounds[1]) * scale * RIM_GROWTH;
-    const { x, y } = calloutSpot(one.spot.home, one.label.width, this.scene.scale.width, { rise, wordsHeight: one.label.height });
+    // On a short stage the word slides beside the head, clear of every rim: that search reads the figures' pictures, so
+    // it runs once for a word, a size and a layout, never on every frame.
+    const { art, scale, home } = one.spot;
+    const key = [home.x, home.y, home.size, this.scene.scale.width, one.label.width, one.label.height, this.layout()].join();
+    if (one.place?.key !== key) {
+      const rise = (art.ground[1] - art.bounds[1]) * scale * RIM_GROWTH;
+      // The caster's column: its outer rim's span across, the picture flipped for an opponent.
+      const column = rimColumn(home.x, art, scale, one.spot.image.flipX, RIM_GROWTH);
+      const spot = calloutSpot(home, one.label.width, this.scene.scale.width, { rise, wordsHeight: one.label.height, column, covers: this.covers });
+      one.place = { key, x: spot.x, y: spot.y, column: spot.column };
+    }
     const landed = reduced ? 1 : easeOut(Math.min(1, Math.max(0, (time - one.born) / SETTLE_MS)));
-    one.label.setPosition(x, y).setScale(.8 + .2 * landed).setAlpha(.4 + .6 * landed);
+    // A caster away from home (a lunge and its way back) passes over the word: drawn just under the caster and its
+    // rims, the figure wins. Home again, the word is over the field.
+    const { image } = one.spot, away = Math.hypot(image.x - home.x, image.y - home.y) > .5;
+    one.label.setPosition(one.place.x, one.place.y).setScale(.8 + .2 * landed).setAlpha(.4 + .6 * landed).setDepth(away ? image.depth - UNDER : OVER);
   }
 
   /** A word still entering is settled at once: a skip that lands on its own action's result leaves it whole. */

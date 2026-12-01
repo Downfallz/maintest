@@ -5,6 +5,9 @@ const GOLD = 0xffb938;
 const KEY = 'acting-glow';
 // How much of the rim is left while a spell's halo plays on the figure (*house*).
 const QUIET = .2;
+// The outer rim: the figure's image grown this much about its feet, and drawn this many pixels lower. A word on the field
+// stands clear of it (crit-mark.ts, rim-cover.ts).
+export const RIM_GROWTH = 1.13, RIM_DROP = 4;
 
 type Lit = { image: Phaser.GameObjects.Image; home: { x: number; y: number; size: number } };
 
@@ -63,9 +66,9 @@ export class ActingHalo {
     const breath = reduced ? 1 : .82 + .18 * Math.sin(time / 520), strength = breath * (this.quieted > 0 ? QUIET : 1);
     for (const [index, rim] of this.rims.entries()) {
       if (rim.texture.key !== image.texture.key || rim.frame.name !== image.frame.name) rim.setTexture(image.texture.key, image.frame.name);
-      const grow = index === 0 ? 1.06 : 1.13;
+      const grow = index === 0 ? 1.06 : RIM_GROWTH;
       rim.setOrigin(image.originX, image.originY).setFlipX(image.flipX).setAngle(image.angle)
-        .setScale(image.scaleX * grow, image.scaleY * grow).setPosition(image.x, image.y + (index === 0 ? 2 : 4))
+        .setScale(image.scaleX * grow, image.scaleY * grow).setPosition(image.x, image.y + (index === 0 ? 2 : RIM_DROP))
         .setAlpha((index === 0 ? 1 : .42) * strength * image.alpha).setDepth(image.depth - .0004 - index * .0001)
         .setVisible(image.visible);
     }

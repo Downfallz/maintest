@@ -3,6 +3,7 @@ import { ActingHalo, FOCUS } from './acting-halo';
 import { BattleHorizon } from './battle-horizon';
 import { BattleGround } from './ground';
 import { CritMark } from './crit-mark';
+import { RimCover } from './rim-cover';
 import { placements, strikeApproach } from '../../table/battle-layout.js';
 import { CREATURE_ART, figureArt, figureGeometry } from '../../table/battle-art.js';
 import { MOTION_SCALE, playbackRate } from '../../table/battle-timing.js';
@@ -119,6 +120,9 @@ export class BattleScene extends Phaser.Scene implements Restful {
   onAuras: (shown: string) => void = () => {};
   private aurasShown = '';
   private critMark: CritMark | null = null;
+  // The figures' rims, read where a word on the field must stand clear of them; `layouts` counts the placings.
+  private readonly rimCover = new RimCover(this);
+  private layouts = 0;
   // The caster the field says `Crit!` beside now (`#battle[data-crit]` for tests and tools).
   onCrit: (id: string) => void = () => {};
   private critShown = '';
@@ -158,7 +162,7 @@ export class BattleScene extends Phaser.Scene implements Restful {
     fallback.generateTexture('missing-figure', 80, 100);
     fallback.destroy();
     this.halo = new ActingHalo(this);
-    this.critMark = new CritMark(this);
+    this.critMark = new CritMark(this, plate => this.rimCover.covers(this.figures.values(), plate), () => this.layouts);
     this.fitCamera();
     this.drawnAt = `${this.scale.width}x${this.scale.height}`;
     this.scale.on('resize', () => {
@@ -395,6 +399,7 @@ export class BattleScene extends Phaser.Scene implements Restful {
       figure.shadow.setPosition(home.x, home.y - 2).setDisplaySize(home.size * .75, Math.max(12, home.size * .10)).setDepth(home.y - 1);
       figure.ring.setPosition(home.x, home.y).setDisplaySize(home.size * .80, Math.max(14, home.size * .13)).setDepth(home.y - .5);
     }
+    this.layouts++;
     for (const figure of this.figures.values()) this.followCues(figure);
     const homes = new Map(this.state.creatures.map((one, i) => [one.id, positions[i]]));
     this.upkeepMarkers.present(this.state.upkeep, homes, this.reduced);

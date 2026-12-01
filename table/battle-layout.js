@@ -53,17 +53,93 @@ export function strikeApproach(actor, target) {
 // 13% of the figure, from 14 to 20 px. With the figure measured (`head`: its `rise`, the acting rim's top above its
 // feet, and the word's own height), the word's bottom edge stands `CALLOUT_CLEAR` above that rim
 // (docs/art/storyboards/movement.md, "A critical's word").
+// On a short stage the field's top limit brings the word down to the rim. Then, with `head.covers` (how much of a
+// plate, `{ left, top, right, bottom }`, lies on any figure's rim), the word stays at that height and slides sideways
+// to the nearest place it covers nothing, in `CALLOUT_STEP` px steps, its open side first on a tie: beside the head
+// (`place: 'beside'`). With no clear place it takes the least covered one. With `head.column` (the span across of the
+// caster's outer rim) a quarter of the plate stays over that column: a word over a neighbour reads as the neighbour's.
 export const CALLOUT_CLEAR = 6;
+export const CALLOUT_OVER = .25;
+export const CALLOUT_STEP = 4;
 /**
  * @param {{ x: number, y: number, size: number }} home
  * @param {number} wordsWidth
  * @param {number} fieldWidth
- * @param {{ rise: number, wordsHeight: number } | null} [head]
+ * @param {{ rise: number, wordsHeight: number, column?: { left: number, right: number }, covers?: (plate: { left: number, top: number, right: number, bottom: number }) => number } | null} [head]
  */
 export function calloutSpot(home, wordsWidth, fieldWidth, head = null) {
   const size = Math.max(28, Math.min(46, home.size * .3));
   const half = wordsWidth / 2 + size * .15;
-  const x = Math.min(Math.max(home.x + home.size * .42, half), Math.max(half, fieldWidth - half));
-  const y = head ? home.y - head.rise - CALLOUT_CLEAR - head.wordsHeight / 2 : home.y - home.size * .92;
-  return { x, y: Math.max(size * .7, y), size, type: Math.max(14, Math.min(20, Math.round(home.size * .13))) };
+  const inside = x => Math.min(Math.max(x, half), Math.max(half, fieldWidth - half));
+  const x = inside(home.x + home.size * .42);
+  // Where the slide may go: inside the field, and with a quarter of the plate at least (`CALLOUT_OVER`) still over the
+  // caster's own column when it is given, against its lit rim. Today's place stays allowed, should it stand past that.
+  const column = head?.column, reach = wordsWidth * (.5 - CALLOUT_OVER);
+  const slide = at => inside(column ? Math.min(Math.max(at, Math.min(x, column.left - reach)), Math.max(x, column.right + reach)) : at);
+  const wanted = head ? home.y - head.rise - CALLOUT_CLEAR - head.wordsHeight / 2 : home.y - home.size * .92;
+  const limit = size * .7, y = Math.max(limit, wanted);
+  const type = Math.max(14, Math.min(20, Math.round(home.size * .13)));
+  // The column it searched within goes back with the place, for the view to keep and a test to read.
+  const spot = { x, y, size, type, place: 'above', column: head?.column ?? null };
+  if (!head?.covers || wanted >= limit) return spot;
+  const covered = at => head.covers({ left: at - wordsWidth / 2, right: at + wordsWidth / 2, top: y - head.wordsHeight / 2, bottom: y + head.wordsHeight / 2 });
+  const found = nearestClear(x, x >= home.x ? 1 : -1, covered, slide, fieldWidth);
+  return { ...spot, x: found, place: found === x ? 'above' : 'beside' };
+}
+
+// The nearest place to `x` that `covered` finds clear, outward in `CALLOUT_STEP` px steps, the `open` side first on a
+// tie: the side of the head the word stands on, unless the field's edge turned it. `slide` keeps a place where it may
+// stand; a side it stopped is not tried again. With no clear place, the least covered one.
+function nearestClear(x, open, covered, slide, travel) {
+  let best = { x, covered: covered(x) };
+  const ends = [false, false];
+  for (let step = CALLOUT_STEP; best.covered && step <= travel; step += CALLOUT_STEP) {
+    for (const [side, sign] of [open, -open].entries()) {
+      if (ends[side] || !best.covered) continue;
+      const at = slide(x + sign * step), cover = covered(at);
+      ends[side] = at !== x + sign * step;
+      if (cover < best.covered) best = { x: at, covered: cover };
+    }
+    if (ends[0] && ends[1]) break;
+  }
+  return best.x;
+}
+
+// The span across of a figure's outer rim at rest, its column in its row: the visible box of its art (`bounds`, left,
+// top, right, bottom in the texture) about its feet (`ground`), at its scale, grown as the rim is (`growth`), mirrored
+// for a figure drawn flipped.
+/**
+ * @param {number} homeX
+ * @param {{ bounds: readonly number[], ground: readonly number[] }} art
+ * @param {number} scale
+ * @param {boolean} flipped
+ * @param {number} growth
+ */
+export function rimColumn(homeX, art, scale, flipped, growth) {
+  const edges = [art.bounds[0], art.bounds[2]].map(edge => homeX + (edge - art.ground[0]) * scale * growth * (flipped ? -1 : 1));
+  return { left: Math.min(...edges), right: Math.max(...edges) };
+}
+
+// Where a point of the field falls in a figure's texture: `dx`, `dy` from the figure's feet (its image's place), at its
+// `scale`, the image's origin and size as Phaser holds them. A figure drawn flipped is mirrored about the other side of
+// its origin: Phaser's renderer adds `-realWidth + 2 × displayOriginX` before flipping (`TransformerImage`), so its
+// feet stay on the texture's `(1 - originX) × width`, which for an opponent is its art's own ground.
+/**
+ * @param {number} dx
+ * @param {number} dy
+ * @param {number} scale
+ * @param {{ originX: number, originY: number, width: number, height: number, flipped: boolean }} image
+ */
+export function textureAt(dx, dy, scale, image) {
+  const anchor = (image.flipped ? 1 - image.originX : image.originX) * image.width;
+  return { u: anchor + dx / scale * (image.flipped ? -1 : 1), v: image.originY * image.height + dy / scale };
+}
+
+// How far to shift a row of words (`left` to `right`, a plaque over a creature) so it stands whole inside the field
+// (`fieldLeft` to `fieldRight`) with `margin` px to spare: the least shift, sideways only. A row wider than the field
+// keeps its start readable.
+export function insideShift(left, right, fieldLeft, fieldRight, margin = 4) {
+  if (left < fieldLeft + margin) return fieldLeft + margin - left;
+  if (right > fieldRight - margin) return Math.max(fieldLeft + margin - left, fieldRight - margin - right);
+  return 0;
 }
