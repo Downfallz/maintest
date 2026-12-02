@@ -359,7 +359,6 @@
     "390 round-end: doubled overlaps #help-open | #timeline > li > button",
     "390 round-end: doubled overlaps #history-open | #timeline > li > button",
     "390 round-end: doubled overlaps #home-menu-toggle | #timeline > li > button",
-    "390 round-end: doubled overlaps #opponent-open | #timeline > li > button",
     "390 round-end: doubled overlaps #recap-open | #order-open",
     "390 round-end: doubled overlaps #settings | #timeline > li > button",
     "390 round-end: forced icons #actor-layer > button",
@@ -416,6 +415,7 @@
     "~ 390 order-of-play: doubled overlaps #recap-open | #timeline > li > button",
     "~ 390 order-of-play: spacing overlaps #order-open | #timeline > li > button",
     "~ 390 phase-tip: spacing overlaps #help-rules | #help-mute",
+    "~ 390 round-end: doubled overlaps #opponent-open | #timeline > li > button",
     "~ 390 second-round: doubled overlaps #planning-choices > div > div > button | #planning-choices > section > div > article > header > button",
     "~ 390 targets: spacing clipped #actor-layer > button > span",
     "~ 390 tempo-sheet: doubled overlaps #planning-choices > div > div > button | #planning-choices > section > div > article > header > button"
