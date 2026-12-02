@@ -814,15 +814,15 @@
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 1306px) {
   .battle-page[data-home="member"] .home-header {
     position: absolute; top: env(safe-area-inset-top); left: auto; right: env(safe-area-inset-right);
-    width: auto; height: 46px; min-height: 0; background: transparent; border: 0;
+    width: auto; height: 46px; min-height: 0; gap: 4px; padding: 0 4px; background: transparent; border: 0;
   }
   .battle-page .home-header .brand, .battle-page .home-menu-toggle > span:last-child,
   .battle-page .home-header #account-name { display: none; }
   .battle-page .home-header .home-navigation { left: auto; right: 0; width: min(360px, calc(100vw - 24px)); }
   .battle-page .home-header .account-menu { left: auto; right: 0; }
-  /* The menu and the account hold 44 px each in the bar's 104 px, 4 px apart and from its ends; the bell is in the
-     menu here (#1324). The header's own 12 px padding and 14 px gap took 128 px, and the menu lay on Settings. */
-  .battle-page[data-home="member"] .home-header { gap: 4px; padding: 0 4px; }
+  /* The menu and the account hold 44 px each in the bar's 104 px, 4 px apart and from its ends (the header's gap
+     and padding above); the bell is in the menu here (#1324). The header's own 12 px padding and 14 px gap took
+     128 px, and the menu lay on Settings. */
   .battle-page[data-home="member"] .home-menu-toggle { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
   .battle-page[data-home="member"] .home-header .account-chip { min-width: 44px; min-height: 44px; padding: 4px; justify-content: center; }
   .battle-page[data-home="member"] .hud-top { padding-right: 104px; }
