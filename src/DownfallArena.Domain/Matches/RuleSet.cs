@@ -92,7 +92,8 @@ public sealed record RuleSet
         ArgumentOutOfRangeException.ThrowIfLessThan(teamSize, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(teamSize, MatchFormat.MaxTeamSize);
         ArgumentOutOfRangeException.ThrowIfNegative(energyPerRound);
-        ArgumentOutOfRangeException.ThrowIfNegative(evolutionPicksPerOpportunity);
+        // A rule set without a pick would still name its mutation rounds, and each would offer nothing (#1325).
+        ArgumentOutOfRangeException.ThrowIfLessThan(evolutionPicksPerOpportunity, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(roundCap, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(firstEvolutionRound, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(evolutionInterval, 1);

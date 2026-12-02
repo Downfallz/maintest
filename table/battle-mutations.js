@@ -44,14 +44,22 @@ function gapWords(interval) {
 // host caps at the creatures that can take a pick. With no gap served the schedule is left out and the count stands
 // alone. Once every pick is sent there is no schedule left to plan with; a pick sent with more to give keeps the
 // short form to what changed.
-function firstLine(sent, spent, left, gap) {
+// The schedule's part, as a sentence and as a label. On the last mutation round (`last`, the host naming none after
+// it) it says so rather than promise another one in `gap` rounds (#1325). Nothing when no gap is served.
+function scheduleWords(gap, last) {
+  if (last) return { sentence: 'This is the last mutation round.', label: 'Last mutation round' };
+  if (gap) return { sentence: `A mutation round comes ${gap}.`, label: `Mutation round ${gap}` };
+  return { sentence: '', label: '' };
+}
+function firstLine(sent, spent, left, gap, last) {
   const picks = `${count(left, 'pick')} left`;
   let full = `${picks}.`, short = picks;
   if (sent) { full = left ? `Pick sent · ${picks}.` : 'Pick sent.'; short = left ? `Pick sent · ${picks}` : 'Pick sent'; }
   else if (!spent && left > 1) full = `Your team has ${count(left, 'pick')}, each for a different creature.`;
   else if (!spent && left) full = `Your team has ${count(left, 'pick')}.`;
-  if (gap && (!sent || left)) full = `A mutation round comes ${gap}. ${full}`;
-  if (gap && !sent) short = `Mutation round ${gap} · ${short}`;
+  const { sentence, label } = scheduleWords(gap, last);
+  if (sentence && (!sent || left)) full = `${sentence} ${full}`;
+  if (label && !sent) short = `${label} · ${short}`;
   return { full, short };
 }
 // Fewer picks than creatures that could take one: the player chooses which mutate now.
@@ -83,6 +91,8 @@ export function pickPlan(view, sent = null, interval = null) {
   const spent = allies.filter(one => picked.has(one.id)).length;
   const open = allies.filter(one => one.isAlive !== false && !picked.has(one.id) &&
     (offer?.creatures?.find(option => option.creature === one.id)?.availableTiers?.length ?? 0) > 0).length;
-  const { full, short } = firstLine(sent, spent, left, gapWords(interval));
+  // The host says "none after this one" with a null: a board that carries no such field says nothing.
+  const last = view?.board?.followingEvolutionRound === null;
+  const { full, short } = firstLine(sent, spent, left, gapWords(interval), last);
   return { spent, left, open, full, short, rule: pickRule(open, left), rules: left > 0 ? '/rules#evolution' : null };
 }

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { creatureInspection, creatureCues, creatureSpoken, spokenCues } from './battle-inspection.js';
+import { learnedFrom } from './battle-spellbook.js';
 const catalogue = { cards: [
   { id: 'strike', name: 'Strike', cost: 0, type: 'Offense', targeting: 'One enemy', effects: ['Damage 4'], casterEffects: ['Gain 1 energy'], critical: '20%', criticalThreshold: 17, criticalNote: 'Double damage' },
   { id: 'secret', name: 'Not known yet' },
@@ -87,4 +88,12 @@ test('a target says its target state once, not a second time as what a press doe
 });
 test('a creature offered a mutation says a press chooses a mutation for it', () => {
   assert.match(creatureSpoken(fielded, { offered: true }), / Choose a mutation for this creature\.$/);
+});
+
+// "Learned from" is written once (#1325): the inspection names a spell's sources as the spell detail does.
+test('a spell\'s sources in the inspection are the spell detail\'s learned-from', () => {
+  const creature = { ...one, acquiredTiers: ['root', 'gone', 'root', 'cap'], knownSpells: ['strike', 'secret'] };
+  const model = creatureInspection(creature, [creature], catalogue);
+  for (const spell of model.spells) assert.deepEqual(spell.sources, learnedFrom(creature.acquiredTiers, catalogue, spell.id));
+  assert.deepEqual(model.spells.find(spell => spell.id === 'strike').sources, ['Brute']);
 });

@@ -15,6 +15,7 @@ apocalyptic battle; the words carry that fantasy and stay short, plain and easy 
 | Tier prerequisite graph | Talent atlas | **Mutation Tree** | **Arbre des mutations** |
 | Tier `level` | Tier (Tier 2) | **Stage** (Stage II) | **Stade** (Stade II) |
 | Evolution | Evolution | **Evolution** | **Évolution** |
+| Evolution opportunity (a Round the Rule set's schedule gives picks) | Evolution round | **mutation round** | **round de mutation** |
 | Speed (`Speed` choice) | Speed | **Tempo** | **Tempo** |
 | `Speed.Quick` | Quick | **Instinct** | **Instinct** |
 | `Speed.Standard` | Standard | **Precision** | **Précision** |
@@ -82,7 +83,7 @@ Tie order, Spells, Activation, Cleanup): the table shows a step under its phase,
 | Combat | Spells (Intent selection), then Activation: the timeline is walked slot by slot. |
 | Round end | Cleanup: conditions count down, then the next round begins. |
 
-A round whose Command phase offers mutations is a **mutation round** (French: **round de mutation**), the
+A round whose Command phase offers mutations is a **mutation round** (the table above gives the French), the
 rulebook's word: `This is a mutation round.`, `Next mutation round: 5`. The host names it (`NextEvolutionRound`, and
 `FollowingEvolutionRound` once this round's mutations are revealed); a page never works the schedule out.
 

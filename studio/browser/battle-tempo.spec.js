@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { returningBattlePlayer } from './battle-help-fixture.js';
 import { fitsViewport } from './fit.js';
 import { decided, drawnFor } from './decision.js';
-import { servePageArt } from './battle-spells-fixture.js';
+import { rowsBesideDetail, servePageArt } from './battle-spells-fixture.js';
 test.beforeEach(returningBattlePlayer);
 const creature = id => ({ id, name: `Creature ${id}`, health: 20, maxHealth: 20, energy: id + 2, isAlive: true, conditions: [], knownSpells: ['strike'], acquiredTiers: id === 1 ? ['brute'] : [] });
 async function mount(page, ids = [1, 2, 3], { visual = null, art = true } = {}) {
@@ -260,6 +260,9 @@ test('a reference spell\'s (i) opens its card in full with the reference\'s chip
   // In the card's top right corner, inside it, and over none of its words.
   const inset = card.x + card.width - (button.x + button.width); expect(inset).toBeGreaterThanOrEqual(0); expect(inset).toBeLessThan(8); expect(Math.abs(card.y - button.y)).toBeLessThan(8);
   for (const part of ['.spell-card-name', '.spell-card-chips']) { const box = await strike.locator(part).boundingBox(); expect(box.x + box.width, part).toBeLessThanOrEqual(button.x + 12); }
+  // A row under the head that the (i) still reaches keeps clear of its drawing too (#1325).
+  const beside = await rowsBesideDetail(strike);
+  for (const row of beside.rows) expect(row.right, `${row.name} ends before the (i)'s drawing`).toBeLessThanOrEqual(beside.drawing + 0.5);
   await open.focus(); await page.keyboard.press('Enter');
   const detail = page.locator('#spell-detail-dialog');
   await expect(detail).toHaveJSProperty('open', true);

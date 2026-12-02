@@ -1,6 +1,6 @@
 # Plan: the match's frame after F6
 
-Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 to M5 are built; M6 and M7 are not.
+Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 to M6 are built; M7 is not.
 
 ## What the owner asked for
 
@@ -27,7 +27,7 @@ uses their tools: `/ux-pass`, `/battle-pass`, `scripts/ux/journey.mjs`, `scripts
 | The short landscape header (#1324) | `@media (orientation: landscape) and (max-height: 500px) and (max-width: 1306px)` (`table/battle.css`, line 799) keeps `padding-right: 104px` for the menu and the account; with the bell the three take about 166 px. `battle-density.spec.js` reads 1280 by 480 docked only. |
 | The spell detail's choices (#1325) | Settled by the owner on 2026-12-01: five kept, one change, drop the face's `title = spell.name` (`battle/src/spellbook.ts`, line 21). |
 | The reviewers' leftovers (#1325) | `firstLine` (`table/battle-mutations.js`) does not read `followingEvolutionRound === null`. The (i) may lie over a compact card's second row. `.spell-availability:last-child` does not keep clear of it. "Learned from" is built twice (`learnedFrom` in `table/battle-spellbook.js`, `sources` in `table/battle-inspection.js`). The detail's close listener runs after the family's. `#aebbb4` is written 11 times in `table/battle.css` where `--muted` exists. |
-| Zero picks (#1325) | `RuleSet.Create` accepts `evolutionPicksPerOpportunity = 0` (`src/DownfallArena.Domain/Matches/RuleSet.cs`, line 95); `PlayerBoardStateProjection.MutationRounds` names the rounds from the schedule alone. No shipped rule set has zero picks. |
+| Zero picks (#1325) | `RuleSet.Create` accepted `evolutionPicksPerOpportunity = 0` (`src/DownfallArena.Domain/Matches/RuleSet.cs`, line 95); `PlayerBoardStateProjection.MutationRounds` names the rounds from the schedule alone. No shipped rule set has zero picks. Refused since M6. |
 | The rulebook and the words (#1325) | `rules/fr/03-the-round.md`, line 110, says "un par créature"; the English says "each for a different creature". "round de mutation" is in a paragraph of `docs/domain/player-terminology.md`, not in its table. |
 | The briefs' style (#1325) | First person in `docs/art/journeys/windows.md` and `match.md`, three sentences over forty words. |
 | The reads not done (#1325) | The `ux-designer` has not read the phones' film of `mutation-pick`, `mutation-tree`, `mutation-followed`. The spell detail was not filmed again after the critique. 620 to 759 px is held by specs, filmed nowhere. |
@@ -175,6 +175,27 @@ Seven stages. The walk changes first, since every later stage films with it and 
    `docs/domain/game-rules.md` says so. The briefs in the docs' voice. Tests: one per fix in
    `battle-spellbook.spec.js`, `battle-mutations` and the node tests; a Domain or Application test for zero picks; the
    `rules-keeper` and the `copy-editor` on the diff.
+
+   *Built (2026-12-02)*: a face of the spell choice no longer carries the spell's name as its `title`, so a resting
+   mouse gets the detail alone. On the last mutation round (the board's `followingEvolutionRound` is null) the pick's
+   first line says `This is the last mutation round.`, and its label `Last mutation round`, instead of promising
+   another in two rounds. A face without effect lines ends on its availability, which now keeps clear of the (i). On
+   a compact card the row under the head keeps clear of it too: it ran 22 px under the drawing on a mutation's preview
+   and on the Tempo sheet's reference, at every width, a short targeting line included. "Learned from" is built once,
+   by `learnedFrom`, which the inspection now calls. The detail's close listener is caught on the way down, so it
+   runs before the family's; no walk or spec found a focus a player sees move without it, so the spec holds the order
+   alone. `#aebbb4` is `--muted` in `table/battle.css`, which lifts the idle crit chip's hint to AAA: its line is cut
+   from the access list at 320 and 390 px (question 8 kept it at AA; the token settled it); the mutation reveal's canvas keeps it in
+   `battle/src/mutation-reveal.ts`, since a canvas reads no CSS variable.
+
+   `RuleSet.Create` refuses a rule set without a pick, and `docs/domain/game-rules.md` says so. The French Mutation
+   card says the picks go to different creatures. `mutation round` and `round de mutation` are a row of the
+   terminology's table, in lower case: `terminology.test.js` accepts a lower-case term at the start of a label (`Mutation
+   round every 2 rounds`), but not a capital inside one. The briefs' first person is gone, and three long sentences are
+   cut. A table recorded with zero picks, which no shipped rule set or scenario has, is now refused when it is read
+   (`RecordedRules`, `ScenarioFile`), as any other invalid rule set. Tests: `RuleSetTests`, `battle-mutations.test.js`, `battle-inspection.test.js`, `terminology.test.js`;
+   `battle-spellbook.spec.js` (no title, the close's order, the last row clear), `battle-tempo.spec.js` and
+   `battle-mutations.spec.js` (the row under a compact head clear).
 7. **M7, the reads and the tools.** The `ux-designer` reads the phones' film of the mutation windows against F3's
    briefs; the spell detail filmed again at 390 and 1280 px; one walk at 700 px. `access.mjs` learns what covers what
    (question 7); the walk prints the unsteady lines it met, so the nightly's log names them. Tests: `node --test` on

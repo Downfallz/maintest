@@ -83,6 +83,22 @@ test('a sent pick counts its creature as picked and the budget as one less befor
   assert.equal(pickPlan(fresh, { pass: true }, 2).left, 0);
   assert.equal(pickPlan(fresh, { pass: true }, 2).full, 'Pick sent.');
 });
+// The host names no mutation round after this one (the board's followingEvolutionRound is null): the line does not
+// promise another one in two rounds (#1325, M6). A board without the field says nothing, as mutationSchedule reads it.
+test('the last mutation round says it is the last, not that another comes', () => {
+  const last = { ...fresh, board: { ...fresh.board, roundNumber: 5, nextEvolutionRound: 5, followingEvolutionRound: null } };
+  const plan = pickPlan(last, null, 2);
+  assert.equal(plan.full, 'This is the last mutation round. Your team has 2 picks, each for a different creature.');
+  assert.equal(plan.short, 'Last mutation round · 2 picks left');
+  const sent = pickPlan(last, { creature: 1, tier: 'root' }, 2);
+  assert.equal(sent.full, 'This is the last mutation round. Pick sent · 1 pick left.');
+  assert.equal(sent.short, 'Pick sent · 1 pick left');
+  assert.equal(pickPlan(last, { pass: true }, 2).full, 'Pick sent.');
+  const unknown = { ...fresh, board: { ...fresh.board, roundNumber: 5, nextEvolutionRound: 5 } };
+  assert.match(pickPlan(unknown, null, 2).full, /^A mutation round comes every 2 rounds\./);
+  const more = { ...fresh, board: { ...fresh.board, roundNumber: 5, nextEvolutionRound: 5, followingEvolutionRound: 7 } };
+  assert.match(pickPlan(more, null, 2).full, /^A mutation round comes every 2 rounds\./);
+});
 test('recorded picks, defeated creatures and creatures without offers are not open for a pick', () => {
   const plan = pickPlan(view);
   assert.deepEqual([plan.spent, plan.left, plan.open], [1, 1, 1]);

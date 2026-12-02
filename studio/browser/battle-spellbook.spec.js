@@ -19,9 +19,10 @@ async function mount(page, kind = 'Intent') {
   const cards = ids.slice(0, -1).map((id, index) => ({ id, visual: index === 0 ? { portrait: 'focus' } : null, name: index === 0 ? 'Focus' : `The exceptionally long ${['bone strike', 'protective ward', 'ritual of recovery'][index % 3]} ${index}`,
     type: ['Offensive', 'Defensive', 'Passive'][index % 3], creatureClass: ['Brawler', 'Scoundrel', 'Sorcerer'][index % 3],
     cost: index === 0 ? 0 : index === 2 ? 7 : 2, critical: index % 2 ? '20%' : '0%', criticalThreshold: index % 2 ? 17 : null, targeting: 'One creature in the host offer',
-    effects: ['A detailed effect that remains readable in the full reference.'], casterEffects: ['A separate effect on the caster.'], criticalNote: 'Critical note from the served catalogue.',
+    // The last card has no effect line: its availability is the face's last row (#1325).
+    effects: index === 17 ? [] : ['A detailed effect that remains readable in the full reference.'], casterEffects: index === 17 ? [] : ['A separate effect on the caster.'], criticalNote: 'Critical note from the served catalogue.',
     // The host's numbers of each line (CardMark.Figures): what a face in its column shows beside the stat's icon.
-    marks: index === 4 ? null : index === 5 ? [{ kind: 'Unmarked', onCaster: false, figures: '9' }, { kind: 'Unmarked', onCaster: true, figures: '9' }]
+    marks: index === 17 ? [] : index === 4 ? null : index === 5 ? [{ kind: 'Unmarked', onCaster: false, figures: '9' }, { kind: 'Unmarked', onCaster: true, figures: '9' }]
       : [{ kind: 'Damage', onCaster: false, figures: '3' }, { kind: 'EnergyGain', onCaster: true, figures: '+1' }] }));
   page.on('pageerror', error => state.errors.push(error.message));
   // The host's change notice, so a test refreshes the seat now instead of waiting out the 5 s poll.
@@ -257,7 +258,9 @@ for (const tempo of ['Standard', 'Quick']) test(`at ${tempo === 'Quick' ? 'Insti
     await expect(chip).toHaveClass(/is-idle/);
     await expect(chip.locator('.spell-card-sr')).toHaveText(' crit at Precision');
     await expect(spell(page, 'spell-2')).toHaveAccessibleName(/35% crit at Precision/);
-    expect(await chip.evaluate(node => getComputedStyle(node).color)).toBe('rgb(174, 187, 180)');
+    // The page's muted token, not a raw shade beside it (#1325).
+    expect(await chip.evaluate(node => { const probe = document.createElement('span'); probe.style.color = 'var(--muted)'; node.append(probe); const muted = getComputedStyle(probe).color; probe.remove(); return [getComputedStyle(node).color, muted]; }))
+      .toEqual(['rgb(173, 184, 189)', 'rgb(173, 184, 189)']);
   } else {
     await expect(chip).not.toHaveClass(/is-idle/);
     await expect(chip.locator('.spell-card-sr')).toHaveText(' crit');
@@ -279,7 +282,7 @@ test('each face carries an (i) of 44 px in its bottom right corner, named by its
   await expect(info(page, 'spell-0')).toHaveAttribute('aria-haspopup', 'dialog'); await expect(info(page, 'spell-0')).toHaveAttribute('aria-expanded', 'false');
   // The (i) is a sibling of the face's button, after it: a button holds no button, and the face is read first.
   expect(await info(page, 'spell-3').evaluate(node => node.previousElementSibling.dataset.spell)).toBe('spell-3');
-  for (const id of ['spell-0', 'spell-3', 'spell-5', 'unknown-spell']) {
+  for (const id of ['spell-0', 'spell-3', 'spell-5', 'spell-17', 'unknown-spell']) {
     await spell(page, id).scrollIntoViewIfNeeded();
     const [face, button] = await Promise.all([spell(page, id).boundingBox(), info(page, id).boundingBox()]);
     expect(button.width).toBe(44); expect(button.height).toBe(44);
@@ -297,13 +300,22 @@ test('each face carries an (i) of 44 px in its bottom right corner, named by its
       return rects.filter(([rect]) => rect.width > 1 && rect.height > 1 && rect.right > box.x && rect.bottom > box.y && rect.left < box.x + box.width && rect.top < box.y + box.height).map(([, what]) => what);
     }, drawing);
     expect(under, `${id}: nothing shown under the (i)'s drawing`).toEqual([]);
+    // The face's last row keeps clear of the drawing whatever its words, a poll's longer availability included.
+    const last = await spell(page, id).locator('.spell-card > :last-child').evaluate(node => {
+      const style = getComputedStyle(node); return { name: node.className, right: node.getBoundingClientRect().right - Number.parseFloat(style.paddingRight) - Number.parseFloat(style.borderRightWidth) };
+    });
+    expect(last.right, `${id}: the last row (${last.name}) ends before the (i)'s drawing`).toBeLessThanOrEqual(drawing.x + 0.5);
   }
+  await expect(spell(page, 'spell-17').locator('.spell-card > :last-child')).toHaveClass(/spell-availability/);
+  // A resting mouse gets the detail alone, not the browser's tooltip too: no face carries a title (#1325).
+  await expect(page.locator('#combat-spells .combat-spell[title]')).toHaveCount(0);
   // A face that cannot be cast keeps its (i): its words are still read.
   await expect(spell(page, 'spell-1')).toBeDisabled(); await expect(info(page, 'spell-1')).toBeEnabled();
   expect(h.writes).toEqual([]); expect(h.errors).toEqual([]);
 });
 test('the (i) opens the card in full over the choice without picking the spell, holds the focus and gives it back', async ({ page }) => {
   const h = await mount(page);
+  await page.evaluate(() => { window.focusAtClose = []; document.getElementById('spell-detail-dialog').addEventListener('close', () => window.focusAtClose.push(document.activeElement?.dataset.spellDetail ?? document.activeElement?.tagName)); });
   await info(page, 'spell-3').focus(); await page.keyboard.press('Enter');
   await expect(detail(page)).toHaveJSProperty('open', true);
   expect(await detail(page).evaluate(node => node.matches(':modal'))).toBe(true);
@@ -330,6 +342,21 @@ test('the (i) opens the card in full over the choice without picking the spell, 
   await expect(detail(page)).toHaveJSProperty('open', false); await expect(info(page, 'spell-3')).toBeFocused();
   await expect(info(page, 'spell-3')).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', true);
+  // A poll draws the face and its (i) again while the detail is open: the focus goes straight back to the new (i).
+  // The detail's own close runs before the family's (#1325): the listener added below at load stands for it. Only that
+  // order is held; no focus a player sees differs without it.
+  await info(page, 'spell-3').click(); await expect(detail(page)).toHaveJSProperty('open', true);
+  const before = await info(page, 'spell-3').elementHandle();
+  h.view.guidance = [...h.view.guidance, { spell: 'spell-3', cost: 5 }]; await notify(page);
+  await expect(spell(page, 'spell-3').locator('.spell-chip-cost')).toContainText('5');
+  expect(await before.evaluate(node => node.isConnected)).toBe(false);
+  await page.evaluate(() => { window.focusedOnClose = []; document.addEventListener('focusin', event => window.focusedOnClose.push(event.target.id || event.target.dataset.spellDetail || event.target.tagName)); });
+  await page.keyboard.press('Escape');
+  await expect(detail(page)).toHaveJSProperty('open', false); await expect(info(page, 'spell-3')).toBeFocused();
+  expect(await page.evaluate(() => window.focusedOnClose)).toEqual(['spell:spell-3']);
+  // A close listener added at load, as the window family's is, finds the focus already back on the (i). This is the
+  // check that fails when the detail's listener runs last.
+  expect(await page.evaluate(() => window.focusAtClose)).toEqual(['spell:spell-3', 'spell:spell-3']);
   // Close closes it too, and a starting spell says no source rather than one the host did not serve.
   await info(page, 'spell-5').click(); await expect(detail(page).locator('.spell-card-name')).toContainText('ritual of recovery 5');
   await expect(detail(page).locator('.spell-card-source')).toHaveCount(0);

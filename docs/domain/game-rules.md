@@ -32,7 +32,8 @@ listed in [spells.md](spells.md).
   then orders their own Creatures among their places in the tie (ADR 0063). A tie order must name every
   Creature of the Player's ties once, and only those. The `RuleSet` value object carries team size, energy per
   round, evolution picks per opportunity, the first evolution round and the interval between opportunities,
-  the round cap, and the critical multiplier (ADR 0056).
+  the round cap, and the critical multiplier (ADR 0056). It gives at least one pick per opportunity: a rule set
+  with none would name mutation rounds that offer nothing, and is refused.
 
 - Combat rules (phase 6): an intent is valid for an own, living, unstunned creature that knows the spell, whatever
   its energy: the price is checked when its slot comes up (ADR 0107); the sub-phase completes when every creature on the timeline has one. Binding targets checks the

@@ -16,7 +16,7 @@ At 390 the walk films `result-read` before `order-of-play`; at 320 after it.
 F3's additions (the mutation round announced) were written from the same walk on `main` at `5608255`,
 `node scripts/ux/journey.mjs match --out <folder>` and `node scripts/ux/journey.mjs windows --out <folder>`, both
 sheets read at 320 by 568 and 390 by 844 with their measures. No strip, no `--paint`, and no wide film: the walk films
-320 and 390 only, so every word this brief gives from 620 or 760 px is read in the code and in my reckoning of the
+320 and 390 only, so every word this brief gives from 620 or 760 px is read in the code and reckoned from the
 room, not seen (F5 walked it at 1280 px since: "The match at 1280 px", below). Round 1 is a mutation round and round 2 the round before
 one, so `upkeep` films the mutation round's start receipt and `second-round` the round before.
 
@@ -389,8 +389,8 @@ Under less motion it jumps.
 ### Left
 
 - The side line under 360 px drops the tempo and the initiative: a choice for the owner.
-- The tie said first in the turn order's card, and the card taking four lines on a phone (#1305): my
-  recommendation. The owner may prefer it last, as before, with the shorter counts at 320; then the longest order
+- The tie said first in the turn order's card, and the card taking four lines on a phone (#1305): the
+  brief's recommendation. The owner may prefer it last, as before, with the shorter counts at 320; then the longest order
   still loses its tie at 320 by 568.
 
 ## An action read (`result-read`)
@@ -639,10 +639,10 @@ plaques, never again in the bar (the owner, 2026-11-30, after F5 found it said t
 - **Before 2026-11-30**: the bar said the count (`+2` behind the energy drawing, `2 ENDED`; `+2 ENERGY EACH`,
   `2 CONDITIONS ENDED` from 760 px), as F2 built it: the same words as the receipt beside it.
 
-**The mutation round, announced (F3).** The page's two facts, read from the host: `now`, the board's
-`nextEvolutionRound` is the board's round; `soon`, it is the board's round plus one. "Revealed" is the board's step past
-Evolution on a mutation round (`board.subPhase` is neither `Evolution` nor a step of the round's start): from then on
-"the next one" is `followingEvolutionRound`. None of these is shown while the table waits for players, in a replay,
+**The mutation round, announced (F3).** The page reads two facts from the host. `now`: the board's
+`nextEvolutionRound` is the board's round. `soon`: it is the board's round plus one. "Revealed" is the board's step
+past Evolution on a mutation round, where `board.subPhase` is neither `Evolution` nor a step of the round's start.
+From then on "the next one" is `followingEvolutionRound`. None of these is shown while the table waits for players, in a replay,
 or once the match is over. The numbers below are round 2 and 3 of the walk's rule set (an interval of 2); every number
 is a served one.
 
@@ -745,7 +745,7 @@ records), only its eyebrow's word changing.
   `ROUND START`, `ROUND END`), so what follows is the history of the choice. Short forms under 760 px rather than a wider cell or a
   second line: a wider cell moves the opponent and the tools twice a round (#999), and at 390 the bar still holds
   History, so its slack is small; a second line does not fit the bar's 44 px under the number at 11 px. The start's `+2` drawn with the
-  `energy` drawing rather than `+2 EN`, which is my recommendation; `+2 EN` is the plaques' text form and fits too,
+  `energy` drawing rather than `+2 EN`, the brief's recommendation; `+2 EN` is the plaques' text form and fits too,
   if the owner prefers a word to a drawing. `2 ENDED` leaves the noun to the dock's card beside it ("Round end",
   "2 conditions ended") and to the button's name.
 - The end is filmed by no screen of the walk: the walk gains a screen at a round's end, or a strip of the end's

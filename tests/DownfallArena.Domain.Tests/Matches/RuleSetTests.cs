@@ -144,6 +144,14 @@ public sealed class RuleSetTests
         rules.NextEvolutionRound(2).ShouldBe(2);
     }
 
+    /// <summary>
+    /// A rule set with no pick would still name its mutation rounds, which then offer nothing: the schedule is
+    /// the rule set's, so a rule set that gives no pick is no rule set (#1325, M6).
+    /// </summary>
+    [Fact]
+    public void A_rule_set_that_gives_no_evolution_pick_is_refused() =>
+        Should.Throw<ArgumentOutOfRangeException>(() => RuleSet.Create(3, 2, 0, 30, 2.0));
+
     [Theory]
     [InlineData(0, 2, 2, 30, 2.0)]
     [InlineData(3, -1, 2, 30, 2.0)]
