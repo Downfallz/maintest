@@ -299,6 +299,24 @@ The critique found the actor's entry cut by the forward arrow beside the docked 
 arrows, it now centres the actor again when the row's width changes and the actor no longer stands whole in it. The
 wheel and a press are read in the specs (`battle-order.spec.js`), not seen on a still.
 
+**M7, the match at 700 by 900** ([the match's frame after F6](../match-frame-follow-ups-plan.md)). Read from
+`node scripts/ux/journey.mjs match windows --width 700` on the branch of M7, from `main` at `430fb88`, touch, each screen
+beside its measures. 620 to 759 px was held by specs and filmed nowhere. What holds: the order row has no arrows,
+and the actor's entry is in view. On `targets` the heading shows `Creature 2` alone beside the estimate. Help keeps
+its 1 target under 44 px and Settings its 3, theirs. What breaks:
+
+- **Docked captions wrap** (`mutation-tree`, the pick docked; field about 200 px tall). The back row's names read
+  `Creature` / `3` and `Creature` / `6`, and the tag reads `MUTATION` / `TREE`. "No label leaves its box" is not met.
+- **Back-row captions over front-row figures**, docked (`spell-choice`, `second-round`): `Creature 6` under Creature
+  5's legs, `Creature 3` against Creature 2. `CHOOSING TEMPO` lies on `Creature 1`. The overlaps count 8 on
+  `spell-choice` (4 at 390): one per (i), and four of the field.
+- **The estimate cut** (`targets`): its last line, `Select a legal target to preview its effects.`, is cut at the
+  dock's foot. Creature 3's tag reads `+ Select tar…` while the others are whole.
+- **The round's end shifts the frame** 0.09 (0.06 summed by `second-round`, 0.15 by `round-end`), against the aim of
+  0.1 met on a phone. Its cause was not read.
+- The docked pick leaves about 240 px empty under Inspect creature while the field above it is about 200 px: a
+  phone's sheet height on a taller screen. A layout, not this pass's: the field and the sheet share the height.
+
 ## The order of play revealed (`order-of-play`)
 
 ### Job

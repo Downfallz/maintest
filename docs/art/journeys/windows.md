@@ -71,6 +71,14 @@ critique's after-film (the same two commands on F4's branch) films the hover onc
 `mutation-pick`, `tempo-reference` and `spell-choice` are the header's, measured before any change: F5's, not this
 stage's.
 
+M7 of [the match's frame after F6](../match-frame-follow-ups-plan.md) read three films taken on its branch, from
+`main` at `430fb88` (the branch changes only the walk's tools, no page). The commands:
+`node scripts/ux/journey.mjs windows --out <folder>` (320 by 568 and 390 by 844), the same with `--width 1280`, and
+`node scripts/ux/journey.mjs match windows --width 700` (700 by 900, touch), new in this stage. It read F3's items on
+`mutation-pick`, `mutation-tree` and `mutation-followed` at 320 and 390, and `spell-detail` filmed again after F4's
+critique, with `spell-choice` around it. At 700 it read every screen of both journeys: 620 to 759 px was held by
+specs and filmed nowhere. No strip was taken. Each reading is a line "**M7, read**" under its screen's **Left**.
+
 The pictures counted on each screen (the same walk, read in the page, alike at both widths): the spellbook holds 4
 spells (Strike, Pummel, Focus, Brace) and 4 portraits, 2 in view at its top at 390 and 4 at its foot; the pick 3
 mutations (Brute, Warped, Predator) and no spell portrait on its compact cards; the Mutation Tree 24 mutations on
@@ -325,6 +333,11 @@ None.
   rule set's `evolutionPicksPerOpportunity`, which says 2 to a team of one.
 - **F3, the short form**: a label, not a sentence (`Mutation round every 2 rounds · 2 picks left`, 8 words, about
   250 px at 11 px (reckoned, not measured) in the sheet's 290): the critique reads that it holds one line at 320.
+- **M7, read**: F3's first line is met. At 390 the full form stands under the heading's second line, clear of it,
+  and the rule line reads `3 creatures can mutate: choose which 2 mutate now.` with Rules after it. F3's short form is
+  met: one line at 320, under the sheet's two tools, and the three forms and names stand above the foot. Words 57 and
+  82, as F3 asked. Not filmed: the waiting line (`Pick sent · 1 pick left`) and the last mutation round, since M7 took
+  no strip.
 
 ## The Mutation Tree (`mutation-tree`)
 
@@ -457,6 +470,11 @@ None.
   title has.
 - **F3, at 320 by 568** the band is 64 px under 600 px tall and grows with its line: Choose Brute must stay in the
   detail's first screen (the rule above). The critique reads it at 320.
+- **M7, read**: the line over the pick is met at both widths, in the band on the title's scrim; 125 words at both.
+  At 320 it wraps before `· 2 picks left`. At 390 it wraps inside the count (`· 2` / `picks left`): not met. Each part
+  of the line should wrap whole, the number with its noun (a fix asked). The line over a painting: every text of the
+  band reads on its scrim at 320, yet the measure still counts 2 under the floor (lowest 1.01; none at 390, 700 or
+  1280). Which texts it reads is the measure's to name. Choose Brute at 320: met, whole in the detail's first screen.
 
 ## A mutation followed back onto the field (`mutation-followed`)
 
@@ -608,6 +626,14 @@ The crests appear settled under less motion already.
   sheet's eyebrow says it. The owner may want it kept from 360 px, as a third item on the counts' line.
 - **F3, not filmed**: the reveal's sheet (See is not pressed by the walk), the last mutation round, and the status's
   words: read in the code, held by `battle-growth.spec.js`.
+- **M7, read**: F3's receipt under 360 px is met: four lines at 320 (`Mutations` / `revealed` / `Next mutation` /
+  `round: 3`), no counts. The round is gone at both widths. At 390 the receipt reads `You 2 · Opponent 2`, then
+  `Next mutation round: 3`, each line whole, and the crests stand a line lower, clear of it (overlaps 0). Still not
+  filmed: the reveal's sheet, the last mutation round, the status's words.
+- **M7, read, not F3's**: at 320 the crests are unreadable. The opponent's lie on their own names (`Brute STAGE I`
+  over `Creature 4`, `Warped` over `Creature 6`), and the team's under the opponent row's health (overlaps 2). At
+  700 by 900 the receipt covers both team labels, and Creature 2's crest lies under Creature 3's health and energy.
+  Where a crest stands stays the `battle-designer`'s; it is now asked as a fix, at both widths.
 
 ## The Tempo sheet's spell reference (`tempo-reference`)
 
@@ -1119,6 +1145,14 @@ crossing the panel opens nothing; the script reads it from the token, never a nu
   carries the spell's name as its `title`, so a mouse resting on it gets the detail alone, not the browser's tooltip
   too (built in M6 of `docs/art/match-frame-follow-ups-plan.md`).
 - The crit note states a rule in the catalogue's words (the spellbook's **Left**): the detail shows it unchanged.
+- **M7, read**: filmed again after F4's critique, it agrees. At 320 the portrait is drawn 24 px (undersized 0, was 1).
+  At 390 the sheet stands at the foot, full width, about 178 px tall, under the docked choice. At 1280 the popover
+  stands about 5 px left of the panel, its top level with Pummel's face, about 380 px wide, the field not dimmed.
+  At every width: 26 words, 1 control, 0 overlaps, axe nothing. At 700 it takes the sheet's form, as under 760 px.
+- **M7, read, `spell-choice` around it**: at 1280 the walk's mouse rests on Strike and shows its hover form, with no
+  Close and no backdrop. A browser's tooltip never shows in a screenshot, so M6's dropped `title` is held by
+  `battle-spellbook.spec.js`, not by the film. 110 words at 390 and 122 at 1280; overlaps 4 at 390 (one per (i))
+  and 6 at 1280 (7 on F4's after-film).
 
 ## The order of play, spells face up (`order-revealed`)
 
@@ -1318,6 +1352,9 @@ The family's form (the opening). The portrait's zoom opens and closes at once, a
   the last action are below.
 - The order strip's card (`#order-why`) is the frame's, [the match's brief](match.md); the walk reaches the window
   from it because it is the path a player taps on a phone.
+- **M7, read at 700 by 900**: two words break inside themselves. The Initiative tile reads `INITIATIV` / `E`, and
+  Pummel's name in Known spells reads `Pumm` / `el` beside its two chips. A name is written whole (the spellbook's
+  rule); the tile's label and the card's head should make room (a fix asked). 320 and 390 do not break.
 
 ## The journal (`history`)
 

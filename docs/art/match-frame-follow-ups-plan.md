@@ -1,6 +1,6 @@
 # Plan: the match's frame after F6
 
-Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 to M6 are built; M7 is not.
+Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 to M7 are built.
 
 ## What the owner asked for
 
@@ -200,6 +200,25 @@ Seven stages. The walk changes first, since every later stage films with it and 
    briefs; the spell detail filmed again at 390 and 1280 px; one walk at 700 px. `access.mjs` learns what covers what
    (question 7); the walk prints the unsteady lines it met, so the nightly's log names them. Tests: `node --test` on
    `scripts/ux`.
+
+   *Built (2026-12-02)*: `access.mjs` reads what covers what. Two controls overlap where both are drawn: a control is
+   cut by each ancestor that clips what overflows it and does not hold the other control, so a card scrolled out of
+   the order row no longer meets Order, while two controls of one list scrolled out of view still meet. A control
+   that lies under a pinned head (a sticky box that does not hold it) at every point the two share cannot be pressed
+   there, and is not counted: the Tempo sheet's (i) under its head (question 7). A fixture in `table.access.js` holds
+   the three cases. The access walk at 320 and 390 px found nothing new and 70 lines gone, all overlaps of a clipped
+   or covered control: they are cut from `access-known.json`. Each walk prints the unsteady lines it met
+   (`unsteadyMet`): this walk met 6 of 52. `--width 700` walks the `match` and the `windows` journeys at 700 by 900,
+   touched (`BETWEEN`).
+
+   The `ux-designer` read three films taken on the branch: the phones' `windows`, the same at 1280 px, and `match` and
+   `windows` at 700 px. Its readings are under each screen's **Left** in [`windows.md`](journeys/windows.md) and in
+   [`match.md`](journeys/match.md) ("M7, the match at 700 by 900"). F3 is met on the phones, but for the Mutation Tree's
+   line, which wraps inside its count at 390. The spell detail agrees at 320, 390 and 1280. At 700 px the docked
+   captions wrap and collide, the target estimate is cut, the inspection breaks two words, and the round's end shifts
+   the frame 0.09. The crests over the captions at 320 and 700 are the `battle-designer`'s. These are issues, not
+   this stage's. Left: the actor re-centred at every width once the walk reads clipping (`keepWhole`,
+   `battle/src/order.ts`, the M4 note in #1325).
 
 The owner's hand, outside the stages: accept the two `javascript:S9382` findings in Sonar.
 
