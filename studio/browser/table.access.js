@@ -153,11 +153,14 @@ test('the overlaps read what is drawn and what a pinned head covers, not the rec
       </style></head><body>
       <div id="row"><button id="a">A</button><button id="b">B</button><button id="c">C</button></div><button id="beside">Beside</button>
       <div id="sheet"><div id="head"><button id="tab">Tab</button></div><button id="under">Under</button><div id="tall"></div></div>
-      <button id="one">One</button><button id="two">Two</button></body></html>`);
+      <button id="one">One</button><button id="two">Two</button>
+      <div id="list" style="position: absolute; top: 500px; left: 0; width: 300px; height: 100px; overflow-y: auto">
+        <div style="height: 200px"></div><button id="low">Low</button><button id="lower" style="margin-left: -50px">Lower</button></div></body></html>`);
     // The third card runs 100 px past the row's end, under Beside; the sheet scrolls Under beneath its head.
     await page.evaluate(() => { document.querySelector('#sheet').scrollTop = 60; });
     await page.evaluate(accessKitInPage);
-    expect((await page.evaluate(lossInPage)).overlaps).toEqual(['#one | #two']);
+    // Two controls scrolled out of view in one list still meet: scrolled into view, they do.
+    expect((await page.evaluate(lossInPage)).overlaps).toEqual(['#one | #two', '#low | #lower']);
     // Without the clip and the pin, the same rectangles meet: the check is what tells them apart.
     await page.addStyleTag({ content: '#row { overflow: visible; } #head { position: static; } #sheet { overflow: visible; }' });
     await page.evaluate(() => { document.querySelector('#under').style.top = '-48px'; });

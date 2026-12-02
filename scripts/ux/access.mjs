@@ -62,14 +62,15 @@ export function accessKitInPage() {
   const controls = within => [...within.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])')]
     .filter(node => shown(node) && !node.disabled && !node.closest('[inert]'));
 
-  // What of a box is drawn: its rectangle cut by each ancestor that clips what overflows it, as a card scrolled out
-  // of the order row is (#1325). An ancestor clips a box only when it is on the box's chain of containing blocks: a
-  // static one is passed over by an absolute box, and a fixed box escapes them all.
-  const drawn = node => {
+  // What of a box is drawn beside another: its rectangle cut by each ancestor that clips what overflows it and does
+  // not hold the other, as a card scrolled out of the order row is beside Order (#1325). Two controls in one
+  // scrolling box are not cut by it: scrolled into view, they meet there. An ancestor clips a box only when it is on
+  // the box's chain of containing blocks: a static one is passed over by an absolute box, and a fixed box escapes them all.
+  const drawn = (node, other) => {
     const box = node.getBoundingClientRect();
     let { left, top, right, bottom } = box;
     let position = getComputedStyle(node).position;
-    for (let at = node.parentElement; at && at !== document.body && at !== document.documentElement && position !== 'fixed'; at = at.parentElement) {
+    for (let at = node.parentElement; at && !at.contains(other) && at !== document.body && position !== 'fixed'; at = at.parentElement) {
       const style = getComputedStyle(at);
       const contains = position !== 'absolute' || style.position !== 'static' || style.transform !== 'none';
       if (!contains) continue;
@@ -231,7 +232,7 @@ export function lossInPage() {
   const SAMPLES = [1 / 6, 1 / 2, 5 / 6];
   const meet = (a, b) => {
     if (a.contains(b) || b.contains(a)) return false;
-    const first = drawn(a), second = drawn(b);
+    const first = drawn(a, b), second = drawn(b, a);
     const left = Math.max(first.left, second.left), top = Math.max(first.top, second.top);
     const wide = Math.min(first.right, second.right) - left;
     const tall = Math.min(first.bottom, second.bottom) - top;
