@@ -184,7 +184,8 @@ Seven stages. The walk changes first, since every later stage films with it and 
    and on the Tempo sheet's reference, at every width, a short targeting line included. "Learned from" is built once,
    by `learnedFrom`, which the inspection now calls. The detail's close listener is caught on the way down, so it
    runs before the family's; no walk or spec found a focus a player sees move without it, so the spec holds the order
-   alone. `#aebbb4` is `--muted` in `table/battle.css`; the mutation reveal's canvas keeps it in
+   alone. `#aebbb4` is `--muted` in `table/battle.css`, which lifts the idle crit chip's hint to AAA: its line is cut
+   from the access list at 320 and 390 px (question 8 kept it at AA; the token settled it); the mutation reveal's canvas keeps it in
    `battle/src/mutation-reveal.ts`, since a canvas reads no CSS variable.
 
    `RuleSet.Create` refuses a rule set without a pick, and `docs/domain/game-rules.md` says so. The French Mutation
