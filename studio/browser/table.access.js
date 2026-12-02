@@ -159,9 +159,9 @@ test('the overlaps read what is drawn and what a pinned head covers, not the rec
       <div id="rest" style="position: absolute; top: 620px; left: 0; width: 300px">
         <div style="position: sticky; top: 0; z-index: 2; height: 30px; background: #222"><button id="badge" style="position: absolute; top: 20px; height: 60px">Badge</button></div>
         <button id="next">Next</button></div>
-      <div id="feed" style="position: absolute; top: 700px; left: 0; width: 300px; height: 120px; overflow-y: auto">
+      <div id="feed" style="position: absolute; top: 760px; left: 0; width: 300px; height: 120px; overflow-y: auto">
         <div id="bar" style="position: sticky; top: 0; z-index: 2; height: 80px; background: #222"></div>
-        <div style="height: 40px"></div><button id="b1">B1</button><button id="b2" style="margin-left: -50px">B2</button><div style="height: 400px"></div></div></body></html>`);
+        <button id="b1">B1</button><button id="b2" style="margin-left: -50px">B2</button><div style="height: 400px"></div></div></body></html>`);
     // The third card runs 100 px past the row's end, under Beside; the sheet scrolls Under beneath its head.
     await page.evaluate(() => { document.querySelector('#sheet').scrollTop = 60; document.querySelector('#feed').scrollTop = 40; });
     await page.evaluate(accessKitInPage);

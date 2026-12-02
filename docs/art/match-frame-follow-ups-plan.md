@@ -207,7 +207,7 @@ Seven stages. The walk changes first, since every later stage films with it and 
    sticky box can cover a control. Where the box contains the other control of the pair and covers this one at
    every point the two share, the covered control cannot be pressed there and is not counted: the Tempo sheet's
    (i) under its head (question 7). A sticky box at rest, or one that contains neither control, excuses nothing.
-   A fixture in `table.access.js` holds the five cases. The access walk at 320 and 390 px found nothing new and 67
+   A fixture in `table.access.js` holds the six cases. The access walk at 320 and 390 px found nothing new and 67
    lines gone, all overlaps of a clipped or covered control: they are cut from `access-known.json`. Each walk prints
    the unsteady lines it met (`unsteadyMet`); this walk met 6 of the 52 listed. `--width 700` walks the `match` and
    the `windows` journeys at 700 by 900, touched (`BETWEEN`).

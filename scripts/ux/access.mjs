@@ -63,9 +63,11 @@ export function accessKitInPage() {
     .filter(node => shown(node) && !node.disabled && !node.closest('[inert]'));
 
   // An ancestor that holds even an absolute or a fixed box: a transform, a filter, a perspective, a paint or layout
-  // containment, or the promise of a transform or a filter.
+  // containment (a size container's included, which the computed `contain` does not show), or the promise of a
+  // transform or a filter.
   const holdsAll = style => style.transform !== 'none' || style.filter !== 'none' || style.perspective !== 'none'
-    || /paint|layout|strict|content/.test(style.contain) || /transform|filter|perspective/.test(style.willChange);
+    || /paint|layout|strict|content/.test(style.contain) || /size/.test(style.containerType)
+    || /transform|filter|perspective/.test(style.willChange);
 
   // What of a box is drawn beside another: its rectangle cut by each ancestor that clips what overflows it and does
   // not hold the other, as a card scrolled out of the order row is beside Order (#1325). Two controls in one
@@ -93,10 +95,12 @@ export function accessKitInPage() {
   // moment, in the same task, so the page never draws the change.
   const stuck = box => {
     const value = box.style.getPropertyValue('position'), priority = box.style.getPropertyPriority('position');
+    const styled = box.hasAttribute('style');
     const pinned = box.getBoundingClientRect();
     box.style.setProperty('position', 'static', 'important');
     const flowing = box.getBoundingClientRect();
     if (value) box.style.setProperty('position', value, priority); else box.style.removeProperty('position');
+    if (!styled) box.removeAttribute('style');
     return Math.abs(pinned.top - flowing.top) > 0.5 || Math.abs(pinned.left - flowing.left) > 0.5;
   };
 
