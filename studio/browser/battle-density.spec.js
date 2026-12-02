@@ -178,8 +178,21 @@ test.describe('the round\'s bar on a wide screen', () => {
         if (docked && width <= 900) expect((await bar()).form, `at ${width} px`).toBe('round-short');
         await expect.poll(() => frameReading(page), { message: `at ${width} px, ${docked ? 'docked' : 'at rest'}`, timeout: 10000 }).toMatchObject({ overlaps: [] });
         if (short && !docked) {
-          // The bell's count is drawn on the menu's button, and the menu holds the bell's entry.
+          // The bell's count is drawn on the menu's button, inside its 44 px, and the menu holds the bell's entry.
           await expect(page.locator('#inbox-open')).toBeHidden();
+          const badge = await page.evaluate(() => {
+            const mark = document.getElementById('menu-inbox-badge'); mark.textContent = '2'; mark.hidden = false;
+            const box = mark.getBoundingClientRect(), toggle = document.getElementById('home-menu-toggle').getBoundingClientRect();
+            return mark.checkVisibility() && box.left >= toggle.left - 1 && box.right <= toggle.right + 1 && box.top >= toggle.top - 1 && box.bottom <= toggle.bottom + 1;
+          });
+          expect(badge, 'the count on the menu\'s button').toBe(true);
+          // A tutorial has no notifications, in the bar or in the menu.
+          await page.locator('#battle').evaluate(node => { node.dataset.tutorial = 'first'; });
+          await expect(page.locator('#menu-inbox-badge')).toBeHidden();
+          await page.locator('#home-menu-toggle').click();
+          await expect(page.locator('#inbox-open-menu')).toBeHidden();
+          await page.locator('#home-menu-toggle').click();
+          await page.locator('#battle').evaluate(node => { delete node.dataset.tutorial; });
           await page.locator('#home-menu-toggle').click();
           await expect(page.locator('#inbox-open-menu')).toBeVisible();
           await page.locator('#inbox-open-menu').click();

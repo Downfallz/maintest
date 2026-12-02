@@ -2303,6 +2303,8 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
   .battle-page[data-home="member"] .home-menu-toggle .menu-inbox-badge:not([hidden]) {
     display: inline-grid; position: absolute; top: 2px; right: 0; min-width: 19px; height: 19px; font-weight: 700; box-shadow: 0 0 0 2px var(--paper);
   }
+  /* A tutorial has no use for the notifications (its band takes the bell's place): not in the menu either. */
+  .battle-page:has(#battle[data-tutorial]:not([data-tutorial=""])) .home-header :is(.home-navigation .menu-inbox, .menu-inbox-badge) { display: none; }
 }
 @media (max-width: 419px) and (orientation: portrait) {
   .battle-page[data-home="member"] #battle .hud-top { padding-right: 96px; }

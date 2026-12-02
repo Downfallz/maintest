@@ -158,15 +158,16 @@ Seven stages. The walk changes first, since every later stage films with it and 
    the wheel were not seen on a real mouse or trackpad, only in specs.
 5. **M5, the short landscape header.** The menu, the bell and the account fit at 1280 by 480 (#1324), by the owner's
    answer (question 5). Tests: `battle-density.spec.js` reads 1280 by 480 at rest, and the site's buttons at 44 px
-   under 501 px of height.
+   in a window at most 500 px tall.
 
    *Built (2026-12-01)*: in the short landscape header (a window 500 px tall at most, up to 1306 px wide) the bell
    joins the site menu as it does under 420 px: its count on the menu's button, its Notifications entry in the menu.
-   The bar keeps its 104 px. The header's own 12 px padding and 14 px gap had made the menu and the account 128 px
-   wide, so even without the bell the menu lay on Settings: they now stand 44 px each, 4 px apart and from the ends,
-   100 px in all. `battle-density.spec.js` reads 1280 by 480 at rest and docked, the site's buttons at 44 px at every
-   height, two of them where the header is short, and opens the bell from the menu there. Left: no phone held
-   sideways was filmed; its header is the same rule, held by the specs that read it.
+   The bar keeps its 104 px. The header's 12 px padding and 14 px gap made the menu and the account 128 px wide
+   together, so the menu lay on Settings even without the bell. They are now 44 px each, 4 px apart and 4 px from
+   each end: 100 px in all. A tutorial hides the bell's entry and count in the menu, as it hides the bell.
+   `battle-density.spec.js` reads 1280 by 480 at rest and docked, holds the site's buttons to 44 px at every height,
+   counts two buttons where the header is short, opens the bell from the menu there and reads the tutorial's menu.
+   Left: no phone held sideways has been filmed. Its header follows the same rule, which the specs check.
 6. **M6, the detail and the leftovers.** Drop `title = spell.name` (#1325, the owner's change). `firstLine` on the
    last mutation round. The (i) clear of a compact card's rows and of a last availability row, with a fixture with no
    effect lines. "Learned from" built once. The detail's close listener first. `#aebbb4` becomes `--muted`. The French
