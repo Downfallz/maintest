@@ -532,7 +532,7 @@ async function roundEnd(walk) {
 const match = {
   id: 'match',
   title: 'The match',
-  // Walked at 1280 by 800 too when `--width 1280` names it (F5 of docs/tabletop/first-playtest-plan.md).
+  // Walked at 700 by 900 or 1280 by 800 too when `--width` names one (F5 of docs/tabletop/first-playtest-plan.md).
   desktop: true,
   screens: [...SIGHTS.map(([name]) => name), 'second-round', 'round-end', 'settings', 'concede', 'match-result'],
   strips: {
@@ -586,7 +586,7 @@ const INSPECTED = '#timeline li[data-state="Completed"] [data-order-creature]';
 const windows = {
   id: 'windows',
   title: "The match's windows",
-  // Walked at 1280 by 800 too when `--width 1280` names it (F4 of docs/tabletop/first-playtest-plan.md).
+  // Walked at 700 by 900 or 1280 by 800 too when `--width` names one (F4 of docs/tabletop/first-playtest-plan.md).
   desktop: true,
   screens: ['mutation-pick', 'mutation-tree', 'mutation-followed', 'tempo-reference', 'spell-choice', 'spell-detail', 'spell-choice-foot', 'order-revealed', 'inspect', 'history', 'match-result', 'match-won'],
   strips: {

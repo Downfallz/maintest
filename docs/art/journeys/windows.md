@@ -77,7 +77,8 @@ M7 of [the match's frame after F6](../match-frame-follow-ups-plan.md) read three
 `node scripts/ux/journey.mjs match windows --width 700` (700 by 900, touch), new in this stage. It read F3's items on
 `mutation-pick`, `mutation-tree` and `mutation-followed` at 320 and 390, and `spell-detail` filmed again after F4's
 critique, with `spell-choice` around it. At 700 it read every screen of both journeys: 620 to 759 px was held by
-specs and filmed nowhere. No strip was taken. Each reading is a line "**M7, read**" under its screen's **Left**.
+specs and filmed nowhere. No strip was taken. Each reading is a line starting **M7, read** under
+that screen's **Left**; a `/` marks a line break.
 
 The pictures counted on each screen (the same walk, read in the page, alike at both widths): the spellbook holds 4
 spells (Strike, Pummel, Focus, Brace) and 4 portraits, 2 in view at its top at 390 and 4 at its foot; the pick 3
@@ -335,8 +336,8 @@ None.
   250 px at 11 px (reckoned, not measured) in the sheet's 290): the critique reads that it holds one line at 320.
 - **M7, read**: F3's first line is met. At 390 the full form stands under the heading's second line, clear of it,
   and the rule line reads `3 creatures can mutate: choose which 2 mutate now.` with Rules after it. F3's short form is
-  met: one line at 320, under the sheet's two tools, and the three forms and names stand above the foot. Words 57 and
-  82, as F3 asked. Not filmed: the waiting line (`Pick sent · 1 pick left`) and the last mutation round, since M7 took
+  met: one line at 320, under the sheet's two tools, and the three forms and names stand above the foot. Its words,
+  57 at 320 and 82 at 390, are what F3 asked. Not filmed: the waiting line (`Pick sent · 1 pick left`) and the last mutation round, since M7 took
   no strip.
 
 ## The Mutation Tree (`mutation-tree`)
@@ -472,9 +473,9 @@ None.
   detail's first screen (the rule above). The critique reads it at 320.
 - **M7, read**: the line over the pick is met at both widths, in the band on the title's scrim; 125 words at both.
   At 320 it wraps before `· 2 picks left`. At 390 it wraps inside the count (`· 2` / `picks left`): not met. Each part
-  of the line should wrap whole, the number with its noun (a fix asked). The line over a painting: every text of the
+  of the line should wrap whole, the number with its noun (#1374). The line over a painting: every text of the
   band reads on its scrim at 320, yet the measure still counts 2 under the floor (lowest 1.01; none at 390, 700 or
-  1280). Which texts it reads is the measure's to name. Choose Brute at 320: met, whole in the detail's first screen.
+  1280 px). The measure should name the texts it counts (#1379). Choose Brute at 320: met, whole in the detail's first screen.
 
 ## A mutation followed back onto the field (`mutation-followed`)
 
@@ -633,7 +634,7 @@ The crests appear settled under less motion already.
 - **M7, read, not F3's**: at 320 the crests are unreadable. The opponent's lie on their own names (`Brute STAGE I`
   over `Creature 4`, `Warped` over `Creature 6`), and the team's under the opponent row's health (overlaps 2). At
   700 by 900 the receipt covers both team labels, and Creature 2's crest lies under Creature 3's health and energy.
-  Where a crest stands stays the `battle-designer`'s; it is now asked as a fix, at both widths.
+  Where a crest stands remains the `battle-designer`'s call, now an issue at both widths (#1375).
 
 ## The Tempo sheet's spell reference (`tempo-reference`)
 
@@ -1354,7 +1355,7 @@ The family's form (the opening). The portrait's zoom opens and closes at once, a
   from it because it is the path a player taps on a phone.
 - **M7, read at 700 by 900**: two words break inside themselves. The Initiative tile reads `INITIATIV` / `E`, and
   Pummel's name in Known spells reads `Pumm` / `el` beside its two chips. A name is written whole (the spellbook's
-  rule); the tile's label and the card's head should make room (a fix asked). 320 and 390 do not break.
+  rule); the tile's label and the card's head should make room (#1377). 320 and 390 do not break.
 
 ## The journal (`history`)
 

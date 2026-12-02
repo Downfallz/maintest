@@ -62,18 +62,24 @@ export function accessKitInPage() {
   const controls = within => [...within.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])')]
     .filter(node => shown(node) && !node.disabled && !node.closest('[inert]'));
 
+  // An ancestor that holds even an absolute or a fixed box: a transform, a filter, a perspective, a paint or layout
+  // containment, or the promise of a transform or a filter.
+  const holdsAll = style => style.transform !== 'none' || style.filter !== 'none' || style.perspective !== 'none'
+    || /paint|layout|strict|content/.test(style.contain) || /transform|filter|perspective/.test(style.willChange);
+
   // What of a box is drawn beside another: its rectangle cut by each ancestor that clips what overflows it and does
   // not hold the other, as a card scrolled out of the order row is beside Order (#1325). Two controls in one
   // scrolling box are not cut by it: scrolled into view, they meet there. An ancestor clips a box only when it is on
-  // the box's chain of containing blocks: a static one is passed over by an absolute box, and a fixed box escapes them all.
+  // the box's chain of containing blocks: an absolute box passes over a static one, and a fixed box over every one
+  // that does not hold it whole (`holdsAll`).
   const drawn = (node, other) => {
-    const box = node.getBoundingClientRect();
-    let { left, top, right, bottom } = box;
+    let { left, top, right, bottom } = node.getBoundingClientRect();
     let position = getComputedStyle(node).position;
-    for (let at = node.parentElement; at && !at.contains(other) && at !== document.body && position !== 'fixed'; at = at.parentElement) {
+    for (let at = node.parentElement; at && !at.contains(other) && at !== document.body; at = at.parentElement) {
       const style = getComputedStyle(at);
-      const contains = position !== 'absolute' || style.position !== 'static' || style.transform !== 'none';
-      if (!contains) continue;
+      const holds = position === 'fixed' ? holdsAll(style)
+        : position !== 'absolute' || style.position !== 'static' || holdsAll(style);
+      if (!holds) continue;
       const edge = at.getBoundingClientRect();
       const inner = { left: edge.left + at.clientLeft, top: edge.top + at.clientTop };
       if (style.overflowX !== 'visible') { left = Math.max(left, inner.left); right = Math.min(right, inner.left + at.clientWidth); }
@@ -83,16 +89,28 @@ export function accessKitInPage() {
     return { left, top, right: Math.max(left, right), bottom: Math.max(top, bottom) };
   };
 
-  // A control under a pinned head at a point: what is hit there lies in a sticky box that does not hold the control,
-  // as a Tempo card's (i) scrolled under the sheet's head is (#1317, the owner's question 7). It cannot be pressed
-  // there. A point outside the window cannot be hit, so it is never said to be covered.
-  const pinnedOver = (node, x, y) => {
+  // A sticky box is stuck when it stands elsewhere than it would in the flow: read with its position static for a
+  // moment, in the same task, so the page never draws the change.
+  const stuck = box => {
+    const value = box.style.getPropertyValue('position'), priority = box.style.getPropertyPriority('position');
+    const pinned = box.getBoundingClientRect();
+    box.style.setProperty('position', 'static', 'important');
+    const flowing = box.getBoundingClientRect();
+    if (value) box.style.setProperty('position', value, priority); else box.style.removeProperty('position');
+    return Math.abs(pinned.top - flowing.top) > 0.5 || Math.abs(pinned.left - flowing.left) > 0.5;
+  };
+
+  // A control under a pinned head at a point, beside the other control of a pair: what is hit there lies in a stuck
+  // sticky box that holds the other control and not this one, as a Tempo card's (i) scrolled under the sheet's head
+  // lies under the head's tab (#1317, the owner's question 7). It cannot be pressed there. A sticky box at rest, or
+  // one that holds neither control, excuses nothing. A point outside the window cannot be hit: never covered.
+  const pinnedOver = (node, other, x, y) => {
     if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
     const hit = document.elementFromPoint(x, y);
     if (!hit || node.contains(hit)) return false;
     for (let at = hit; at; at = at.parentElement) {
       if (at.contains(node)) return false;
-      if (getComputedStyle(at).position === 'sticky') return true;
+      if (getComputedStyle(at).position === 'sticky') return at.contains(other) && stuck(at);
     }
     return false;
   };
@@ -207,8 +225,8 @@ export async function ringsLostInPage(page) {
  * Runs in the page, with the text spaced or doubled, after `accessKitInPage`. What is lost:
  * - `wide`: the page scrolls sideways, at a width that should reflow (WCAG 1.4.10);
  * - `clipped`: words cut by a box that hides what overflows it, by selector;
- * - `overlaps`: two controls on top of each other, where both are drawn: a part clipped by a scrolling row, or
- *   under a pinned head at every point the two share, cannot be pressed there and is not counted.
+ * - `overlaps`: two controls on top of each other, where both are drawn: a control clipped by a scrolling box, or
+ *   under the other's stuck head at every point the two share, cannot be pressed there and is not counted.
  * The canvas of the battle is a game's field and exempt; the DOM around it is not.
  */
 export function lossInPage() {
@@ -227,7 +245,7 @@ export function lossInPage() {
     .filter(node => !node.closest('svg, canvas, script, style, template') && shown(node) && words(node) && cuts(node))
     .map(node => name(node));
 
-  // Two controls meet where both are drawn and neither lies under a pinned head at every point of what they share:
+  // Two controls meet where both are drawn and neither lies under the other's pinned head at every point they share:
   // the check reads what covers what, not the rectangles alone (#1325, question 7).
   const SAMPLES = [1 / 6, 1 / 2, 5 / 6];
   const meet = (a, b) => {
@@ -238,8 +256,8 @@ export function lossInPage() {
     const tall = Math.min(first.bottom, second.bottom) - top;
     if (wide <= 2 || tall <= 2) return false;
     const points = SAMPLES.flatMap(across => SAMPLES.map(down => [left + across * wide, top + down * tall]));
-    const covered = node => points.every(([x, y]) => pinnedOver(node, x, y));
-    return !covered(a) && !covered(b);
+    const covered = (node, other) => points.every(([x, y]) => pinnedOver(node, other, x, y));
+    return !covered(a, b) && !covered(b, a);
   };
   const all = controls(within);
   const overlaps = all.flatMap((a, one) => all.slice(one + 1).filter(b => meet(a, b)).map(b => name(a) + ' | ' + name(b)));
