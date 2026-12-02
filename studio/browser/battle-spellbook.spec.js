@@ -302,7 +302,7 @@ test('each face carries an (i) of 44 px in its bottom right corner, named by its
     expect(under, `${id}: nothing shown under the (i)'s drawing`).toEqual([]);
     // The face's last row keeps clear of the drawing whatever its words, a poll's longer availability included.
     const last = await spell(page, id).locator('.spell-card > :last-child').evaluate(node => {
-      const style = getComputedStyle(node); return { name: node.className, right: node.getBoundingClientRect().right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth) };
+      const style = getComputedStyle(node); return { name: node.className, right: node.getBoundingClientRect().right - Number.parseFloat(style.paddingRight) - Number.parseFloat(style.borderRightWidth) };
     });
     expect(last.right, `${id}: the last row (${last.name}) ends before the (i)'s drawing`).toBeLessThanOrEqual(drawing.x + 0.5);
   }

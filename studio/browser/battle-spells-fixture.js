@@ -34,7 +34,7 @@ export async function rowsBesideDetail(card) {
     const drawing = open.querySelector('svg').getBoundingClientRect().left;
     const rows = [...node.children].filter(row => !row.classList.contains('spell-card-head') && row.getBoundingClientRect().top < box.bottom).map(row => {
       const style = getComputedStyle(row);
-      return { name: row.className, right: row.getBoundingClientRect().right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth) };
+      return { name: row.className, right: row.getBoundingClientRect().right - Number.parseFloat(style.paddingRight) - Number.parseFloat(style.borderRightWidth) };
     });
     return { drawing, rows };
   });
