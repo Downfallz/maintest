@@ -814,12 +814,17 @@
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 1306px) {
   .battle-page[data-home="member"] .home-header {
     position: absolute; top: env(safe-area-inset-top); left: auto; right: env(safe-area-inset-right);
-    width: auto; height: 46px; min-height: 0; background: transparent; border: 0;
+    width: auto; height: 46px; min-height: 0; gap: 4px; padding: 0 4px; background: transparent; border: 0;
   }
   .battle-page .home-header .brand, .battle-page .home-menu-toggle > span:last-child,
   .battle-page .home-header #account-name { display: none; }
   .battle-page .home-header .home-navigation { left: auto; right: 0; width: min(360px, calc(100vw - 24px)); }
   .battle-page .home-header .account-menu { left: auto; right: 0; }
+  /* The menu and the account hold 44 px each in the bar's 104 px, 4 px apart and from its ends (the header's gap
+     and padding above); the bell is in the menu here (#1324). The header's own 12 px padding and 14 px gap took
+     128 px, and the menu lay on Settings. */
+  .battle-page[data-home="member"] .home-menu-toggle { min-width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+  .battle-page[data-home="member"] .home-header .account-chip { min-width: 44px; min-height: 44px; padding: 4px; justify-content: center; }
   .battle-page[data-home="member"] .hud-top { padding-right: 104px; }
 }
 
@@ -2289,14 +2294,19 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
 /* The round's bar under 420 px, signed in: the bell joins the site menu (home-navigation.md, "The bell"), its count
    drawn on the menu's button, so the round, the opponent, History, Help and Settings keep their own place and
    nothing covers them. With the bell in the bar the round, its phase at 11 px and the five controls need about
-   410 px: from 360 to 409 the menu covered Settings (#1276). */
-@media (max-width: 419px) and (orientation: portrait) {
+   410 px: from 360 to 409 the menu covered Settings (#1276). The short landscape header does the same: its bar keeps
+   104 px for the menu and the account, and the bell beside them lay on Help and Settings at 1280 by 480 (#1324). */
+@media (max-width: 419px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) and (max-width: 1306px) {
   .battle-page[data-home="member"] .home-header .inbox-button { display: none; }
   .battle-page[data-home="member"] .home-header .home-navigation .menu-inbox:not([hidden]) { display: flex; align-items: center; gap: 8px; }
   .battle-page[data-home="member"] .home-menu-toggle { position: relative; }
   .battle-page[data-home="member"] .home-menu-toggle .menu-inbox-badge:not([hidden]) {
     display: inline-grid; position: absolute; top: 2px; right: 0; min-width: 19px; height: 19px; font-weight: 700; box-shadow: 0 0 0 2px var(--paper);
   }
+  /* A tutorial has no use for the notifications (its band takes the bell's place): not in the menu either. */
+  .battle-page:has(#battle[data-tutorial]:not([data-tutorial=""])) .home-header :is(.home-navigation .menu-inbox, .menu-inbox-badge) { display: none; }
+}
+@media (max-width: 419px) and (orientation: portrait) {
   .battle-page[data-home="member"] #battle .hud-top { padding-right: 96px; }
 }
 /* Under 360 px History leaves the bar too (the owner's choice): Help's window, the upkeep and the sheets still open it. */

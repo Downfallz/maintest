@@ -105,8 +105,9 @@ invited friend took the seat, the other player left, a match ended), from the ac
 newest first, each with its line, how long ago, and **Open →** where the notice leads. The bell keeps the news
 whatever the push does: a player who never turned pop-ups on reads it here.
 
-The bell sits outside the menu, so a phone sees its count without opening anything. One place has no room for it:
-the battle view's bar under 420 px, signed in (UX11, #1276; see `docs/art/journeys/match.md`). There the bell joins the menu,
+The bell sits outside the menu, so a phone sees its count without opening anything. Two places have no room for it:
+the battle view's bar under 420 px, signed in (UX11, #1276; see `docs/art/journeys/match.md`), and the battle view's
+short landscape header, in a window at most 500 px tall (#1324). In both, the bell joins the menu,
 as its Notifications entry, and its count is drawn on the menu's button, still seen without opening anything.
 Either badge counts what waits plus the unread news, up to nine, then says 9+. Where the platform offers one, an
 installed app shows the same count on its icon (`navigator.setAppBadge`). The bell's name, and the menu button's
