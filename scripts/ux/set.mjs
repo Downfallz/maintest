@@ -30,6 +30,11 @@ export function walkWidths(env = process.env) {
 }
 /** A desktop, for a strip that names it: what plays only on a wide screen (the coach's fade on the field, #1140). */
 export const DESKTOP = { width: 1280, height: 800 };
+/**
+ * Between the phones and the desktop, where the battle keeps a phone's sheets but lays its row and its estimate as a
+ * desktop does (620 to 759 px): a tablet held upright, touched. Walked when it is named (#1325).
+ */
+export const BETWEEN = { width: 700, height: 900 };
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HOST = join(root, 'artifacts/bin/DownfallArena.Cli/debug/DownfallArena.Cli.dll');

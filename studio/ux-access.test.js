@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { findingLines, goneFindings, knownLine, unknownFindings } from '../scripts/ux/access.mjs';
+import { findingLines, goneFindings, knownLine, unknownFindings, unsteadyMet } from '../scripts/ux/access.mjs';
 import { JOURNEYS } from '../scripts/ux/journeys.mjs';
 
 // The checks of accessibility of UX13 (scripts/ux/access.mjs), without a browser: how a finding is written, how the
@@ -47,6 +47,13 @@ test('an unsteady line, marked ~, is neither new when a walk finds it nor gone w
   assert.deepEqual(unknownFindings(['320 a: spacing overlaps #coach | #field', '320 a: spacing wide'], known), []);
   assert.deepEqual(goneFindings(['320 a: spacing wide'], known), []);
   assert.deepEqual(goneFindings([], known), ['320 a: spacing wide']);
+});
+
+test('the walk names the unsteady lines it met, without their mark, whatever their place among siblings (#1325)', () => {
+  const known = ['~ 320 a: spacing overlaps #coach | #field', '~ 320 b: doubled clipped #x > li', '320 a: spacing wide'];
+  const found = ['320 a: spacing overlaps #coach | #field', '320 b: doubled clipped #x > li:nth-of-type(2)', '320 a: spacing wide'];
+  assert.deepEqual(unsteadyMet(found, known), ['320 a: spacing overlaps #coach | #field', '320 b: doubled clipped #x > li']);
+  assert.deepEqual(unsteadyMet(['320 a: spacing wide'], known), []);
 });
 
 test('the pages that load no sheet of the table keep the focus\'s ring under forced colours as identity.css does', () => {

@@ -7,6 +7,7 @@
 //   node scripts/ux/journey.mjs doors                         # artifacts/journeys/doors-390.png, doors-390.measures.jsonl, and -320
 //   node scripts/ux/journey.mjs --all --out <folder>          # every journey
 //   node scripts/ux/journey.mjs lobby --width 390             # one width
+//   node scripts/ux/journey.mjs match windows --width 700     # a journey walked wide too: 700 by 900, or 1280 by 800
 //   node scripts/ux/journey.mjs lobby --strip create-window   # one interaction across time: lobby-create-window-390.png
 //   node scripts/ux/journey.mjs --paint                       # the first paints on a slow phone: paint.json, held to
 //                                                             # docs/art/page-budget.json (exit 1 when one is over)
@@ -28,9 +29,9 @@ import { PAINT_RUNS, judgePaints, paints } from './paint.mjs';
 import { measureContrast } from './contrast.mjs';
 import { lessMotionFaults, travelWatchedInPage, watchTravel } from './motion.mjs';
 import { installSeatViews } from '../../studio/browser/seat-views.js';
-import { DESKTOP, VIEWPORTS, buildShowcase, missing, raiseSet, root } from './set.mjs';
+import { BETWEEN, DESKTOP, VIEWPORTS, buildShowcase, missing, raiseSet, root } from './set.mjs';
 
-export { DESKTOP, VIEWPORTS } from './set.mjs';
+export { BETWEEN, DESKTOP, VIEWPORTS } from './set.mjs';
 /** Under this width a walk is a phone's, with a finger; from it, a desktop's, with a mouse. */
 const DESKTOP_FROM = 760;
 
@@ -299,10 +300,10 @@ export function parseArguments(argv) {
     options.viewports = journey.strips[options.strip].viewports ?? VIEWPORTS;
   }
   if (given.has('width')) {
-    // A journey that says it is walked wide too (`desktop`) takes the desktop when it is named: a walk without
-    // `--width` stays the two phones, which the gates and the baseline read.
+    // A journey that says it is walked wide too (`desktop`) takes the tablet and the desktop when one is named: a
+    // walk without `--width` stays the two phones, which the gates and the baseline read.
     const named = options.journeys.map(id => JOURNEYS.find(one => one.id === id));
-    const sizes = !options.strip && named.length && named.every(one => one.desktop) ? [...options.viewports, DESKTOP] : options.viewports;
+    const sizes = !options.strip && named.length && named.every(one => one.desktop) ? [...options.viewports, BETWEEN, DESKTOP] : options.viewports;
     const viewport = sizes.find(one => String(one.width) === options.width);
     if (!viewport) throw new Error(`--width is ${sizes.map(one => one.width).join(' or ')}.`);
     options.viewports = [viewport];

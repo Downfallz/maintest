@@ -817,7 +817,8 @@ read in [the Recommendation](https://www.w3.org/TR/WCAG22/) and in
 - **Here**: the frame goes down to 7 px; a caption of the showcase is 8 px. The plan proposes a floor of 11 px
   for the frame, or what the owner approves on UX11's sheet: below Xbox's 18, and said so. Since UX13 every screen
   is read again with the text spacing of 1.4.12 and with the text at 200%: a word cut, a page that scrolls sideways,
-  two controls on top of each other.
+  two controls on top of each other. Since M7 of the match's frame, a control clipped by a scrolling box, or lying
+  under the other's stuck head, is not counted: it cannot be pressed there.
 
 ### A status told without moving the focus
 

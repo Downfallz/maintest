@@ -1,6 +1,6 @@
 # Plan: the match's frame after F6
 
-Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 to M6 are built; M7 is not.
+Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 to M7 are built.
 
 ## What the owner asked for
 
@@ -200,6 +200,27 @@ Seven stages. The walk changes first, since every later stage films with it and 
    briefs; the spell detail filmed again at 390 and 1280 px; one walk at 700 px. `access.mjs` learns what covers what
    (question 7); the walk prints the unsteady lines it met, so the nightly's log names them. Tests: `node --test` on
    `scripts/ux`.
+
+   *Built (2026-12-02)*: `access.mjs` reads what covers what. Two controls overlap where both are drawn. A control is
+   cut by each ancestor that clips what overflows it and does not contain the other control. So a card scrolled out
+   of the order row no longer meets Order, while two controls of one list scrolled out of view still meet. A stuck
+   sticky box can cover a control. Where the box contains the other control of the pair and covers this one at
+   every point the two share, the covered control cannot be pressed there and is not counted: the Tempo sheet's
+   (i) under its head (question 7). A sticky box at rest, or one that contains neither control, excuses nothing.
+   A fixture in `table.access.js` holds the six cases. The access walk at 320 and 390 px found nothing new and 67
+   lines gone, all overlaps of a clipped or covered control: they are cut from `access-known.json`. Each walk prints
+   the unsteady lines it met (`unsteadyMet`); this walk met 6 of the 52 listed. `--width 700` walks the `match` and
+   the `windows` journeys at 700 by 900, touched (`BETWEEN`).
+
+   The `ux-designer` read three films taken on the branch: the phones' `windows`, the same at 1280 px, and `match` and
+   `windows` at 700 px. Its readings are under each screen's **Left** in [`windows.md`](journeys/windows.md) and in
+   [`match.md`](journeys/match.md) ("M7, the match at 700 by 900"). F3 is met on the phones, except the Mutation
+   Tree's line, which wraps inside its count at 390 (#1374). The spell detail agrees at 320, 390 and 1280. The crests
+   lie over the captions at 320 and 700 (#1375, the `battle-designer`'s). At 700 px the docked captions wrap and
+   collide and the target estimate is cut (#1376), the inspection breaks two words (#1377), and the round's end
+   shifts the frame past 0.1 (#1378). The contrast measure does not name what it counts (#1379). These are filed
+   as issues and are not part of this stage. Left over: re-centring the actor at every width, now that the walk
+   reads clipping (#1380).
 
 The owner's hand, outside the stages: accept the two `javascript:S9382` findings in Sonar.
 
