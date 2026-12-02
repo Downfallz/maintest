@@ -2982,6 +2982,11 @@
   "moved": {},
   "changes": [
     {
+      "date": "2026-12-02",
+      "text": "In French, the Mutation card says each pick goes to a different creature, as the English one does. No rule changed.",
+      "adrs": []
+    },
+    {
       "date": "2026-11-27",
       "text": "A round reads **Command → Combat**: two phases, between the start of the round and its end, where nobody decides anything. Those two moments are named Round start and Round end. No rule changed.",
       "adrs": []

@@ -155,13 +155,15 @@ function wire(node: HTMLDialogElement) {
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) shut();
   });
   node.addEventListener('cancel', event => { event.preventDefault(); shut(); });
+  // Caught on the way down, so it runs before the window family's own listener (windows.ts), which is added at load
+  // and would otherwise pass the focus by the frame's Combat or Mutation button first (#1325).
   node.addEventListener('close', () => {
     // Closed by `shut`, or by the browser itself: the browser gives the focus back to the button that was pressed,
     // which a poll may have replaced since.
     const opener = returning ?? current?.opener ?? null; returning = null; current = null; delete node.dataset.form;
     opener?.setAttribute('aria-expanded', 'false');
     if (opener?.isConnected && opener.getClientRects().length) opener.focus({ preventScroll: true });
-  });
+  }, { capture: true });
   // The hover form stays while the pointer is on the face, on the detail or on the way between them (WCAG 1.4.13):
   // the detail stands beside the panel, and a pointer going to it crosses the panel's edge, or the face beside its own.
   document.addEventListener('pointermove', event => {

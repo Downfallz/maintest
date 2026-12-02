@@ -41,7 +41,7 @@ export function chosenSpell(model, catalogue, id) {
 }
 
 /** Where a creature learned a spell: the names of its acquired mutations whose package lists the spell, as the host
- * served both (the inspection's `sources`). A starting spell, or a creature whose mutations are not recorded, has none. */
+ * served both; the inspection's `sources` too. A starting spell, or a creature whose mutations are not recorded, has none. */
 export function learnedFrom(acquired, catalogue, spell) {
   const packs = new Map((catalogue?.packages ?? []).map(pack => [pack.id, pack]));
   return [...new Set(acquired ?? [])].filter(id => packs.get(id)?.spells?.includes(spell)).map(id => packs.get(id).name ?? id);

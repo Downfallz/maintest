@@ -107,7 +107,7 @@ id: mutation
 title: Mutation
 Une mutation apprend de nouveaux sorts à une créature et élève son initiative pour la partie.
 Une clé de voûte ne donne qu’un passif{?tier:titan:v1.initiativeBonus = 0}{?tier:archmage:v1.initiativeBonus = 0}{?tier:apex:v1.initiativeBonus = 0}.
-À un round de mutation, votre équipe a {rules.evolutionPicksPerOpportunity|choix|choix}, un par créature.
+Par round de mutation, votre équipe a {rules.evolutionPicksPerOpportunity|choix|choix}, pour des créatures différentes.
 > Une créature à {creature.initiative} d’initiative acquiert Brute (+{tier:brute:v1.initiativeBonus}) et agit à {creature.initiative + tier:brute:v1.initiativeBonus}.
 ```
 

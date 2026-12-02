@@ -384,6 +384,7 @@ test('identifiers, engine values, comments, regular expressions and everyday wor
 
 // A name of more than one word is a proper name in the EN column (Mutation Tree): a page writes it with the
 // column's capitals, or all in capitals as an eyebrow does (MUTATION TREE), never as an ordinary phrase (#1022).
+// A name the column writes in lower case (mutation round) is an ordinary phrase: it may open a sentence or a label.
 function miscased(files) {
   const names = [...new Set(rows().flatMap(({ en }) => [...en.matchAll(/\*\*(.+?)\*\*/g)].map(m => m[1])).filter(name => /\s/.test(name)))];
   const found = [];
@@ -391,7 +392,8 @@ function miscased(files) {
     for (const text of texts) {
       for (const name of names) {
         for (const [written] of text.matchAll(new RegExp(`\\b${name.replace(/\s+/g, '\\s+')}\\b`, 'giu'))) {
-          if (written !== name && written !== written.toUpperCase()) found.push(`${path}: "${text.trim().slice(0, 100)}" writes ${written}`);
+          const opening = name[0] === name[0].toLowerCase() && written === name[0].toUpperCase() + name.slice(1);
+          if (written !== name && !opening && written !== written.toUpperCase()) found.push(`${path}: "${text.trim().slice(0, 100)}" writes ${written}`);
         }
       }
     }
@@ -411,6 +413,11 @@ test('a name of several words in the EN column keeps its capitals in the table, 
 test('a name of several words written as a phrase is found, its capitals and an eyebrow are not', () => {
   const texts = scriptText("a.textContent = 'Full mutation tree'; b.title = 'Open the Mutation Tree'; c.textContent = 'MUTATION TREE · YOURS';");
   assert.deepEqual(miscased([{ path: 'script', texts }]), ['script: "Full mutation tree" writes mutation tree']);
+});
+
+test('a name the column writes in lower case may open a label, never take a capital inside', () => {
+  const texts = scriptText("a.textContent = 'Last mutation round'; b.textContent = 'Mutation round every 2 rounds'; c.textContent = 'Next Mutation Round: 5';");
+  assert.deepEqual(miscased([{ path: 'script', texts }]), ['script: "Next Mutation Round: 5" writes Mutation Round']);
 });
 
 // The app says a chance as a percent and a tie between the teams as settled at random; the die belongs to the print

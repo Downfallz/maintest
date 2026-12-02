@@ -1,6 +1,6 @@
 # Plan: the match's frame after F6
 
-Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 to M5 are built; M6 and M7 are not.
+Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 to M6 are built; M7 is not.
 
 ## What the owner asked for
 
@@ -175,6 +175,23 @@ Seven stages. The walk changes first, since every later stage films with it and 
    `docs/domain/game-rules.md` says so. The briefs in the docs' voice. Tests: one per fix in
    `battle-spellbook.spec.js`, `battle-mutations` and the node tests; a Domain or Application test for zero picks; the
    `rules-keeper` and the `copy-editor` on the diff.
+
+   *Built (2026-12-02)*: a face of the spell choice no longer carries the spell's name as its `title`, so a resting
+   mouse gets the detail alone. On the last mutation round (the board's `followingEvolutionRound` is null) the pick's
+   first line says `This is the last mutation round.`, and its label `Last mutation round`, instead of promising
+   another in two rounds. A face without effect lines ends on its availability, which now keeps clear of the (i). On
+   a compact card the row under the head keeps clear of it too: it ran 22 px under the drawing on a mutation's preview
+   and on the Tempo sheet's reference, at every width, a short targeting line included. "Learned from" is built once,
+   by `learnedFrom`, which the inspection now calls. The detail's close listener is caught on the way down, so it
+   runs before the family's and the focus goes straight back to the (i). `#aebbb4` is `--muted` in `table/battle.css`.
+
+   `RuleSet.Create` refuses a rule set without a pick, and `docs/domain/game-rules.md` says so. The French Mutation
+   card says the picks go to different creatures. `mutation round` and `round de mutation` are a row of the
+   terminology's table, in lower case: `terminology.test.js` lets a lower-case name open a label (`Mutation round
+   every 2 rounds`), never take a capital inside it. The briefs' first person is gone, and three long sentences are
+   cut. Tests: `RuleSetTests`, `battle-mutations.test.js`, `battle-inspection.test.js`, `terminology.test.js`;
+   `battle-spellbook.spec.js` (no title, the focus straight back, the last row clear), `battle-tempo.spec.js` and
+   `battle-mutations.spec.js` (the row under a compact head clear).
 7. **M7, the reads and the tools.** The `ux-designer` reads the phones' film of the mutation windows against F3's
    briefs; the spell detail filmed again at 390 and 1280 px; one walk at 700 px. `access.mjs` learns what covers what
    (question 7); the walk prints the unsteady lines it met, so the nightly's log names them. Tests: `node --test` on

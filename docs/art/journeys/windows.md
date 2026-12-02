@@ -51,15 +51,15 @@ films a match ended by a blow, nor the two results with their pictures hidden: t
 `studio/browser/battle-live.spec.js` (the result's screen, below).
 
 F3 of `docs/tabletop/first-playtest-plan.md` ("A mutation round is announced") adds words to `mutation-pick`,
-`mutation-tree` and `mutation-followed`, written from `node scripts/ux/journey.mjs windows --out <folder>` on `main` at
-`5608255`, both sheets read at 320 by 568 and 390 by 844 with their measures; the frame's part (the bar, the
+`mutation-tree` and `mutation-followed`. It is written from `node scripts/ux/journey.mjs windows --out <folder>` on
+`main` at `5608255`, both sheets read at 320 by 568 and 390 by 844 with their measures. The frame's part (the bar, the
 announcement, the round's start receipt, Help) is in [the match's brief](match.md). One name for it everywhere a
 player reads: **mutation round**. The page reads the host's `nextEvolutionRound`, `followingEvolutionRound`,
 `rules.evolutionInterval` and the offer's `remainingPicks`, and adds nothing to any of them.
 
 F4 of `docs/tabletop/first-playtest-plan.md` ("One place to read a spell, where it is chosen", the owner's answer 3)
-adds a spell's details in place: an (i) on every brief face of the spell choice and on the compact cards of the Tempo
-sheet's spell reference and of a mutation's preview, opening the full card without picking the spell. Written from
+adds a spell's details in place. An (i) opens the full card without picking the spell: on every brief face of the
+spell choice, and on the compact cards of the Tempo sheet's spell reference and of a mutation's preview. Written from
 `node scripts/ux/journey.mjs windows --out <folder>` and `node scripts/ux/journey.mjs windows --width 1280 --out
 <folder>` on `main` at `b359ddd`: the three sheets read screen by screen at 320 by 568, 390 by 844 and, new in this
 stage, 1280 by 800 (a mouse, no touch), with their measures. The new screen is briefed below as "A spell's details";
@@ -224,6 +224,7 @@ the rule set's 2. With no interval served, the schedule's part is left out and t
 | A pick sent, before the host answers | `A mutation round comes every 2 rounds. Pick sent · 1 pick left.` (was "Pick sent · 1 team pick remaining") | `Pick sent · 1 pick left` | "Pick sent" is said in the picks line, as today |
 | The last pick sent | `Pick sent.` (was "Pick sent · 0 team picks remaining"). No player reads it: the sheet closes on the last pick (`battle/src/planning.ts`, `render`), so the line is only what a host slow to close it would leave (#1314) | `Pick sent` | The same |
 | A rule set of one round between two | `A mutation round comes every round.` | `Mutation round every round · 2 picks left` | The same |
+| The last mutation round (the host names none after it, #1325) | `This is the last mutation round. Your team has 2 picks, each for a different creature.` | `Last mutation round · 2 picks left` | The same |
 
 **The rule line** (`#planning-pick-rule`, from 660 px tall), so the pick says each thing once: the pips stay, drawn
 and hidden from a screen reader; "3 creatures can mutate, 2 picks left: choose which 2 mutate now, one pick each."
@@ -318,12 +319,12 @@ None.
   rule; the sentence now ends on a link to the rulebook's Mutations section (`table/battle-mutations.js`).
 - **F3, the first line. Recommended**: the schedule and the count in one line under the heading, full from 660 px
   tall and short under it, the rule line keeping only which creatures mutate. The owner may prefer the plan's
-  sentence word for word ("Your team has 2 picks, one a creature."): I took the rulebook's "each for a different
-  creature", since "one a creature" reads as one pick for the whole team. Refused: the full sentence on a 568 px
+  sentence word for word ("Your team has 2 picks, one a creature."). The brief takes the rulebook's "each for a
+  different creature", since "one a creature" reads as one pick for the whole team. Refused: the full sentence on a 568 px
   tall phone, two lines more that put the mutations' names under the foot again (#1031); and the count from the
   rule set's `evolutionPicksPerOpportunity`, which says 2 to a team of one.
 - **F3, the short form**: a label, not a sentence (`Mutation round every 2 rounds · 2 picks left`, 8 words, about
-  250 px at 11 px by my reckoning in the sheet's 290): the critique reads that it holds one line at 320.
+  250 px at 11 px, reckoned, in the sheet's 290): the critique reads that it holds one line at 320.
 
 ## The Mutation Tree (`mutation-tree`)
 
@@ -879,7 +880,7 @@ the pictures in.
 - **Filled action**: none, as on the spellbook; Declare spell, when it shows, is the foot's.
 - **Two a row**: as the spellbook, the 4 spells of the walk are two rows, Strike and Pummel under Offensive, Focus
   and Brace under Defensive.
-- **What the sheets let me judge**: the foot is pinned outside the cards' scroller (`table/battle.css`), so it
+- **What the sheets show**: the foot is pinned outside the cards' scroller (`table/battle.css`), so it
   stays on screen whatever the cards' height; at 320 by 568 the sheet is 352 px tall (`min(62dvh, 490px)`), and its
   header and chips take about 130 px of it on the sheet, leaving about 220 px to the cards. A card in full in one
   column is 110 to 130 px tall today (Strike, Brace on the sheet). **Not measured**: a face's height in a column of
@@ -976,7 +977,7 @@ catalogue's; then one line of where the spell was learned. No second rendering, 
 | Under 760 px (320, 390) | A sheet at the screen's foot, over the docked choice, the family's backdrop dimming the rest. | Its foot on the screen's foot, full width; never taller than the docked sheet it covers (`--spell-height` for the spellbook, the planning sheet's own height for the Tempo sheet and the pick), Close pinned top right, the whole card scrolling under it if the card is longer (no separate pinned head). 176 px tall for Pummel on the film, at every width. | 320 px at 320, 390 at 390 |
 | From 760 px (1280) | A popover beside the docked panel, over the field, a backdrop that dims nothing; the modal and the hover forms in the same place. | Its right edge 4 px left of the panel, its top level with the face's (clamped to the screen); where the field leaves under 260 px, under the face's row instead (above it when the room under is short), its body scrolling. Placed by script from the face's and the panel's rectangles, again on a resize; no CSS anchor positioning (`battle/src/spell-detail.ts`). | min(380 px, the room left of the panel); in the fallback, the width of the grid the face is in |
 
-I first chose under the row, the grid's width. The build refused it: with the detail under the row, a mouse resting
+The first choice was under the row, the grid's width. The build refused it: with the detail under the row, a mouse resting
 on a face opened the hover form over the next row's faces, and the first after-film at 1280 could not press a spell
 there; a player would have had to dodge sideways. Beside the panel it covers the field, never a face, and the face's
 row and the rows under it stay in sight and in reach.
@@ -1111,9 +1112,12 @@ crossing the panel opens nothing; the script reads it from the token, never a nu
   it covers the field's creatures on that side while it shows.
 - **A choice the owner may refuse**: hover on the spell choice's faces only, not on the compact cards, which already
   show their words.
-- **A choice the owner may refuse**: `Learned from Brute` on a mutation's preview repeats the preview's title; I kept
-  it so the detail reads the same everywhere. A starting spell has no learned line rather than a line the host does
-  not serve.
+- **A choice the owner may refuse**: `Learned from Brute` on a mutation's preview repeats the preview's title. It is
+  kept so the detail reads the same everywhere. A starting spell has no learned line rather than a line the host
+  does not serve.
+- **The owner's answers (2026-12-01, #1325)**: the five choices above are kept. One change: a face no longer
+  carries the spell's name as its `title`, so a mouse resting on it gets the detail alone, not the browser's tooltip
+  too (built in M6 of `docs/art/match-frame-follow-ups-plan.md`).
 - The crit note states a rule in the catalogue's words (the spellbook's **Left**): the detail shows it unchanged.
 
 ## The order of play, spells face up (`order-revealed`)
@@ -1151,7 +1155,7 @@ player has drafted. A portrait that fails to load is hidden and leaves no gap.
 
 **Does it hold "a picture never carries a fact alone"?** Not to the letter. With the pictures hidden, the strip no
 longer shows which spell a slot cast: the fact is spoken (the entry's name) and one tap away (Order, "Revealed ·
-Strike"), and the field and the journal show the cast too, but it is not written beside the picture. I would accept
+Strike"), and the field and the journal show the cast too, but it is not written beside the picture. The brief takes
 it as the rule's one exception, named, since the strip has no room for a name at 320 and the fact is not lost to
 anyone; the choice is the owner's (**Left**).
 
@@ -1204,8 +1208,8 @@ None.
   portrait. The strip scrolls sideways, and the cut words are in the entry's name and the order window: accepted
   as the price of the picture, unless the owner prefers the side's tempo kept over the portrait.
 - **A choice for the owner**: the revealed spell's name is not written in the strip, only spoken and in the order
-  window. Either the brief's rule takes a named exception for the strip (my choice: the strip has no room for a
-  name at 320, and the fact is one tap away), or the name is written under the creature's, at the cost of the
+  window. Either the brief's rule takes a named exception for the strip (the brief's choice: the strip has no room for
+  a name at 320, and the fact is one tap away), or the name is written under the creature's, at the cost of the
   side's words or the strip's height.
 - The shift at 320 (0.05) is summed over the walk; whether a reveal's widening moves the strip under the player's
   finger is read on a strip of the order, not on this sheet.
@@ -1304,7 +1308,7 @@ The family's form (the opening). The portrait's zoom opens and closes at once, a
 ### Left
 
 - **A choice the owner may refuse**: the focus lands on the portrait's zoom, the window's first control, as it did
-  before. I kept it: its name says what it does, and the creature's name is read with the window. The other choice
+  before. It stays: its name says what it does, and the creature's name is read with the window. The other choice
   is `autofocus` on the details region, so a keyboard player scrolls the details at once.
 - The portrait is drawn at 104 by 70 px from a file 1,536 px wide (`brute-base.webp`, 314,646 B): over twice its
   size, and not counted by the measure, which reads `<img>` alone. A smaller declared file is the pictures' plan's

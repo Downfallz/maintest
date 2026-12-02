@@ -1,6 +1,7 @@
 import { badges, chipText, laneOf } from './board.js';
 import { cardCost, cardDetails, cardStats, cardsById } from './card.js';
 import { classColour, passiveOf, tagsOf, talentPalette } from './mat.js';
+import { learnedFrom } from './battle-spellbook.js';
 
 const capital = value => value.charAt(0).toUpperCase() + value.slice(1);
 const STATUS_KEYS = { stunned: 'stun', 'immune to stun': 'immune' };
@@ -34,7 +35,7 @@ export function creatureInspection(creature, roster, catalogue) {
       critical: cardStats(card).map(stat => `${stat.value} crit · ${stat.hint} · catalogue`).join(' / '),
       crit: cardStats(card).map(stat => ({ value: stat.value, hint: stat.hint }))[0] ?? null,
       details: cardDetails(card), criticalNote: card?.criticalNote ?? '', missing: !card,
-      sources: mutations.filter(pack => packs.get(pack.id)?.spells?.includes(id)).map(pack => pack.name) };
+      sources: learnedFrom(creature.acquiredTiers, catalogue, id) };
   });
   // Each condition as its card shows it: the engine's words for it, how long it lasts and who put it there. `kind`
   // is the host's effect kind, which the page turns into an icon through the catalogue's cue for it.

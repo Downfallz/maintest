@@ -18,7 +18,6 @@ const text = (tag: string, className: string, value = '') => {
 // effect lines in full; the card in full is read on the targets step, above the foot, before it is declared.
 function spellButton(spell: Spell, card: Parameters<typeof spellCard>[0], effects: Parameters<typeof spellCard>[2], choose: (id: string) => void) {
   const node = document.createElement('button'); node.type = 'button'; node.className = 'combat-spell'; node.dataset.spell = spell.id;
-  node.title = spell.name;
   if (spell.colour) node.style.setProperty('--spell-accent', spell.colour);
   const face = spellCard(card, spell.id, effects, { inline: true, brief: true, portraitSizes: SPELLBOOK_PORTRAIT_SIZES, cost: spell.cost === '' ? null : spell.cost, crit: spell.crit });
   const availability = text('span', 'spell-availability');

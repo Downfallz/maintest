@@ -552,11 +552,11 @@
 .reveal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; color: #c7d5cd; }
 .reveal-stage { font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--mutation-colour); }
 .reveal-mutation { margin: 2px 0; font: 24px/1.2 var(--font-display); color: #f3efe2; }
-.reveal-meta { margin: 0 0 6px; font-size: 12px; color: #aebbb4; }
+.reveal-meta { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
 .reveal-spells { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
 .reveal-spells li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 7px 9px; border-radius: var(--radius-sharp); background: #0b171bcc; }
 .reveal-spells strong { color: #eac88e; font-size: 14px; }
-.reveal-spells span { font-size: 12px; color: #aebbb4; }
+.reveal-spells span { font-size: 12px; color: var(--muted); }
 .reveal-passive { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: #c7d5cd; }
 .reveal-path { align-self: flex-end; min-height: 44px; margin-top: 4px; padding: 0 4px; border: 0; background: transparent; color: var(--mutation-colour); font-size: 13px; }
 #growth-explore { align-self: center; min-height: 44px; padding: 0 18px; border: 1px solid #b79868; border-radius: var(--radius-soft); background: transparent; color: #f1d7a2; }
@@ -655,7 +655,7 @@
 .inspect-section h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font: 18px var(--font-display); color: var(--gold); }
 .inspect-section h3::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #8d795899, transparent); }
 .inspect-section > .dialog-note { margin: -4px 0 10px; font-size: 12px; }
-.inspect-empty { color: #aebbb4; font-size: 13px; }
+.inspect-empty { color: var(--muted); font-size: 13px; }
 /* The stats: four tiles, health first with its bar. */
 .inspect-sheet { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 8px; }
 .inspect-tile { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 8px; padding: 10px 12px; border: 1px solid #3f554d; border-radius: var(--radius-soft); background: linear-gradient(180deg, #17303a, #132429); }
@@ -677,7 +677,7 @@
 .inspect-condition-text { min-width: 0; font-size: 13px; line-height: 1.35; }
 .inspect-condition-text strong { color: #f4ecd8; font-size: 14px; }
 .inspect-condition-duration { color: #e6c88c; }
-.inspect-condition-text small { color: #aebbb4; font-size: 12px; }
+.inspect-condition-text small { color: var(--muted); font-size: 12px; }
 .inspect-condition[data-cue="health-loss"] { --cue: #ef7a6c; } .inspect-condition[data-cue="health-gain"] { --cue: #86d897; }
 .inspect-condition[data-cue^="energy"] { --cue: #8edcf0; } .inspect-condition[data-cue="defense-gain"] { --cue: #8fc3ef; }
 .inspect-condition[data-cue="defense-loss"] { --cue: #e8a76f; } .inspect-condition[data-cue="stun"], .inspect-condition[data-cue="immune"] { --cue: #f2d76b; }
@@ -695,12 +695,12 @@
 .inspect-tags span { padding: 1px 8px; border-radius: var(--radius-sharp); background: #213a40; color: #c4d0c7; font-size: 11px; }
 .inspect-passive { margin: 8px 0 0; padding-left: 14px; color: #dfe7df; font-size: 13px; line-height: 1.45; text-indent: -14px; }
 .inspect-passive::before { content: '✦ '; color: var(--gold); }
-.inspect-missing { margin: 8px 0 0; color: #aebbb4; font-size: 12px; }
+.inspect-missing { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
 /* Known spells: the spell choice's cards, in its order, each topped by its class's colour. */
 #inspect-spells { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .inspect-spell { --spell-accent: #a7b6af; display: flex; flex-direction: column; border: 1px solid #3f554d; border-top: 3px solid var(--spell-accent); border-radius: var(--radius-soft); background: #172a30; }
 .inspect-spell > .spell-card { flex: 1; margin: 0; padding: 10px 12px; border: 0; background: transparent; }
-.inspect-spell-source { margin: 0; padding: 7px 12px 9px; border-top: 1px solid #ffffff12; color: #aebbb4; font-size: 12px; }
+.inspect-spell-source { margin: 0; padding: 7px 12px 9px; border-top: 1px solid #ffffff12; color: var(--muted); font-size: 12px; }
 .inspect-last #inspect-last-action { margin: 0 0 8px; padding: 10px 12px; border: 1px solid #3f554d; border-radius: var(--radius-soft); background: #132429; font-size: 13px; line-height: 1.5; }
 #inspect-growth, #inspect-history { min-height: 44px; }
 .inspect-footer { flex: none; margin: 0; padding: 10px 20px; border-top: 1px solid #52695e; background: #12242a; text-align: right; }
@@ -1287,9 +1287,9 @@ body:has(dialog:modal:not(.docked-sheet, #order-dialog)) #round-toast { animatio
 .spell-crit-mark { color: #f2d76b; }
 .spell-chip-crit small { margin-left: 3px; font-weight: 600; opacity: .8; }
 /* At Instinct a spell does not crit: its chip stays, grey, with the chance it would have at Precision (UX12 P8). */
-.spell-chip-crit.is-idle { border-color: #aebbb466; color: #aebbb4; }
-.spell-chip-crit.is-idle .spell-crit-mark { color: #aebbb4; }
-.spell-card-target { margin: 6px 0 0; color: #aebbb4; font-size: 12px; }
+.spell-chip-crit.is-idle { border-color: color-mix(in srgb, var(--muted) 40%, transparent); color: var(--muted); }
+.spell-chip-crit.is-idle .spell-crit-mark { color: var(--muted); }
+.spell-card-target { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
 .spell-card-effects { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 .spell-card-effect { display: flex; align-items: center; gap: 7px; font-size: 13px; color: #e9e5da; }
 .spell-card-effect .cue-icon { flex: none; width: 15px; height: 15px; padding: 3px; border-radius: 50%; background: #0f1c21; border: 1px solid #ffffff1f; }
@@ -1302,24 +1302,27 @@ body:has(dialog:modal:not(.docked-sheet, #order-dialog)) #round-toast { animatio
    in the top right corner of a compact card, whose head makes it room. */
 .combat-spell-cell { position: relative; display: flex; min-width: 0; }
 .combat-spell-cell > .combat-spell { flex: 1 1 auto; }
-.spell-detail-open { display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: var(--radius-soft); background: transparent; color: #aebbb4; }
+.spell-detail-open { display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: var(--radius-soft); background: transparent; color: var(--muted); }
 .spell-detail-open .icon { width: 20px; height: 20px; }
 .spell-detail-open:hover, .spell-detail-open:focus-visible, .spell-detail-open[aria-expanded="true"] { color: var(--bone); }
 .spell-detail-open[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--spell-accent, var(--gold)); }
 .combat-spell-cell > .spell-detail-open { position: absolute; right: 0; bottom: 0; }
 /* The effects, the face's last row, end before the (i). The availability above them keeps its width, so a poll that
    changes its words does not wrap it and move the cards under the pointer: it runs over the target's clear top, never
-   under the drawing, which stands 12 px inside the target. */
-.combat-spell .spell-card.brief > :is(.spell-card-effects, .spell-note) { padding-right: 34px; }
+   under the drawing, which stands 12 px inside the target. A face without effect lines ends on its availability,
+   which then keeps clear of the (i) as the effects do (#1325). */
+.combat-spell .spell-card.brief > :is(.spell-card-effects, .spell-note, .spell-availability:last-child) { padding-right: 34px; }
 /* A span keeps its padding for its last line's end alone: as a block, every line of the note ends before the (i).
    It reads at the availability's size, not the button's own 16 px, and a long word breaks rather than run under the (i). */
 .combat-spell .spell-card.brief > .spell-note { display: block; font-size: .6875rem; line-height: 1.3; overflow-wrap: anywhere; }
 .combat-spell .spell-card.brief > :is(.spell-availability, .spell-card-effects, .spell-note):last-child { min-height: 24px; }
-@media (max-width: 619px) { .combat-spell .spell-card.brief > :is(.spell-card-effects, .spell-note) { padding-right: 36px; } }
+@media (max-width: 619px) { .combat-spell .spell-card.brief > :is(.spell-card-effects, .spell-note, .spell-availability:last-child) { padding-right: 36px; } }
 .spell-card:has(> .spell-card-head > .spell-detail-open) { position: relative; }
 .spell-card > .spell-card-head:has(> .spell-detail-open) { padding-right: 32px; }
+/* The (i) is taller than a compact head: the row under it, a long targeting line at 320 px, ends before it too (#1325). */
+.spell-card > .spell-card-head:has(> .spell-detail-open) + * { padding-right: 32px; }
 .spell-card-head > .spell-detail-open { position: absolute; top: 0; right: 0; }
-.spell-card-source { margin: 8px 0 0; color: #aebbb4; font-size: 12px; }
+.spell-card-source { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
 /* The detail: a sheet at the screen's foot under 760 px, a popover beside the docked choice from 760 px, placed by
    battle/src/spell-detail.ts. Above a docked sheet (z-index 12) when a hover shows it outside the top layer. */
 /* The column is the window's own, open or not: it keeps its layout while it fades out (motion-kit.spec.js). */

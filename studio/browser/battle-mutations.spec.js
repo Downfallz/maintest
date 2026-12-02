@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { returningBattlePlayer } from './battle-help-fixture.js';
-import { servePageArt } from './battle-spells-fixture.js';
+import { rowsBesideDetail, servePageArt } from './battle-spells-fixture.js';
 import { fitsViewport } from './fit.js';
 import { decided } from './decision.js';
 test.beforeEach(returningBattlePlayer);
@@ -741,6 +741,9 @@ test('a previewed spell\'s (i) opens its card in full, learned from the mutation
   const open = page.locator('.mutation-preview [data-spell-detail]');
   await expect(open).toHaveAccessibleName('Details of Devour');
   const button = await open.boundingBox(); expect(button.width).toBe(44); expect(button.height).toBe(44);
+  // A row under the head that the (i) still reaches keeps clear of its drawing (#1325).
+  const beside = await rowsBesideDetail(page.locator('.mutation-preview .spell-card:has([data-spell-detail])'));
+  for (const row of beside.rows) expect(row.right, `${row.name} ends before the (i)'s drawing`).toBeLessThanOrEqual(beside.drawing + 0.5);
   await open.click();
   const detail = page.locator('#spell-detail-dialog');
   await expect(detail).toHaveJSProperty('open', true);

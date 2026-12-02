@@ -1,5 +1,6 @@
 # Ce qui a changé
 
+- 2026-12-02: La carte Mutation dit que les choix vont à des créatures différentes, comme en anglais. Aucune règle ne change.
 - 2026-11-27: Un round se lit **Commandement → Combat** : deux phases, entre le début du round et sa fin, où personne ne décide rien. Ces deux moments s’appellent Début du round et Fin du round. Aucune règle ne change.
 - 2026-11-27: L’écran ne montre plus de dé : un lancer qui obtient un critique montre **Crit!** à côté de son lanceur, l’historique dit la chance qu’avait le lancer, et une égalité entre les équipes se lit comme tranchée au hasard. Le livre dit une chance de critique en pourcentage, comme les cartes. Aucune règle ne change (ADR 0208).
 - 2026-11-23: En français, l’exemple de la carte Critique nomme de nouveau le d20, comme en anglais, sans qu’aucune règle ne change.

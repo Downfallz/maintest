@@ -990,7 +990,7 @@
             "lines": [
               "Une mutation apprend de nouveaux sorts à une créature et élève son initiative pour la partie.",
               "Une clé de voûte ne donne qu’un passif.",
-              "À un round de mutation, votre équipe a 2 choix, un par créature."
+              "Par round de mutation, votre équipe a 2 choix, pour des créatures différentes."
             ],
             "example": "Une créature à 5 d’initiative acquiert Brute (+1) et agit à 6."
           }
@@ -2999,6 +2999,11 @@
   ],
   "moved": {},
   "changes": [
+    {
+      "date": "2026-12-02",
+      "text": "La carte Mutation dit que les choix vont à des créatures différentes, comme en anglais. Aucune règle ne change.",
+      "adrs": []
+    },
     {
       "date": "2026-11-27",
       "text": "Un round se lit **Commandement → Combat** : deux phases, entre le début du round et sa fin, où personne ne décide rien. Ces deux moments s’appellent Début du round et Fin du round. Aucune règle ne change.",

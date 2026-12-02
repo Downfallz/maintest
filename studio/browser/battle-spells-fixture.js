@@ -25,3 +25,17 @@ export async function openSpells(page, timeout = 15000) {
     return shown();
   }, { timeout }).toBe(true);
 }
+
+// The rows of a compact card under its head that its (i) still reaches, each with where its words end (its content
+// box's right edge), and where the (i)'s drawing starts: no row runs under the drawing (#1325).
+export async function rowsBesideDetail(card) {
+  return card.evaluate(node => {
+    const open = node.querySelector('.spell-card-head > .spell-detail-open'), box = open.getBoundingClientRect();
+    const drawing = open.querySelector('svg').getBoundingClientRect().left;
+    const rows = [...node.children].filter(row => !row.classList.contains('spell-card-head') && row.getBoundingClientRect().top < box.bottom).map(row => {
+      const style = getComputedStyle(row);
+      return { name: row.className, right: row.getBoundingClientRect().right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth) };
+    });
+    return { drawing, rows };
+  });
+}
