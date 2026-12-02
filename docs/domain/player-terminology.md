@@ -15,7 +15,7 @@ apocalyptic battle; the words carry that fantasy and stay short, plain and easy 
 | Tier prerequisite graph | Talent atlas | **Mutation Tree** | **Arbre des mutations** |
 | Tier `level` | Tier (Tier 2) | **Stage** (Stage II) | **Stade** (Stade II) |
 | Evolution | Evolution | **Evolution** | **Évolution** |
-| A Round whose schedule offers an evolution opportunity | Evolution round | **mutation round** | **round de mutation** |
+| Evolution opportunity (a Round the Rule set's schedule gives picks) | Evolution round | **mutation round** | **round de mutation** |
 | Speed (`Speed` choice) | Speed | **Tempo** | **Tempo** |
 | `Speed.Quick` | Quick | **Instinct** | **Instinct** |
 | `Speed.Standard` | Standard | **Precision** | **Précision** |

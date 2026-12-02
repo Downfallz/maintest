@@ -155,8 +155,8 @@ function wire(node: HTMLDialogElement) {
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) shut();
   });
   node.addEventListener('cancel', event => { event.preventDefault(); shut(); });
-  // Caught on the way down, so it runs before the window family's own listener (windows.ts), which is added at load
-  // and would otherwise pass the focus by the frame's Combat or Mutation button first (#1325).
+  // Caught on the way down, so it runs before the window family's own listener (windows.ts), which is added at load:
+  // the family then finds the focus already given back. No player saw it otherwise; the order is the contract (#1325).
   node.addEventListener('close', () => {
     // Closed by `shut`, or by the browser itself: the browser gives the focus back to the button that was pressed,
     // which a poll may have replaced since.

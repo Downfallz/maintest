@@ -988,9 +988,9 @@
             "id": "mutation",
             "title": "Mutation",
             "lines": [
-              "Une mutation apprend de nouveaux sorts à une créature et élève son initiative pour la partie.",
+              "Une mutation apprend de nouveaux sorts à une créature et élève durablement son initiative.",
               "Une clé de voûte ne donne qu’un passif.",
-              "Par round de mutation, votre équipe a 2 choix, pour des créatures différentes."
+              "À un round de mutation, votre équipe a 2 choix, pour des créatures différentes."
             ],
             "example": "Une créature à 5 d’initiative acquiert Brute (+1) et agit à 6."
           }

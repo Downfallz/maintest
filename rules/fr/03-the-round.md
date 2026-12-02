@@ -105,9 +105,9 @@ sources: ADR 0056, ADR 0057, ADR 0059, ADR 0066, ADR 0089, game-rules#round-sequ
 ```card
 id: mutation
 title: Mutation
-Une mutation apprend de nouveaux sorts à une créature et élève son initiative pour la partie.
+Une mutation apprend de nouveaux sorts à une créature et élève durablement son initiative.
 Une clé de voûte ne donne qu’un passif{?tier:titan:v1.initiativeBonus = 0}{?tier:archmage:v1.initiativeBonus = 0}{?tier:apex:v1.initiativeBonus = 0}.
-Par round de mutation, votre équipe a {rules.evolutionPicksPerOpportunity|choix|choix}, pour des créatures différentes.
+À un round de mutation, votre équipe a {rules.evolutionPicksPerOpportunity|choix|choix}, pour des créatures différentes.
 > Une créature à {creature.initiative} d’initiative acquiert Brute (+{tier:brute:v1.initiativeBonus}) et agit à {creature.initiative + tier:brute:v1.initiativeBonus}.
 ```
 

@@ -324,7 +324,7 @@ None.
   tall phone, two lines more that put the mutations' names under the foot again (#1031); and the count from the
   rule set's `evolutionPicksPerOpportunity`, which says 2 to a team of one.
 - **F3, the short form**: a label, not a sentence (`Mutation round every 2 rounds · 2 picks left`, 8 words, about
-  250 px at 11 px, reckoned, in the sheet's 290): the critique reads that it holds one line at 320.
+  250 px at 11 px (reckoned, not measured) in the sheet's 290): the critique reads that it holds one line at 320.
 
 ## The Mutation Tree (`mutation-tree`)
 

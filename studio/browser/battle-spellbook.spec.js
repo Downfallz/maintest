@@ -343,7 +343,8 @@ test('the (i) opens the card in full over the choice without picking the spell, 
   await expect(info(page, 'spell-3')).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', true);
   // A poll draws the face and its (i) again while the detail is open: the focus goes straight back to the new (i).
-  // The detail's own close runs before the family's, which would pass it by the frame's Combat button first (#1325).
+  // The detail's own close runs before the family's (#1325): the listener added below at load stands for it. Only that
+  // order is held; no focus a player sees differs without it.
   await info(page, 'spell-3').click(); await expect(detail(page)).toHaveJSProperty('open', true);
   const before = await info(page, 'spell-3').elementHandle();
   h.view.guidance = [...h.view.guidance, { spell: 'spell-3', cost: 5 }]; await notify(page);
@@ -353,7 +354,8 @@ test('the (i) opens the card in full over the choice without picking the spell, 
   await page.keyboard.press('Escape');
   await expect(detail(page)).toHaveJSProperty('open', false); await expect(info(page, 'spell-3')).toBeFocused();
   expect(await page.evaluate(() => window.focusedOnClose)).toEqual(['spell:spell-3']);
-  // A close listener added at load, as the window family's is, finds the focus already back on the (i).
+  // A close listener added at load, as the window family's is, finds the focus already back on the (i). This is the
+  // check that fails when the detail's listener runs last.
   expect(await page.evaluate(() => window.focusAtClose)).toEqual(['spell:spell-3', 'spell:spell-3']);
   // Close closes it too, and a starting spell says no source rather than one the host did not serve.
   await info(page, 'spell-5').click(); await expect(detail(page).locator('.spell-card-name')).toContainText('ritual of recovery 5');
