@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { JOURNEYS } from '../../scripts/ux/journeys.mjs';
 import { axeSource, walkJourney } from '../../scripts/ux/journey.mjs';
 import { readFileSync } from 'node:fs';
-import { findingLines, goneFindings, knownAt, unknownFindings } from '../../scripts/ux/access.mjs';
+import { findingLines, goneFindings, knownAt, unknownFindings, unsteadyMet } from '../../scripts/ux/access.mjs';
 import { MOST_A_SECOND, flashesASecond, luminanceInPage } from '../../scripts/ux/flash.mjs';
 import { buildShowcase, walkWidths } from '../../scripts/ux/set.mjs';
 
@@ -50,6 +50,9 @@ for (const journey of JOURNEYS) {
     }
     const known = knownAt(KNOWN[journey.id] ?? [], WIDTHS);
     expect(known.filter(line => / axe /.test(line)), 'axe is held to none').toEqual([]);
+    // The unsteady lines this walk met, in the job's log: a line no nightly meets over a week is cut (#1325).
+    const met = unsteadyMet(found, known);
+    console.log(`${journey.id}: ${met.length} of ${known.filter(line => line.startsWith('~ ')).length} unsteady lines met${met.map(line => `\n  ~ ${line}`).join('')}`);
     // Both at once, so a failed run says every line to add and every line to cut.
     expect({ found: unknownFindings(found, known), fixed: goneFindings(found, known) },
       'found: add to scripts/ux/access-known.json, or fix; fixed: cut from it').toEqual({ found: [], fixed: [] });
@@ -129,5 +132,37 @@ test('the checks find a ring, an icon, a state, a contrast and a clipped word th
     expect(await sizes()).toEqual(['64px', '24px', '16px']);
     await page.evaluate(doubleTextInPage, { undo: true });
     expect(await sizes()).toEqual(before);
+  } finally { await page.close(); }
+});
+
+// What covers what (#1325, the owner's question 7): a control clipped by a scrolling row, or scrolled under a pinned
+// head, cannot be pressed there and is not an overlap; two controls drawn on top of each other still are.
+test('the overlaps read what is drawn and what a pinned head covers, not the rectangles alone', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'table-phone', 'A fixture page: one project reads it.');
+  const { accessKitInPage, lossInPage } = await import('../../scripts/ux/access.mjs');
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await page.setContent(`<!doctype html><html lang="en"><head><title>Fixture</title><style>
+      body { margin: 0; font: 16px sans-serif; } button { width: 100px; height: 44px; margin: 0; }
+      #row { display: flex; width: 200px; overflow-x: auto; } #row button { flex: none; }
+      #beside { position: absolute; left: 210px; top: 0; }
+      #sheet { position: absolute; top: 100px; left: 0; width: 300px; height: 200px; overflow-y: auto; }
+      #head { position: sticky; top: 0; z-index: 3; height: 60px; background: #222; }
+      #under { position: relative; display: block; margin-top: 4px; } #tall { height: 600px; }
+      #one { position: absolute; left: 0; top: 400px; } #two { position: absolute; left: 50px; top: 410px; }
+      </style></head><body>
+      <div id="row"><button id="a">A</button><button id="b">B</button><button id="c">C</button></div><button id="beside">Beside</button>
+      <div id="sheet"><div id="head"><button id="tab">Tab</button></div><button id="under">Under</button><div id="tall"></div></div>
+      <button id="one">One</button><button id="two">Two</button></body></html>`);
+    // The third card runs 100 px past the row's end, under Beside; the sheet scrolls Under beneath its head.
+    await page.evaluate(() => { document.querySelector('#sheet').scrollTop = 60; });
+    await page.evaluate(accessKitInPage);
+    expect((await page.evaluate(lossInPage)).overlaps).toEqual(['#one | #two']);
+    // Without the clip and the pin, the same rectangles meet: the check is what tells them apart.
+    await page.addStyleTag({ content: '#row { overflow: visible; } #head { position: static; } #sheet { overflow: visible; }' });
+    await page.evaluate(() => { document.querySelector('#under').style.top = '-48px'; });
+    const bare = (await page.evaluate(lossInPage)).overlaps;
+    expect(bare).toContain('#c | #beside');
+    expect(bare).toContain('#tab | #under');
   } finally { await page.close(); }
 });

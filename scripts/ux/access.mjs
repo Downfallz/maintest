@@ -61,7 +61,41 @@ export function accessKitInPage() {
   };
   const controls = within => [...within.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])')]
     .filter(node => shown(node) && !node.disabled && !node.closest('[inert]'));
-  globalThis.__access = { scope, shown, name, controls };
+
+  // What of a box is drawn: its rectangle cut by each ancestor that clips what overflows it, as a card scrolled out
+  // of the order row is (#1325). An ancestor clips a box only when it is on the box's chain of containing blocks: a
+  // static one is passed over by an absolute box, and a fixed box escapes them all.
+  const drawn = node => {
+    const box = node.getBoundingClientRect();
+    let { left, top, right, bottom } = box;
+    let position = getComputedStyle(node).position;
+    for (let at = node.parentElement; at && at !== document.body && at !== document.documentElement && position !== 'fixed'; at = at.parentElement) {
+      const style = getComputedStyle(at);
+      const contains = position !== 'absolute' || style.position !== 'static' || style.transform !== 'none';
+      if (!contains) continue;
+      const edge = at.getBoundingClientRect();
+      const inner = { left: edge.left + at.clientLeft, top: edge.top + at.clientTop };
+      if (style.overflowX !== 'visible') { left = Math.max(left, inner.left); right = Math.min(right, inner.left + at.clientWidth); }
+      if (style.overflowY !== 'visible') { top = Math.max(top, inner.top); bottom = Math.min(bottom, inner.top + at.clientHeight); }
+      position = style.position;
+    }
+    return { left, top, right: Math.max(left, right), bottom: Math.max(top, bottom) };
+  };
+
+  // A control under a pinned head at a point: what is hit there lies in a sticky box that does not hold the control,
+  // as a Tempo card's (i) scrolled under the sheet's head is (#1317, the owner's question 7). It cannot be pressed
+  // there. A point outside the window cannot be hit, so it is never said to be covered.
+  const pinnedOver = (node, x, y) => {
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false;
+    const hit = document.elementFromPoint(x, y);
+    if (!hit || node.contains(hit)) return false;
+    for (let at = hit; at; at = at.parentElement) {
+      if (at.contains(node)) return false;
+      if (getComputedStyle(at).position === 'sticky') return true;
+    }
+    return false;
+  };
+  globalThis.__access = { scope, shown, name, controls, drawn, pinnedOver };
 }
 
 /**
@@ -172,11 +206,12 @@ export async function ringsLostInPage(page) {
  * Runs in the page, with the text spaced or doubled, after `accessKitInPage`. What is lost:
  * - `wide`: the page scrolls sideways, at a width that should reflow (WCAG 1.4.10);
  * - `clipped`: words cut by a box that hides what overflows it, by selector;
- * - `overlaps`: two controls on top of each other.
+ * - `overlaps`: two controls on top of each other, where both are drawn: a part clipped by a scrolling row, or
+ *   under a pinned head at every point the two share, cannot be pressed there and is not counted.
  * The canvas of the battle is a game's field and exempt; the DOM around it is not.
  */
 export function lossInPage() {
-  const { scope, shown, name, controls } = globalThis.__access;
+  const { scope, shown, name, controls, drawn, pinnedOver } = globalThis.__access;
   const within = scope();
   const hides = value => value === 'hidden' || value === 'clip';
   const cuts = node => {
@@ -191,12 +226,19 @@ export function lossInPage() {
     .filter(node => !node.closest('svg, canvas, script, style, template') && shown(node) && words(node) && cuts(node))
     .map(node => name(node));
 
+  // Two controls meet where both are drawn and neither lies under a pinned head at every point of what they share:
+  // the check reads what covers what, not the rectangles alone (#1325, question 7).
+  const SAMPLES = [1 / 6, 1 / 2, 5 / 6];
   const meet = (a, b) => {
     if (a.contains(b) || b.contains(a)) return false;
-    const first = a.getBoundingClientRect(), second = b.getBoundingClientRect();
-    const wide = Math.min(first.right, second.right) - Math.max(first.left, second.left);
-    const tall = Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top);
-    return wide > 2 && tall > 2;
+    const first = drawn(a), second = drawn(b);
+    const left = Math.max(first.left, second.left), top = Math.max(first.top, second.top);
+    const wide = Math.min(first.right, second.right) - left;
+    const tall = Math.min(first.bottom, second.bottom) - top;
+    if (wide <= 2 || tall <= 2) return false;
+    const points = SAMPLES.flatMap(across => SAMPLES.map(down => [left + across * wide, top + down * tall]));
+    const covered = node => points.every(([x, y]) => pinnedOver(node, x, y));
+    return !covered(a) && !covered(b);
   };
   const all = controls(within);
   const overlaps = all.flatMap((a, one) => all.slice(one + 1).filter(b => meet(a, b)).map(b => name(a) + ' | ' + name(b)));
@@ -287,6 +329,16 @@ const byText = (a, b) => (a < b ? -1 : Number(a > b));
 export function unknownFindings(found, known) {
   const knows = new Set(known.map(line => (line.startsWith(UNSTEADY) ? line.slice(UNSTEADY.length) : line)));
   return [...new Set(found.map(knownLine))].filter(line => !knows.has(line)).sort(byText);
+}
+
+/**
+ * The unsteady lines of the list a walk found, without their mark: printed by the walk, so the nightly's log says
+ * which it met, and a line no walk meets over a week can be cut (#1325).
+ */
+export function unsteadyMet(found, known) {
+  const finds = new Set(found.map(knownLine));
+  return known.filter(line => line.startsWith(UNSTEADY) && finds.has(line.slice(UNSTEADY.length)))
+    .map(line => line.slice(UNSTEADY.length)).sort(byText);
 }
 
 /**
