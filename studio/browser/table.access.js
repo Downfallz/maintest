@@ -52,7 +52,8 @@ for (const journey of JOURNEYS) {
     expect(known.filter(line => / axe /.test(line)), 'axe is held to none').toEqual([]);
     // The unsteady lines this walk met, in the job's log: a line no nightly meets over a week is cut (#1325).
     const met = unsteadyMet(found, known);
-    console.log(`${journey.id}: ${met.length} of ${known.filter(line => line.startsWith('~ ')).length} unsteady lines met${met.map(line => `\n  ~ ${line}`).join('')}`);
+    const unsteady = known.filter(line => line.startsWith('~ ')).length;
+    console.log([`${journey.id}: ${met.length} of ${unsteady} unsteady lines met`, ...met.map(line => '  ~ ' + line)].join('\n'));
     // Both at once, so a failed run says every line to add and every line to cut.
     expect({ found: unknownFindings(found, known), fixed: goneFindings(found, known) },
       'found: add to scripts/ux/access-known.json, or fix; fixed: cut from it').toEqual({ found: [], fixed: [] });
