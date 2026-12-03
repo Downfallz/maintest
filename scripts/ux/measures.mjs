@@ -63,7 +63,10 @@ export function measureInPage({ floor, target, minimum }) {
   const nameOf = (node, box) => {
     const words = (node.getAttribute('aria-label') ?? node.innerText ?? node.textContent ?? '').replaceAll(/\s+/g, ' ').trim();
     const said = words.length > 40 ? `${words.slice(0, 39)}…` : words;
-    return `${node.localName}${node.id ? `#${node.id}` : ''}${said ? ` "${said}"` : ''} ${size(box.width)}x${size(box.height)}`;
+    const parts = [node.id ? node.localName + '#' + node.id : node.localName];
+    if (said) parts.push('"' + said + '"');
+    parts.push(size(box.width) + 'x' + size(box.height));
+    return parts.join(' ');
   };
   let filled = 0, under = 0, tiny = 0;
   const named = [];
