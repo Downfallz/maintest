@@ -17,7 +17,7 @@ export function lineParts(line: string): Node[] {
   return parts.flatMap((part, index) => {
     const span = document.createElement('span'); span.className = 'line-part';
     // A part wider than the line still wraps inside itself, never between a number and its noun.
-    const whole = part.replace(/(\d+) /g, '$1\u00a0');
+    const whole = part.replace(/(\d) /g, '$1\u00a0');
     // The separator holds to the word before it: a part wider than the line left it alone on a line at 320 px.
     span.textContent = index < parts.length - 1 ? `${whole}\u00a0·` : whole;
     return index ? [document.createTextNode(' '), span] : [span];

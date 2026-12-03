@@ -343,10 +343,9 @@
 
 /* Help uses a native modal, with the close control outside its scrollable explanation. */
 #help-open { flex: none; font-size: 12px; padding: 4px 10px; }
-#battle .timeline-wrap { min-height: 44px; }
 /* The order row starts at its left at every width: centred, Order moved as the row emptied at the round's end, 184 px
    at 700 (#999 on a phone, #1378). */
-#battle .timeline-wrap { justify-content: flex-start; }
+#battle .timeline-wrap { min-height: 44px; justify-content: flex-start; }
 #help-dialog { padding: 0; width: min(680px,calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: hidden; background: #101e24; border: 1px solid #75867a; flex-direction: column; }
 #help-dialog[open] { display: flex; }
 .help-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 18px; border-bottom: 1px solid #52695e; }

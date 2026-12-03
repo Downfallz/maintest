@@ -114,7 +114,7 @@ test('inspection selects the opponent and reveals its progress only after public
   await expect(page.locator('#atlas-creature')).toHaveValue('3'); await expect(page.locator('#atlas-progress')).toContainText('No revealed mutations yet');
   await expect(brute).toHaveAttribute('data-status', 'future');
   await expect(page.locator('#atlas-board [data-status="available"]')).toHaveCount(0);
-  unlock(h); await h.publish(); await expect(page.locator('#atlas-progress')).toContainText(/Brute · Stage I\b/);
+  unlock(h); await h.publish(); await expect(page.locator('#atlas-progress')).toContainText(/Brute\s·\sStage I\b/);
   await expect(brute).toHaveAttribute('data-status', 'known');
   await expect(page.locator('#growth-receipt')).toBeHidden(); await expect.poll(() => h.shown).toEqual(['10']); expect(h.writes).toEqual([]);
   await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await expect(page.locator('#growth-receipt')).toBeVisible();
