@@ -67,34 +67,46 @@ export class MutationReveal {
       }
     }
     const { displayWidth: width, displayHeight: height } = this.scene.cameras.main;
-    const captions = cue?.captions ?? {};
     for (const [id, crest] of this.crests) {
       const home = homes.get(id);
       if (!home) { crest.setVisible(false); continue; }
-      // As wide as the creature's own target less 4 px at most, so neighbours keep 4 px between them; never past the
-      // stage edge (docs/art/storyboards/movement.md, "A mutation's crest").
-      const most = Math.max(.1, Math.min(1, (Math.max(home.hitWidth, home.size) - 4) / crest.width, height * .3 / crest.height));
-      // Over its creature's head, under the receipt, off every other creature's caption (crestSpot, #1375).
-      const others = Object.entries(captions).filter(([other]) => other !== id).flatMap(([, parts]) => parts);
-      const mine = captions[id] ?? [];
-      const own = mine.length ? { left: Math.min(...mine.map(part => part.left)), top: Math.min(...mine.map(part => part.top)),
-        right: Math.max(...mine.map(part => part.right)), bottom: Math.max(...mine.map(part => part.bottom)) } : null;
-      const spot = crestSpot(home, { width: crest.width, height: crest.height }, most, { width, height }, cue?.inset ?? 0, { own, others });
-      const scale = spot.scale;
-      this.scene.tweens.killTweensOf(crest);
-      crest.setScale(scale).setAlpha(1);
-      // The container's centre is its plate's: the pointer hangs 6 px under it, inside its height.
-      crest.setVisible(true).setPosition(spot.x, spot.y - 3 * scale);
-      const half = crest.width * scale / 2, tall = crest.height * scale / 2;
-      // Drawn from the plate's top to the pointer's tip: the container, raised 3 × scale, spans spot.y ± tall.
-      boxes[id] = { left: spot.x - half, top: spot.y - tall, right: spot.x + half, bottom: spot.y + tall };
+      const box = this.place(id, crest, home, cue, { width, height });
+      boxes[id] = box;
       const name = cue?.names?.[id];
-      const box = boxes[id];
-      if (name && Math.min(box.right, name.right) > Math.max(box.left, name.left) && Math.min(box.bottom, name.bottom) > Math.max(box.top, name.top)) covering.push(id);
+      if (name && overlaps(box, name)) covering.push(id);
       if (!reduced && fresh.includes(crest)) {
+        const scale = crest.scaleX;
         this.scene.tweens.add({ targets: crest, alpha: { from: 0, to: 1 }, scale: { from: scale * .82, to: scale }, duration: 260, ease: 'Back.Out' });
       }
     }
     return { covering, boxes };
   }
+
+  /** Stand one crest over its creature's head and say where it is drawn, from the plate's top to the pointer's tip. */
+  private place(id: string, crest: Phaser.GameObjects.Container, home: Placement, cue: SceneFrame['reveal'], field: { width: number; height: number }): CaptionBox {
+    const captions = cue?.captions ?? {};
+    // As wide as the creature's own target less 4 px at most, so neighbours keep 4 px between them; never past the
+    // stage edge (docs/art/storyboards/movement.md, "A mutation's crest").
+    const most = Math.max(.1, Math.min(1, (Math.max(home.hitWidth, home.size) - 4) / crest.width, field.height * .3 / crest.height));
+    // Over its creature's head, under the receipt, off every other creature's caption (crestSpot, #1375).
+    const others = Object.entries(captions).filter(([other]) => other !== id).flatMap(([, parts]) => parts);
+    const spot = crestSpot(home, { width: crest.width, height: crest.height }, most, field, cue?.inset ?? 0, { own: union(captions[id] ?? []), others });
+    const scale = spot.scale;
+    this.scene.tweens.killTweensOf(crest);
+    crest.setScale(scale).setAlpha(1);
+    // The container's centre is its plate's: the pointer hangs 6 px under it, inside its height.
+    crest.setVisible(true).setPosition(spot.x, spot.y - 3 * scale);
+    // Drawn from the plate's top to the pointer's tip: the container, raised 3 × scale, spans spot.y ± tall.
+    const half = crest.width * scale / 2, tall = crest.height * scale / 2;
+    return { left: spot.x - half, top: spot.y - tall, right: spot.x + half, bottom: spot.y + tall };
+  }
 }
+
+/** The box around every part of a caption, or none when it draws nothing. */
+function union(parts: CaptionBox[]): CaptionBox | null {
+  return parts.length ? { left: Math.min(...parts.map(part => part.left)), top: Math.min(...parts.map(part => part.top)),
+    right: Math.max(...parts.map(part => part.right)), bottom: Math.max(...parts.map(part => part.bottom)) } : null;
+}
+
+const overlaps = (a: CaptionBox, b: CaptionBox) =>
+  Math.min(a.right, b.right) > Math.max(a.left, b.left) && Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top);
