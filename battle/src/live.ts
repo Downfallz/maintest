@@ -27,7 +27,7 @@ import { BattleAudio, soundControl } from './audio';
 import { mutationScene } from './mutation-scene';
 import { BattleScene } from './scene';
 import type { SceneFrame } from './types';
-import { insideShift } from '../../table/battle-layout.js';
+import { insideShift, plaqueClearance } from '../../table/battle-layout.js';
 import { creatureButton, placeHitTargets, renewCaption, speakCreature } from './targets';
 import { bootScene, renderSize } from './boot';
 import { windowFamily } from './windows';
@@ -739,7 +739,12 @@ function render() {
   // The receipt as it settles, with its arrival rise taken out (crestInset, #1091).
   const receiptNode = $('growth-receipt'), receiptBox = receiptNode.getBoundingClientRect(), stageBox = document.querySelector('#phaser-mount canvas')?.getBoundingClientRect();
   const inset = unlocks ? crestInset(receiptBox, stageBox, getComputedStyle(receiptNode).translate) : 0;
-  if (unlocks) frame = { ...frame, reveal: { round: unlocks.round, inset, markers: unlocks.rows.map((row: GrowthRow) => ({
+  // The crests stand off every creature's caption (#1375): what each draws, in the field's pixels.
+  const captions = unlocks && stageBox ? Object.fromEntries([...nodes].flatMap(([id, node]) => {
+    const box = captionDrawn(node);
+    return box ? [[id, { left: box.left - stageBox.left, top: box.top - stageBox.top, right: box.right - stageBox.left, bottom: box.bottom - stageBox.top }]] : [];
+  })) : undefined;
+  if (unlocks) frame = { ...frame, reveal: { round: unlocks.round, inset, captions, markers: unlocks.rows.map((row: GrowthRow) => ({
     id: String(row.creature), mutation: row.mutation, stage: row.stage, colour: row.colour, gains: row.spells,
     fallback: row.passives.length ? 'New passive' : row.initiative ? `${row.initiative > 0 ? '+' : ''}${row.initiative} initiative` : 'No new spell' })) } };
   const crit = critCaster === null ? null : { id: critCaster, key: `crit:${playbackState.sequence}` };
@@ -845,23 +850,48 @@ function effectChips(node: HTMLElement, chips: EffectChip[]) {
   holder.replaceChildren(...chips.map(chip => chipElement(chip, catalogue?.effects ?? [])));
 }
 
+// What a creature's caption draws, as one box: the union of what its parts draw. A name or a row of badges is a block
+// as wide as the creature's column, its words centred in it; what only a reader hears (`.unseen`) draws nothing.
+function captionDrawn(node: HTMLElement) {
+  const range = document.createRange();
+  const parts = [...node.querySelectorAll<HTMLElement>('.caption > :not(.unseen)')].map(part => { range.selectNodeContents(part); return range.getBoundingClientRect(); })
+    .filter(box => box.width && box.height);
+  return parts.length ? { left: Math.min(...parts.map(box => box.left)), top: Math.min(...parts.map(box => box.top)),
+    right: Math.max(...parts.map(box => box.right)), bottom: Math.max(...parts.map(box => box.bottom)) } : null;
+}
+
 // A plaque over a creature at the field's edge (a round's end at 320 px, #1313) is shifted sideways, the least that keeps
-// its words whole inside the field (docs/art/storyboards/movement.md, "A turnover's plaques"). Read from the chips'
-// own places, which no shift or entering animation moves, after the chips change and after the scene places creatures.
+// its words whole inside the field (docs/art/storyboards/movement.md, "A turnover's plaques"). On a short stage a plaque
+// over the front row would lie on the row above's captions: it comes down onto its own creature's head, clear of them
+// (#1366). Read from the chips' own places, which no shift or entering animation moves, after the chips change and after
+// the scene places creatures.
 function keepPlaquesInside() {
   const field = document.querySelector('#phaser-mount canvas')?.getBoundingClientRect();
+  const creatures = [...document.querySelectorAll<HTMLElement>('#actor-layer .creature')];
   // Every box is read before any shift is written, so the page lays out once, not once a creature.
-  const shifts = [...document.querySelectorAll<HTMLElement>('#actor-layer .creature-effect')].map(holder => {
-    const chips = [...holder.children] as HTMLElement[];
-    if (holder.hidden || !chips.length || !field?.width) return { holder, shift: 0 };
-    const box = holder.getBoundingClientRect(), shifted = Number.parseFloat(holder.style.getPropertyValue('--inside')) || 0;
+  const captions = new Map(creatures.map(node => [node, captionDrawn(node)]));
+  const shifts = creatures.map(node => {
+    const holder = node.querySelector<HTMLElement>(':scope > .creature-effect');
+    const chips = holder ? [...holder.children] as HTMLElement[] : [];
+    if (!holder || holder.hidden || !chips.length || !field?.width) return { holder, shift: 0, clear: 0 };
+    const box = holder.getBoundingClientRect();
+    const shifted = Number.parseFloat(holder.style.getPropertyValue('--inside')) || 0;
+    const lowered = Number.parseFloat(holder.style.getPropertyValue('--clear')) || 0;
     const left = box.left - shifted + Math.min(...chips.map(chip => chip.offsetLeft));
     const right = box.left - shifted + Math.max(...chips.map(chip => chip.offsetLeft + chip.offsetWidth));
+    const top = box.top - lowered + Math.min(...chips.map(chip => chip.offsetTop));
+    const bottom = box.top - lowered + Math.max(...chips.map(chip => chip.offsetTop + chip.offsetHeight));
     // Offsets are whole pixels: a pixel each side covers their rounding.
-    return { holder, shift: insideShift(left - 1, right + 1, field.left, field.right) };
+    const shift = insideShift(left - 1, right + 1, field.left, field.right);
+    const others = creatures.filter(other => other !== node).map(other => captions.get(other)).filter(one => one !== null && one !== undefined);
+    const own = captions.get(node)?.top ?? Number.POSITIVE_INFINITY;
+    const { dx, dy } = plaqueClearance({ left: left + shift, right: right + shift, top, bottom }, others, own, field);
+    return { holder, shift: shift + dx, clear: dy };
   });
-  for (const { holder, shift } of shifts) {
-    if (shift) holder.style.setProperty('--inside', `${shift}px`); else holder.style.removeProperty('--inside');
+  for (const { holder, shift, clear } of shifts) {
+    if (!holder) continue;
+    if (shift) holder.style.setProperty('--inside', `${Math.round(shift)}px`); else holder.style.removeProperty('--inside');
+    if (clear) holder.style.setProperty('--clear', `${Math.ceil(clear)}px`); else holder.style.removeProperty('--clear');
   }
 }
 

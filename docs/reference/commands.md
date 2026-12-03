@@ -1243,7 +1243,8 @@ the field stands in, 1 to 30 (the ground breaks as the rounds pass); its sheet i
 `--still` films the field at rest, with no spell played, as `ground.png`: it names no effect, and is refused with
 `--all`, `--fizzle`, `--wound`, `--crit`, `--damage` and `--defeat`. `--frames`, `--interval` (a multiple of 20 ms) and `--columns`
 set the sheet. `--scale` sets the device pixel ratio, and `--viewport` the screen filmed on (`320x740`; 390 by 844
-unless told; from 1000 px wide, a desktop with no touch). `--out` is a `.png` for one effect, a folder otherwise
+unless told; from 1000 px wide, a desktop with no touch). `--field` sets the field's height in pixels, the bench's controls
+pushed out of the picture (`--viewport 390x568 --field 336`: the live page's field on a 568 px phone, #1362). `--out` is a `.png` for one effect, a folder otherwise
 (`artifacts/filmstrips/` by default). It exits 1 with no effect named and no `--still`, an option it cannot film, or an effect
 the bench does not list.
 

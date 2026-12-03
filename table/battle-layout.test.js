@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isPortrait, placements, strikeApproach, calloutSpot, insideShift, rimColumn, textureAt } from './battle-layout.js';
+import { isPortrait, placements, strikeApproach, calloutSpot, insideShift, plaqueClearance, crestSpot, rimColumn, textureAt } from './battle-layout.js';
 
 const sizes = { phone: [390, 760], phoneLandscape: [844, 300], narrow: [320, 480], desktop: [1440, 850], short: [720, 420] };
 
@@ -112,6 +112,22 @@ test('a caster\'s Crit! stays inside the field, whichever edge its figure stands
   assert.ok(calloutSpot({ x: 200, y: 20, size: 120 }, 0, field).y > 0, 'never off the top');
 });
 
+// #1361: an opponent is drawn flipped and faces left. Its open side is its left, where its head is, not its hind end.
+test('a caster\'s Crit! stands on the side its figure faces: an opponent\'s left, an ally\'s right', () => {
+  const field = 400, home = { x: 200, y: 300, size: 120 };
+  assert.equal(calloutSpot(home, 40, field, null, 1).x, 200 + 120 * .42);
+  assert.equal(calloutSpot(home, 40, field, null, -1).x, 200 - 120 * .42);
+  assert.equal(calloutSpot(home, 40, field).x, calloutSpot(home, 40, field, null, 1).x, 'facing right unless told');
+  // At the field's left edge an opponent's word stays whole inside it.
+  assert.ok(calloutSpot({ x: 30, y: 300, size: 120 }, 40, field, null, -1).x - 20 >= 0);
+  // On a short stage, a tie between both sides goes to the side it faces.
+  const head = { rise: 110, wordsHeight: 22 }, short = { x: 200, y: 110, size: 96 }, open = 200 - 96 * .42;
+  const middle = rect => (rect.left + rect.right) / 2;
+  const tie = calloutSpot(short, 42, field, { ...head, covers: rect => (Math.abs(middle(rect) - open) < 10 ? 1 : 0) }, -1);
+  assert.equal(tie.place, 'beside');
+  assert.ok(Math.abs(tie.x - (open - 12)) < 1e-9, `the head's side first, 12 px on (${tie.x})`);
+});
+
 // The word's storyboard (docs/art/storyboards/movement.md, "A critical's word").
 test('a caster\'s Crit! is sized on its figure and stands clear of the acting rim, still under the field\'s top', () => {
   const field = 400;
@@ -208,4 +224,57 @@ test('a plaque over a creature at the field\'s edge is shifted the least that ke
   assert.equal(insideShift(450, 587, 0, 1440), 0, 'inside: not moved');
   // Wider than the field: its start stays readable.
   assert.equal(insideShift(-40, 400, 0, 320), 44);
+});
+
+// #1366: on a short phone the front row's plaques lay on the row above's health and stats.
+test('a plaque that would lie on another creature\'s caption comes down onto its own creature\'s head, clear of it', () => {
+  const field = { left: 0, right: 390 }, plaque = { left: 10, top: 150, right: 130, bottom: 170 };
+  const above = { left: 0, top: 120, right: 125, bottom: 176 }, beside = { left: 135, top: 120, right: 255, bottom: 176 };
+  // Down to 2 px under the caption above: a slide could not clear a caption as wide as the plaque.
+  assert.deepEqual(plaqueClearance(plaque, [above, beside], 400, field), { dx: 0, dy: 176 + 2 - 150 });
+  // A caption that does not reach the plaque, or that stands wholly over or under it, moves nothing.
+  assert.deepEqual(plaqueClearance(plaque, [beside], 400, field), { dx: 0, dy: 0 });
+  assert.deepEqual(plaqueClearance(plaque, [{ ...above, top: 100, bottom: 140 }], 400, field), { dx: 0, dy: 0 });
+  assert.deepEqual(plaqueClearance(plaque, [{ ...above, top: 180, bottom: 200 }], 400, field), { dx: 0, dy: 0 });
+  assert.deepEqual(plaqueClearance(plaque, [], 400, field), { dx: 0, dy: 0 });
+});
+
+test('a plaque slides aside when a neighbour\'s caption reaches only its edge, and comes down no further than over its own name', () => {
+  const field = { left: 0, right: 844 }, plaque = { left: 235, top: 198, right: 370, bottom: 218 };
+  // The row behind's stats end at 240, and its own name starts at 222: no room down, 7 px aside.
+  const stats = { left: 208, top: 190, right: 240, bottom: 210 };
+  assert.deepEqual(plaqueClearance(plaque, [stats], 222, field), { dx: 7, dy: 0 });
+  // A slide is a quarter of the plaque at most, and stays inside the field: past that it comes down as far as it may.
+  const wide = { left: 150, top: 190, right: 300, bottom: 210 };
+  assert.deepEqual(plaqueClearance(plaque, [wide], 222, field), { dx: 0, dy: 2 });
+  assert.deepEqual(plaqueClearance(plaque, [stats], 222, { left: 0, right: 372 }), { dx: 0, dy: 2 });
+});
+
+// #1375: the crests stood on the slot's top, not the head: on a wide field among the back row's captions, and pushed
+// by the receipt onto their own names at 320 px.
+test('a mutation\'s crest stands just over its creature\'s head, under the receipt, off every caption', () => {
+  const field = { width: 700, height: 500 }, crest = { width: 140, height: 50 };
+  const home = { x: 300, y: 400, size: 200, head: 260 };
+  // The tip 4 px over the head, centred: 256 is its bottom.
+  assert.deepEqual(crestSpot(home, crest, 1, field, 0), { x: 300, y: 256 - 25, scale: 1 });
+  // Never past the field's side.
+  assert.equal(crestSpot({ ...home, x: 20 }, crest, 1, field, 0).x, 74);
+  // Under the receipt: its top 2 px under the inset.
+  assert.equal(crestSpot(home, crest, 1, field, 240).y, 242 + 25);
+  // A caption of the row behind where it would stand: it comes down onto its own creature, clear of it.
+  const behind = { left: 250, top: 190, right: 380, bottom: 240 };
+  const clear = crestSpot(home, crest, 1, field, 0, { own: { left: 250, top: 400, right: 350, bottom: 440 }, others: [behind] });
+  assert.equal(clear.y - 25, 242);
+});
+
+test('a mutation\'s crest the receipt pushes onto its own name shrinks to fit over it, to half its size at most', () => {
+  const field = { width: 320, height: 336 }, crest = { width: 140, height: 50 };
+  const home = { x: 160, y: 140, size: 90, head: 70 }, own = { left: 120, top: 112, right: 200, bottom: 150 };
+  // The receipt ends at 70: 40 px left between it and the name, the crest 50 tall.
+  const spot = crestSpot(home, crest, 1, field, 70, { own, others: [] });
+  assert.equal(spot.scale, (112 - 2 - 72) / 50);
+  assert.ok(spot.y + 50 * spot.scale / 2 <= 112 - 2 + 1e-9, 'over its own name');
+  assert.equal(crestSpot(home, crest, 1, field, 90, { own, others: [] }).scale, .5, 'never under half');
+  // With room, it keeps its size.
+  assert.equal(crestSpot({ ...home, y: 300, head: 220 }, crest, 1, field, 70, { own: { ...own, top: 280 } }).scale, 1);
 });

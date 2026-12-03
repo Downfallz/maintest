@@ -48,7 +48,8 @@ export function strikeApproach(actor, target) {
   return { x: target.x - dx * gap, y: target.y - dy * gap, dx, dy };
 }
 
-// Where a caster's `Crit!` stands (ADR 0208): beside its head on its open side, never off the top of the field nor
+// Where a caster's `Crit!` stands (ADR 0208): beside its head on its open side, the side the figure faces (`facing`, 1
+// for a figure facing right, an ally; -1 for one drawn flipped, an opponent: its head is on its left, #1361), never off the top of the field nor
 // off either side, the word (`wordsWidth` wide) staying whole on a figure at the field's edge. `type` is its size:
 // 13% of the figure, from 14 to 20 px. With the figure measured (`head`: its `rise`, the acting rim's top above its
 // feet, and the word's own height), the word's bottom edge stands `CALLOUT_CLEAR` above that rim
@@ -66,12 +67,13 @@ export const CALLOUT_STEP = 4;
  * @param {number} wordsWidth
  * @param {number} fieldWidth
  * @param {{ rise: number, wordsHeight: number, column?: { left: number, right: number }, covers?: (plate: { left: number, top: number, right: number, bottom: number }) => number } | null} [head]
+ * @param {1 | -1} [facing]
  */
-export function calloutSpot(home, wordsWidth, fieldWidth, head = null) {
+export function calloutSpot(home, wordsWidth, fieldWidth, head = null, facing = 1) {
   const size = Math.max(28, Math.min(46, home.size * .3));
   const half = wordsWidth / 2 + size * .15;
   const inside = x => Math.min(Math.max(x, half), Math.max(half, fieldWidth - half));
-  const x = inside(home.x + home.size * .42);
+  const x = inside(home.x + facing * home.size * .42);
   // Where the slide may go: inside the field, and with a quarter of the plate at least (`CALLOUT_OVER`) still over the
   // caster's own column when it is given, against its lit rim. Today's place stays allowed, should it stand past that.
   const column = head?.column, reach = wordsWidth * (.5 - CALLOUT_OVER);
@@ -83,7 +85,8 @@ export function calloutSpot(home, wordsWidth, fieldWidth, head = null) {
   const spot = { x, y, size, type, place: 'above', column: head?.column ?? null };
   if (!head?.covers || wanted >= limit) return spot;
   const covered = at => head.covers({ left: at - wordsWidth / 2, right: at + wordsWidth / 2, top: y - head.wordsHeight / 2, bottom: y + head.wordsHeight / 2 });
-  const found = nearestClear(x, x >= home.x ? 1 : -1, covered, slide, fieldWidth);
+  // The open side, unless the field's edge pushed the word past the head to the other.
+  const found = nearestClear(x, Math.sign(x - home.x) || facing, covered, slide, fieldWidth);
   return { ...spot, x: found, place: found === x ? 'above' : 'beside' };
 }
 
@@ -142,4 +145,68 @@ export function insideShift(left, right, fieldLeft, fieldRight, margin = 4) {
   if (left < fieldLeft + margin) return fieldLeft + margin - left;
   if (right > fieldRight - margin) return Math.max(fieldLeft + margin - left, fieldRight - margin - right);
   return 0;
+}
+
+// Where to move a plaque over a creature (`plaque`: its chips' box, `left`, `top`, `right`, `bottom`, already inside the
+// field) so it covers no other creature's caption (`captions`: what their names, badges, health and stats draw), with
+// `margin` px to spare: the least move, `{ dx, dy }`. On a short stage the row above hangs its captions where this
+// creature's head ends: there the plaque comes down onto its own creature's head (#1366, docs/art/storyboards/
+// movement.md, "A turnover's plaques"). Down, it never reaches its own caption (`own`, its top). Where a neighbour's
+// caption reaches only its edge (a short landscape stage), a slide sideways is shorter: at most a quarter of the plaque,
+// so it stays over its own creature, and never out of the field (`field`, `left` and `right`, with 4 px to spare).
+// With no clear place, it comes down as far as it may.
+/**
+ * @param {{ left: number, top: number, right: number, bottom: number }} plaque
+ * @param {{ left: number, top: number, right: number, bottom: number }[]} captions
+ * @param {number} own
+ * @param {{ left: number, right: number }} field
+ * @param {number} [margin]
+ */
+export function plaqueClearance(plaque, captions, own, field, margin = 2) {
+  const hits = (dx, dy) => captions.filter(caption => Math.min(plaque.right + dx, caption.right) - Math.max(plaque.left + dx, caption.left) > -margin
+    && Math.min(plaque.bottom + dy, caption.bottom) - Math.max(plaque.top + dy, caption.top) > -margin);
+  if (!hits(0, 0).length) return { dx: 0, dy: 0 };
+  const room = Math.max(0, own - margin - plaque.bottom);
+  const dy = Math.min(room, Math.max(0, ...hits(0, 0).map(caption => caption.bottom + margin - plaque.top)));
+  const reach = (plaque.right - plaque.left) / 4;
+  const slide = at => {
+    for (let dx = 1; dx <= reach; dx++) for (const sign of [1, -1]) {
+      const left = plaque.left + sign * dx, right = plaque.right + sign * dx;
+      if (left >= field.left + 4 && right <= field.right - 4 && !hits(sign * dx, at).length) return sign * dx;
+    }
+    return null;
+  };
+  const down = hits(0, dy).length ? null : dy, aside = slide(0);
+  if (down !== null && (aside === null || down <= Math.abs(aside))) return { dx: 0, dy: down };
+  if (aside !== null) return { dx: aside, dy: 0 };
+  return { dx: slide(dy) ?? 0, dy };
+}
+
+// Where a mutation's crest stands over its creature (`home`, with its `head`, the picture's opaque top at rest): its
+// pointer's tip 4 px over the head, centred on the creature, whole inside the field (`field`, `width` and `height`) and
+// under the receipt that floats over the field's top (`inset`). `crest` is its size at scale 1, pointer included, and
+// `scale` the largest it may take. On a short stage the receipt pushes the crest down: it shrinks, to half its size at
+// most, so it stays over its own creature's name (`captions.own`, a box) rather than on it. Then, as a plaque does, it
+// moves the least that keeps it off any other creature's caption (`captions.others`): down onto its own creature, or
+// aside (`plaqueClearance`, #1375, docs/art/storyboards/movement.md, "A mutation's crest").
+/**
+ * @param {{ x: number, y: number, size: number, head?: number }} home
+ * @param {{ width: number, height: number }} crest
+ * @param {number} scale
+ * @param {{ width: number, height: number }} field
+ * @param {number} inset
+ * @param {{ own?: { left: number, top: number, right: number, bottom: number } | null, others?: { left: number, top: number, right: number, bottom: number }[] }} [captions]
+ */
+export function crestSpot(home, crest, scale, field, inset, captions = {}) {
+  const top = inset + 2, tip = (home.head ?? home.y - home.size * .98) - 4;
+  const own = captions.own?.top ?? field.height;
+  // Pushed down past its own name by the receipt: as small as fits between the two, never under half its size.
+  const fits = (own - 2 - top) / crest.height;
+  const size = tip - crest.height * scale < top && fits < scale ? Math.max(scale / 2, fits) : scale;
+  const width = crest.width * size, height = crest.height * size;
+  const x = Math.min(Math.max(home.x, width / 2 + 4), field.width - width / 2 - 4);
+  const bottom = Math.min(Math.max(tip, top + height), field.height);
+  const box = { left: x - width / 2, top: bottom - height, right: x + width / 2, bottom };
+  const { dx, dy } = plaqueClearance(box, captions.others ?? [], own, { left: 0, right: field.width });
+  return { x: x + dx, y: bottom + dy - height / 2, scale: size };
 }

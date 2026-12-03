@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { crestSpot } from '../../table/battle-layout.js';
 import type { MutationRevealMarker, Placement, SceneFrame } from './types';
 
 const INK = '#ece9dc';
@@ -58,16 +59,20 @@ export class MutationReveal {
       }
     }
     const { displayWidth: width, displayHeight: height } = this.scene.cameras.main;
+    const captions = cue?.captions ?? {};
     for (const [id, crest] of this.crests) {
       const home = homes.get(id);
       if (!home) { crest.setVisible(false); continue; }
       // As wide as the creature's own target at most, so neighbours never overlap; never past the stage edge.
-      const scale = Math.max(.1, Math.min(1, (Math.max(home.hitWidth, home.size) + 12) / crest.width, height * .3 / crest.height));
+      const most = Math.max(.1, Math.min(1, (Math.max(home.hitWidth, home.size) + 12) / crest.width, height * .3 / crest.height));
+      // Over its creature's head, under the receipt, off every other creature's caption (crestSpot, #1375).
+      const others = Object.entries(captions).filter(([other]) => other !== id).map(([, box]) => box);
+      const spot = crestSpot(home, { width: crest.width, height: crest.height }, most, { width, height }, cue?.inset ?? 0, { own: captions[id] ?? null, others });
+      const scale = spot.scale;
       this.scene.tweens.killTweensOf(crest);
       crest.setScale(scale).setAlpha(1);
-      const half = crest.width * scale / 2, rise = crest.height * scale / 2;
-      crest.setVisible(true).setPosition(Phaser.Math.Clamp(home.x, half + 4, width - half - 4),
-        Phaser.Math.Clamp(home.y - home.size * .98 - rise, rise + 2 + (cue?.inset ?? 0), height - rise));
+      // The container's centre is its plate's: the pointer hangs 6 px under it, inside its height.
+      crest.setVisible(true).setPosition(spot.x, spot.y - 3 * scale);
       if (!reduced && fresh.includes(crest)) {
         this.scene.tweens.add({ targets: crest, alpha: { from: 0, to: 1 }, scale: { from: scale * .82, to: scale }, duration: 260, ease: 'Back.Out' });
       }

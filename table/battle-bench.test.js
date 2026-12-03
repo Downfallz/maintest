@@ -254,6 +254,11 @@ test('the film strip script reads its options, and refuses what it cannot film',
   assert.deepEqual([fileName('spell:pummel:v1'), fileName('spell:pummel:v1', { outcome: 'fizzled' }), fileName('spell:pummel:v1', { wound: true })],
     ['pummel.png', 'pummel-fizzled.png', 'pummel-wound.png']);
   assert.equal(read.out, 'sheet.png');
+  // #1362: the field as short as the live page's on a 568 px phone, so a sheet shows the word beside the head.
+  assert.equal(parseArguments(['spell:pummel:v1', '--viewport', '390x568', '--field', '336']).field, 336);
+  assert.equal(read.field, undefined, 'the bench lays out its own field unless asked');
+  assert.throws(() => parseArguments(['spell:pummel:v1', '--field', '80']), /from 120/);
+  assert.throws(() => parseArguments(['spell:pummel:v1', '--viewport', '390x300', '--field', '336']), /no taller/);
   // BC9: a round, and the field at rest, which names no effect and plays nothing.
   assert.deepEqual(parseArguments(['spell:pummel:v1', '--round', '12']).film, { round: 12 });
   assert.throws(() => parseArguments(['spell:pummel:v1', '--round', '31']), /whole round/);

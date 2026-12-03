@@ -401,14 +401,16 @@ export class BattleScene extends Phaser.Scene implements Restful {
     }
     this.layouts++;
     for (const figure of this.figures.values()) this.followCues(figure);
-    const homes = new Map(this.state.creatures.map((one, i) => [one.id, positions[i]]));
-    this.upkeepMarkers.present(this.state.upkeep, homes, this.reduced);
-    this.mutationReveal.present(this.state.upkeep ? undefined : this.state.reveal, homes, this.reduced);
-    // Each creature's head as its picture stands at home, for the words the page writes over it (#1323).
-    this.onLayout(positions.map((home, index) => {
+    // Each creature's head as its picture stands at home, for the words written over it: the crests here, and the
+    // page's plaques (#1323, #1375).
+    const placed = positions.map((home, index) => {
       const figure = this.figures.get(this.state.creatures[index].id)!;
       return { ...home, head: figureHead(figure.art, home, figure.scale) };
-    }));
+    });
+    const homes = new Map(this.state.creatures.map((one, i) => [one.id, placed[i]]));
+    this.upkeepMarkers.present(this.state.upkeep, homes, this.reduced);
+    this.mutationReveal.present(this.state.upkeep ? undefined : this.state.reveal, homes, this.reduced);
+    this.onLayout(placed);
   }
 
   private followCues(figure: Figure) {

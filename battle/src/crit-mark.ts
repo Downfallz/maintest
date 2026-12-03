@@ -72,7 +72,9 @@ export class CritMark {
       const rise = (art.ground[1] - art.bounds[1]) * scale * RIM_GROWTH;
       // The caster's column: its outer rim's span across, the picture flipped for an opponent.
       const column = rimColumn(home.x, art, scale, one.spot.image.flipX, RIM_GROWTH);
-      const spot = calloutSpot(home, one.label.width, this.scene.scale.width, { rise, wordsHeight: one.label.height, column, covers: this.covers });
+      // Its open side is the side the figure faces: an opponent is drawn flipped and faces left (#1361).
+      const facing = one.spot.image.flipX ? -1 : 1;
+      const spot = calloutSpot(home, one.label.width, this.scene.scale.width, { rise, wordsHeight: one.label.height, column, covers: this.covers }, facing);
       one.place = { key, x: spot.x, y: spot.y, column: spot.column };
     }
     const landed = reduced ? 1 : easeOut(Math.min(1, Math.max(0, (time - one.born) / SETTLE_MS)));
