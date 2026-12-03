@@ -250,6 +250,32 @@ const sayInBar = (page, [short, full]) => page.evaluate(([short, full]) => {
 // the site menu and the account at its right end, on every phone from 320 to 430 px (#1276): at 390 the menu covered
 // 15 px of Settings while the round read COMMAND. Under 360 px History is off the bar and under 420 px the bell is in
 // the menu: the tools counted are the ones shown (#1308 adds 320 and 344, where the short forms were only reckoned).
+// A phone held sideways, signed in (#1389): the round's bar keeps the whole width and the spell choice docks under it,
+// so the site menu and the account, in the bar's right end, lie on none of the sheet. They lay on its head, and the
+// account hid its close. Under 620 px wide the frame is the short landscape one, not a phone's upright rows (#1391),
+// and a creature's name keeps one line.
+test('held sideways the docked sheet starts under the round\'s bar, clear of the site menu and the account', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The sizes are set here: one project reads them.');
+  await signedInSeat(page);
+  for (const [width, height] of [[844, 390], [568, 320]]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', true);
+    await expect.poll(() => page.evaluate(() => {
+      const box = node => node.getBoundingClientRect();
+      const sheet = box(document.getElementById('combat-dialog')), bar = box(document.querySelector('#battle .hud-top'));
+      const site = [...document.querySelectorAll('.home-header :is(#home-menu-toggle, .account-chip)')].filter(node => node.checkVisibility());
+      return { under: Math.round(sheet.top) === Math.round(bar.bottom), clear: site.filter(node => box(node).bottom > sheet.top && box(node).right > sheet.left).length, site: site.length };
+    }), `at ${width} by ${height}`).toEqual({ under: true, clear: 0, site: 2 });
+    await page.locator('#combat-dialog-close').click({ trial: true });
+  }
+  expect(await page.locator('#battle').evaluate(node => getComputedStyle(node).gridTemplateRows.split(' ').at(-1))).toBe('86px');
+  // The lines a name's words take: the distinct tops of their boxes.
+  const lines = await page.locator('#actor-layer .creature-name').evaluateAll(nodes => nodes.map(node => {
+    const range = document.createRange(); range.selectNodeContents(node);
+    return `${node.textContent}: ${new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size}`;
+  }));
+  expect(lines).toEqual(['Ashen Brute', 'Tide Warden', 'Gloom Stalker', 'Ember Hound', 'Rift Seer', 'Bone Herald'].map(name => `${name}: 1`));
+});
 test('the round\'s bar keeps Settings clear of the site menu on every phone width, whatever the phase', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The widths are set here: one project reads them.');
   // Ten widths, each one a new layout of the field, and every word of the bar at each: on a loaded runner the

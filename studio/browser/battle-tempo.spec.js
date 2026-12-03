@@ -149,6 +149,24 @@ test('confirming the last tempo leads to the turn order before the first spell c
   await page.locator('#order-continue').click(); await expect(page.locator('#combat-dialog')).toBeVisible();
   expect(h.errors).toEqual([]);
 });
+// Held sideways the tempos dock at the field's side, and the tag of the creature in hand reads on one line, centred
+// on its figure and held inside the field where centring would cross its edge (#1390: `CHOOSING` / `TEMPO` lay on a
+// health). An upright phone holds it inside too.
+test('the tag of the creature in hand is one line inside the field, held sideways or upright', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The sizes are set here: one project reads them.');
+  await mount(page);
+  for (const [width, height] of [[844, 390], [568, 320], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.locator('#battle')).toHaveAttribute('data-docked', 'true');
+    const tag = page.locator('#actor-layer [data-creature="1"] .creature-tag');
+    await expect(tag).toHaveText('CHOOSING TEMPO');
+    await expect.poll(() => page.evaluate(() => {
+      const tag = document.querySelector('#actor-layer [data-creature="1"] .creature-tag').getBoundingClientRect();
+      const field = document.querySelector('#phaser-mount canvas').getBoundingClientRect();
+      return { line: tag.height < 20, inside: tag.left >= field.left && tag.right <= field.right };
+    }), `at ${width} by ${height}`).toEqual({ line: true, inside: true });
+  }
+});
 test('on a phone the field keeps its two rows beside the tempos and marks the creature they are about', async ({ page }, info) => {
   test.skip(page.viewportSize().width >= 620, 'a phone held upright');
   const h = await mount(page);

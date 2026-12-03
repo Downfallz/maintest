@@ -145,6 +145,24 @@ test('short portrait, landscape and enlarged preview text preserve touch targets
   await preview(page).focus(); await page.keyboard.press('End');
   await expect.poll(() => preview(page).evaluate(node => node.scrollTop)).toBeGreaterThan(0);
 });
+// Held sideways the targets dock is 108 px (#1391): at 568 by 320 the frame is the short landscape one, not a phone's
+// upright rows, and the estimate's prompt to pick leaves the sight, kept for a screen reader; the heading's count and
+// each target's pill say it. Upright it stays in view.
+test('held sideways the targets dock keeps the field, and the prompt to pick is out of sight but still spoken', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The sizes are set here: one project reads them.');
+  await mount(page); await choose(page);
+  const note = page.locator('#combat-preview .target-note[data-asks="true"]');
+  await expect(note).toHaveText('Select a legal target to preview its effects.');
+  for (const [width, height] of [[568, 320], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.locator('#battle').evaluate(node => getComputedStyle(node).gridTemplateRows.split(' ').at(-1))).toBe('108px');
+    expect(await note.evaluate(node => node.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+    await expect(note).toHaveCount(1);
+    await fitsViewport(page, '.creature, #combat-confirm'); await fitsBattlefield(page);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => note.evaluate(node => node.getBoundingClientRect().width)).toBeGreaterThan(100);
+});
 test('an interrupted connection stays visible beside the estimate and prevents confirmation until refreshed', async ({ page }) => {
   const h = await mount(page); await choose(page); await target(page, 4).click();
   h.seatStatus = 503; await notify(page);

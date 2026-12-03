@@ -902,13 +902,14 @@ function keepPlaquesInside() {
 }
 
 // A docked tag is centred on its figure on one line (#1390); a figure near the field's edge would carry it across, so
-// the tag moves inside by what it would cross (`--tag-inside`, read by battle.css). Undocked or choosing targets,
-// the tag is placed otherwise and the shift is dropped.
+// the tag moves inside by what it would cross (`--tag-inside`, read by battle.css). Where battle.css does not centre
+// it (undocked, choosing targets, a window too wide or tall for the rule), it is placed another way and the offset
+// is dropped: a value no rule draws would be subtracted from a box it never moved.
 function keepTagsInside(field: DOMRect | undefined, creatures: HTMLElement[]) {
   const docked = $('battle').dataset.docked === 'true' && $('battle').dataset.combat !== 'targets';
   const tags = creatures.map(node => node.querySelector<HTMLElement>(':scope > .creature-tag')).filter((tag): tag is HTMLElement => tag !== null);
   const shifts = tags.map(tag => {
-    if (!docked || !field?.width || !tag.textContent || !tag.offsetWidth) return 0;
+    if (!docked || !field?.width || !tag.textContent || !tag.offsetWidth || getComputedStyle(tag).translate === 'none') return 0;
     const box = tag.getBoundingClientRect(), shifted = Number.parseFloat(tag.style.getPropertyValue('--tag-inside')) || 0;
     return insideShift(box.left - shifted, box.right - shifted, field.left, field.right);
   });

@@ -48,7 +48,8 @@ export function placeHitTargets(buttons: HTMLButtonElement[], positions: Placeme
     // moves with the canvas, and is no layout shift of the page (UX11, docs/art/journeys/match.md).
     node.style.left = '0'; node.style.top = '0';
     const top = Math.max(0, position.y - position.size);
-    node.style.transform = `translate(${position.x - position.hitWidth / 2}px, ${top}px)`;
+    // Whole pixels: a fractional translation drew a 44 px button 43.99 px wide, under the touch floor (#1391).
+    node.style.transform = `translate(${Math.round(position.x - position.hitWidth / 2)}px, ${Math.round(top)}px)`;
     // The labels over a creature stand on its head, read from the button's top, and never above the field (#1323).
     // Custom properties feed a transform alone: a head read again moves no layout.
     node.style.setProperty('--head', `${Math.max(0, Math.round((position.head ?? top) - top))}px`);

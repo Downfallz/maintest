@@ -235,6 +235,18 @@ test('an opponent\'s actions arriving while the journal is open are written ther
   await expect(page.locator('#reading-kind')).toContainText("Opponent's action");
   expect(h.state.errors).toEqual([]);
 });
+// The count beside a reading card's eyebrow wraps whole (#1392): the dot stays with the words before it and the number
+// with its noun, at 320 px `OPPONENT'S ACTION ·` over `1 MORE`, never `· 1` over `MORE`.
+test('the reading card\'s count keeps its number with its noun', async ({ page }) => {
+  const h = await mount(page); await h.publish([entry(11), entry(12)]);
+  await expect(page.locator('#reading-kind')).toHaveText("Opponent's action\u00a0· 1\u00a0more");
+  const lines = await page.locator('#reading-kind').evaluate(node => {
+    const range = document.createRange(), text = node.firstChild, at = text.data.indexOf('1\u00a0more');
+    range.setStart(text, at); range.setEnd(text, at + '1\u00a0more'.length);
+    return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
+  });
+  expect(lines).toBe(1); expect(h.state.errors).toEqual([]);
+});
 test('the action result opens the journal over itself and takes the focus back', async ({ page }) => {
   const h = await mount(page); await h.publish([entry(11)]);
   // The opponent's action is read to its end and confirmed with OK (ADR 0139).
