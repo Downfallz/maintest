@@ -427,8 +427,8 @@ added, and one sentence is taken away (`targets`, below). The docked sheets keep
   edge (Creature 1, in the left column at 568), the tag stays inside the field, off-centre by the amount it would
   cross (`keepTagsInside` in `battle/src/live.ts`, see **Left**). The names keep their normal caption. The brief first
   asked for the whole compact caption sideways, as M7 gave it to a tablet held upright; built, it cut every name at
-  844 to `Creatur…`, so it was not kept. The cost of that choice is that names still break over two lines at 568
-  (below, "Built, and read against the film"). **Measure**: on `mutation-tree`, `tempo-sheet` and
+  844 to `Creatur…`, so it was not kept. Instead the name keeps its normal caption on one line, its box 40 px wider
+  than the creature's button on each side, so it breaks no more at 568 (below, "Built, and read against the film"). **Measure**: on `mutation-tree`, `tempo-sheet` and
   `second-round`, at 844 and 568, the tag reads on one line and lies on no caption. No name breaks over two lines at
   568. The smallest text stays 11 px, with 0 words under it, as today
   ([Readable text](../ux-craft.md#readable-text)). **Less motion**: none to reduce. **Accessibility**: the tag is
@@ -454,7 +454,8 @@ added, and one sentence is taken away (`targets`, below). The docked sheets keep
   from the bar (above) and the field. **Measure**: at 568, `blocked` is empty. Targets under 44 are only Help's 1 and
   Settings' 3, as at every width ([Target size](../ux-craft.md#target-size)). axe finds nothing on `second-round`. Overlaps
   on `targets` are 0, as at 844. On the sheet, `+ Select target` is whole and no name lies on a chip. The estimate on
-  `targets` reads to its last line at 844 and at 568. Its words, 131 at 844 and 130 at 568 today, fall by about 8 each. Next,
+  `targets` is reached to its last line at 844 and at 568: its row scrolls (`overflow: auto`), before a pick as after,
+  so the caveat may stand cut at the row's foot on the still. Its words, 131 at 844 and 130 at 568 today, fall by about 8 each. Next,
   Continue and Confirm cast are in the first screen on every screen of a round, as today. The summed shift is 0.05,
   then 0.13 by `second-round` and 0.30 by `round-end` at 844, and 0.02, 0.20 and 0.57 at 568. The aim is under 0.1 by
   `round-end` at both widths, as on a phone held upright (0.02 at 320) and at 700 (0.05). The sheet docks on the host's
@@ -479,48 +480,73 @@ added, and one sentence is taken away (`targets`, below). The docked sheets keep
 account in its last 104 px. The docked tag is one line, centred, held inside the field. Under 620 px wide held
 sideways, the frame takes the short landscape rows (46, 44, the field, 86; 108 on `targets`), the targets dock in two
 columns, Skip all stands beside Next, and a target's pill holds 11em. The estimate's prompt to pick is marked
-(`data-asks`) and not drawn held sideways. The opponent's label gives way to the upkeep's chips held sideways. The
-eyebrow's count is written with no-break spaces (`· N more`). Filmed again on the same machine and session, at 844,
-568 and 320. What the film proves, against the measures above:
+(`data-asks`) and not drawn held sideways. The eyebrow's count is written with no-break spaces (`· N more`). After the
+first critique, held sideways at every width: a creature's name stays on one line (`white-space: nowrap`, its box 40
+px wider than the button on each side); the upkeep's card is one row, its title and line, then Continue, Details and
+History (128 px to 86); both team labels give way to the upkeep's chips. Filmed three times on the same machine and
+session: after the first build at 844, 568 and 320, and after the second at 844 and 568 (the second build's rules do
+not reach 320, whose film is the first one's). What the films prove, against the measures above:
 
 - `blocked` is empty at 568 (it was 5 presses by script). axe finds nothing on `second-round` at 568.
 - Overlaps: `mutation-tree` 2 to 0 at both widths. `tempo-sheet` 1 to 1 at 844 and 2 to 1 at 568: the 1 left is the
   sheet's own, as at 320, and not the menu's; the brief's 0 was wrong. `spell-choice` 4 to 2, its faces' (i) buttons,
   as at 320. `targets` at 568 3 to 0.
-- Words on `targets`: 131 to 123 at 844, 130 to 122 at 568, 8 fewer each, as the brief said.
+- Words on `targets`: 131 to 123 at 844, 130 to 122 at 568, 8 fewer each, as the brief said. At 844 `order-of-play`
+  reads 113 to 109 and `result-read` 95 to 91; the sheet shows no `YOUR TEAM` there, which would be 2 of them (not
+  traced word by word).
 - The menu and the account are never over a sheet; `Pass remaining picks` and the spell sheet's × read whole; at 568
   the bar shows Help and Settings on every docked screen.
 - The eyebrow at 320 reads `OPPONENT'S ACTION ·` / `1 MORE` and `ROUND SUMMARY ·` / `1 MORE`; at 844 and 568 it is
   one line on `round-end`.
-- The shift is not under 0.1: 0.05, 0.08 by `second-round` and 0.16 by `round-end` at 844 (was 0.13 and 0.30);
-  0.02, 0.17 and 0.48 at 568 (was 0.20 and 0.57); 320 unchanged at 0.02. Most of it arrives between `second-round`
-  and `round-end`. As written above, it joins #1363; its sources are not yet named.
-- Still wrong on the film (the critique's changes): the Mutation Tree's title lies under `Full Mutation Tree` at 844
-  and 568 (it did before the pass too; the overlaps do not count text under a button). The estimate on `targets` is
-  cut at its foot again, now on its caveat (`Estimate before caps and stacking. A critical…`), at both widths. At 568
-  on `targets`, Creature 3's pill lies under the order row and Creature 3's and 6's names are cut at the field's top;
-  Creature 2's and 1's pills lie on their names. On `second-round` at 568 the tag `CHOOSING TEMPO` lies on Creature
-  4's health, and at both widths Creature 1's defense, on its own row, pushes its name up under the tag. At 568 names
-  still break (`Creature` / `2`) and a creature's button is 43.99 px wide on `order-of-play`, `result-read` and
-  `round-end`; tempo badges and `Defense Buff ends` lie on names there. On `upkeep` at 568 the field is still about 88
-  px under the upkeep's card, with the `+2` chips on the names; at 844 Creature 2's `+2` lies on `YOUR TEAM`.
-- Not the same screen: at 568 the walk after the build reached `order-of-play` with two turns already played, and its
-  `result-read` is Creature 4's Pummel with `OK`, not Creature 5's Strike with `Next`. The eyebrow and the card on
-  `result-read` at 568 are not compared until the walk is filmed again.
+- Names: no name breaks at 568 on any screen (`Creature` / `2` is gone from `upkeep`, `order-of-play`, `targets`,
+  `second-round` and `round-end`). At 568 on `round-end`, `Defense Buff ends` now stands over Creature 1's name, not on
+  it. On `targets` at 844 each pill stands over its name.
+- `upkeep`: the card is one row at both widths, its one filled action Continue; `YOUR TEAM` and `OPPONENT · MEDIUM`
+  are not drawn while the chips stand, and no `+2` lies on a label.
+- The shift is not under 0.1, and the films do not hold one number: 0.05, 0.10 by `second-round` and 0.19 by
+  `round-end` at 844 on the last film (0.14 to 0.19 over the session's runs; was 0.13 and 0.30); 0.02, 0.17 and 0.47 at
+  568 (0.42 to 0.65 over the runs, for the same build; was 0.20 and 0.57); 320 unchanged at 0.02. The 568 walk diverges
+  run to run (`result-read` before or after `targets`, other actions), so one film is one sample. Read with a
+  temporary layout-shift log, its sources between `second-round` and `round-end` are the creatures' names set again
+  when the tempo sheet docks by itself: #1363's cause, as at 1280.
+- The estimate on `targets` stands cut at its foot on the still, on its caveat (`Estimate before caps and stacking. A
+  critical…`), at both widths: the row scrolls (`overflow: auto`), so the caveat is reached, as the brief now says.
+- Not the same screen: at 568 both walks after the build reached `order-of-play` with two turns already played, and
+  `result-read` is Creature 4's Pummel with `OK`, not Creature 5's Strike with `Next`. The card on `result-read` at
+  568 is not compared with the film from before.
 
 Left, for the owner, from this pass:
 
 - **The bar over the whole width**: settled by the owner on 2026-12-03. It costs the side sheet 46 px held sideways:
   on the Mutation Tree's pick the paintings move below the fold, at 568 and, the film shows, at 844 too.
+- **The Mutation Tree's title under `Full Mutation Tree`** (an issue of its own), at 844 and 568: `Mutation` / `Tree`
+  lies under the button. It predates the pass and is none of its four issues (the overlaps do not count text under a
+  button). In a panel of 310 to 320 px the title and the two 108 px tools cannot share a row, and a row of their own
+  costs about 44 px of a sheet of 274 to 344. The owner chooses between that row and shorter tools.
 - **A tag held inside the field**, off-centre by what it would cross, chosen here where M7 left it open. The other way
   is a tag always centred, which crosses the edge on a left column.
 - **The estimate's prompt not drawn held sideways.** A player loses `Select a legal target to preview its effects.`
   there and reads the heading's count and the pills.
-- **The shift past 0.1**: it is, 0.16 at 844 and 0.48 at 568 by `round-end`. It joins #1363, as at 1280, a decision
-  on captions that keep their width; the walk's layout-shift entries between `second-round` and `round-end` name its
-  sources first.
-- **Names held sideways at 568**: the compact caption cut every name at 844, so names keep their normal caption and
-  break over two lines at 568. A name on one line, centred on its figure as the tag is, is the next thing to try.
+- **The estimate's caveat behind a scroll**: held sideways the caveat is below the estimate's row and nothing on the
+  still says the row scrolls. Read and not seen: a finger reaches it; whether a player knows to is not known.
+- **The top row at the field's top on `targets` at 568**: in a field of 122 px, Creature 3's `+ Select target` stands at
+  the field's top edge against the order row, with its name half under the pill (`…ature 3`), and `OPPONENT · MEDIUM`
+  lies on Creature 6's name. Accepted for this pass: every control is whole and pressed without a script, and axe and
+  the overlaps find nothing. The next smallest step is the opponent's label giving way on `targets` too, as it does to
+  the upkeep's chips.
+- **The defense on its own row**: on `second-round`, at both widths, Creature 1's defense chip stands under its name and
+  pushes the name up under `CHOOSING TEMPO`, which at 568 lies just under Creature 4's health. Tried as one row with
+  the health, it set names and health on one line (`Cre ■30/30`), and was dropped.
+- **Chips and plaques on names at 568**: on `upkeep` Creature 3's and 6's `+2` lie on their names, and on
+  `order-of-play` the place plaques (`6 Precision`, `3 Precision` over `ACTING`) lie on the back row's names. Both are
+  drawn in the canvas (the `battle-designer`'s): the frame gives the field its rows, the scene lays out inside them. On
+  `upkeep`, now that the card is one row, a dark band of about 40 px shows under the scene's painting at both widths,
+  where the card used to stand: the painting does not reach the field's foot.
+- **A creature's button 43.99 px wide** on `order-of-play`, `result-read` and `round-end` at 568: 44 px in the
+  canvas's units, scaled by a hair. It was there before the pass; axe does not flag it.
+- **The shift past 0.1**: 0.19 at 844 and 0.42 to 0.65 at 568 by `round-end`. It joins #1363: its sources are named
+  (the names set again when the tempo sheet docks by itself), and the fix is the decision on captions that keep their
+  width there.
 - **Not seen**: a beat at full speed, a screen reader, a real phone in a hand. A window 501 to 520 px tall is also not
   seen. Read in the code, a side sheet docks there and the header is not the short one; the walk films neither. The
   1 target under 44 px in Help and the 3 in Settings are known at every width, and are not this pass's.
