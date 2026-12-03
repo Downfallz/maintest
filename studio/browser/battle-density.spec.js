@@ -146,7 +146,7 @@ test('at a round\'s end the round\'s button keeps 44 px each way on a phone', as
 // One test a size: nineteen loads of the page in one test, at this file's density of 3, ended the browser in CI.
 test.describe('the round\'s bar on a wide screen', () => {
   test.use({ deviceScaleFactor: 1 });
-  // 1280 by 480 is a short landscape window, whose header is the landscape rule's; 620 and 700 px are read at rest,
+  // 1280 by 480 is a short landscape window, whose header is the landscape rule's and whose sheet docks under the bar (#1389); 620 and 700 px are read at rest,
   // where a sheet docks under the field and not beside it.
   for (const [width, height = 800] of [[1440], [1280], [1280, 480], [1200], [1024], [900], [800], [760], [700], [620]]) {
     test(`the round's bar holds at ${width} by ${height}, at rest and with the spell choice docked beside the field`, async ({ page }, info) => {
@@ -163,14 +163,17 @@ test.describe('the round\'s bar on a wide screen', () => {
           const named = node => node.id || node.className;
           const site = [...document.querySelectorAll('.home-header :is(#home-menu-toggle, #inbox-open, .account-chip)')].filter(shown);
           const controls = [...document.querySelectorAll('#battle .hud-top :is(a[href], button)')].filter(shown);
-          const chip = document.getElementById('opponent-open'), edge = docked ? box(document.getElementById('combat-dialog')).left : innerWidth;
+          const chip = document.getElementById('opponent-open'), sheet = docked ? box(document.getElementById('combat-dialog')) : null;
+          const edge = sheet ? sheet.left : innerWidth;
+          // A control the sheet lies on: past its left edge and below its top. Held sideways the sheet docks under the
+          // bar, which keeps the whole width (#1389): a control there stands over the sheet's column, not under it.
           const word = document.querySelector('#round-phase > :is(.round-short, .round-full):not(:empty)');
           return {
             // The site's menu, bell and account hold 44 px too, the short landscape header's included (#1324).
             small: [...controls, ...site].filter(node => box(node).width < 44 || box(node).height < 44).map(named),
             // A word of the card drawn past the card's own edge lies on its neighbour without the two boxes meeting.
             spilled: [...chip.querySelectorAll('*')].filter(node => shown(node) && box(node).right > box(chip).right + 1).map(named),
-            covered: [...controls, ...(innerWidth >= 1200 && innerHeight > 500 ? site : [])].filter(node => box(node).right > edge + 1).map(named),
+            covered: [...controls, ...(innerWidth >= 1200 && innerHeight > 500 ? site : [])].filter(node => box(node).right > edge + 1 && (!sheet || box(node).bottom > sheet.top + 1)).map(named),
             cut: [...document.querySelectorAll('#recap-open, #history-open')].filter(node => node.scrollWidth > node.clientWidth + 1).map(named),
             site: site.length,
             form: [...document.querySelectorAll('#round-phase > span')].filter(shown).map(named).join(),
