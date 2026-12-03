@@ -878,12 +878,13 @@ function keepPlaquesInside() {
     const right = box.left - shifted + Math.max(...chips.map(chip => chip.offsetLeft + chip.offsetWidth));
     const top = box.top - lowered + Math.min(...chips.map(chip => chip.offsetTop));
     const bottom = box.top - lowered + Math.max(...chips.map(chip => chip.offsetTop + chip.offsetHeight));
-    // Offsets are whole pixels: a pixel each side covers their rounding.
+    // Offsets are whole pixels: a pixel each side covers their rounding, across and down (#1366: a plaque 1.2 px off a
+    // name where 2 were asked, one run in four).
     const shift = insideShift(left - 1, right + 1, field.left, field.right);
     const others = creatures.filter(other => other !== node).flatMap(other => captions.get(other) ?? []);
     const mine = captions.get(node) ?? [];
     const own = mine.length ? Math.min(...mine.map(part => part.top)) : Number.POSITIVE_INFINITY;
-    const { dx, dy } = plaqueClearance({ left: left + shift, right: right + shift, top, bottom }, others, own, field);
+    const { dx, dy } = plaqueClearance({ left: left + shift - 1, right: right + shift + 1, top: top - 1, bottom: bottom + 1 }, others, own, field);
     return { holder, shift: shift + dx, clear: dy };
   });
   for (const { holder, shift, clear } of shifts) {

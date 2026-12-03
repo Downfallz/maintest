@@ -54,18 +54,7 @@ export class MutationReveal {
    */
   present(cue: SceneFrame['reveal'], homes: Map<string, Placement>, reduced: boolean): CrestCovers {
     const covering: string[] = [], boxes: Record<string, CaptionBox> = {};
-    const key = JSON.stringify([cue?.round, cue?.markers]);  // the inset moves crests, it never rebuilds them
-    const fresh: Phaser.GameObjects.Container[] = [];
-    if (key !== this.key) {
-      for (const crest of this.crests.values()) { this.scene.tweens.killTweensOf(crest); crest.destroy(); }
-      this.crests.clear();
-      this.key = key;
-      for (const marker of cue?.markers ?? []) {
-        if (!homes.has(marker.id)) continue;
-        const crest = this.crest(marker);
-        this.crests.set(marker.id, crest); fresh.push(crest);
-      }
-    }
+    const fresh = this.rebuild(cue, homes);
     const { displayWidth: width, displayHeight: height } = this.scene.cameras.main;
     for (const [id, crest] of this.crests) {
       const home = homes.get(id);
@@ -80,6 +69,17 @@ export class MutationReveal {
       }
     }
     return { covering, boxes };
+  }
+
+  /** The crests drawn again when the reveal's markers change, and only then: the inset moves crests, it never rebuilds them. */
+  private rebuild(cue: SceneFrame['reveal'], homes: Map<string, Placement>): Phaser.GameObjects.Container[] {
+    const key = JSON.stringify([cue?.round, cue?.markers]);
+    if (key === this.key) return [];
+    for (const crest of this.crests.values()) { this.scene.tweens.killTweensOf(crest); crest.destroy(); }
+    this.crests.clear();
+    this.key = key;
+    for (const marker of (cue?.markers ?? []).filter(one => homes.has(one.id))) this.crests.set(marker.id, this.crest(marker));
+    return [...this.crests.values()];
   }
 
   /** Stand one crest over its creature's head and say where it is drawn, from the plate's top to the pointer's tip. */
