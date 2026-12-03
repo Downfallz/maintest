@@ -267,14 +267,17 @@ test('a mutation\'s crest stands just over its creature\'s head, under the recei
   assert.equal(clear.y - 25, 242);
 });
 
-test('a mutation\'s crest the receipt pushes onto its own name shrinks to fit over it, to half its size at most', () => {
+test('a mutation\'s crest the receipt pushes onto its own name shrinks to fit over it, to three quarters of its size at most', () => {
   const field = { width: 320, height: 336 }, crest = { width: 140, height: 50 };
   const home = { x: 160, y: 140, size: 90, head: 70 }, own = { left: 120, top: 112, right: 200, bottom: 150 };
-  // The receipt ends at 70: 40 px left between it and the name, the crest 50 tall.
-  const spot = crestSpot(home, crest, 1, field, 70, { own, others: [] });
-  assert.equal(spot.scale, (112 - 2 - 72) / 50);
+  // The receipt ends at 60: 48 px left between it and the name, the crest 50 tall.
+  const spot = crestSpot(home, crest, 1, field, 60, { own, others: [] });
+  assert.equal(spot.scale, (112 - 2 - 62) / 50);
   assert.ok(spot.y + 50 * spot.scale / 2 <= 112 - 2 + 1e-9, 'over its own name');
-  assert.equal(crestSpot(home, crest, 1, field, 90, { own, others: [] }).scale, .5, 'never under half');
+  // Never under three quarters, where its words still read: there it lies on its own name.
+  assert.equal(crestSpot(home, crest, 1, field, 90, { own, others: [] }).scale, .75, 'never under three quarters');
+  // A crest already drawn smaller than that keeps its size.
+  assert.equal(crestSpot(home, crest, .6, field, 90, { own, others: [] }).scale, .6);
   // With room, it keeps its size.
   assert.equal(crestSpot({ ...home, y: 300, head: 220 }, crest, 1, field, 70, { own: { ...own, top: 280 } }).scale, 1);
 });

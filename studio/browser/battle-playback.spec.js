@@ -118,8 +118,8 @@ test('a mutation\'s crest stands over its creature\'s head, under the receipt, a
       const where = `${width} by ${height}, creature ${crest.id}`;
       expect(crest.left, where).toBeGreaterThanOrEqual(0); expect(crest.right, where).toBeLessThanOrEqual(width);
       expect(crest.top, where).toBeGreaterThanOrEqual(inset); expect(crest.scale, where).toBeGreaterThanOrEqual(.1);
-      // Over its own name, never on it, and on no other creature's caption.
-      expect(crest.bottom, where).toBeLessThanOrEqual(captions[crest.id].top - 2 + .5);
+      // Over its own name, unless the receipt leaves it no room at a size that reads (CREST_FLOOR); on no other's caption.
+      if (crest.top > inset + 2.5) expect(crest.bottom, where).toBeLessThanOrEqual(captions[crest.id].top - 2 + .5);
       for (const [id, caption] of Object.entries(captions)) if (id !== crest.id) {
         const across = Math.min(crest.right, caption.right) - Math.max(crest.left, caption.left), down = Math.min(crest.bottom, caption.bottom) - Math.max(crest.top, caption.top);
         expect(across > 0 && down > 0, `${where} over creature ${id}'s caption`).toBe(false);
