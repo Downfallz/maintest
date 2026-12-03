@@ -1511,7 +1511,7 @@ body:has(#combat-dialog[open]) #battle :is(.command-dock, #playback-pacing, foot
   #battle[data-docked="true"] .health-track { order: 9; flex-basis: 78%; height: 3px; margin: 2px auto 0; }
   #battle[data-docked="true"] .creature-tag { font-size: 8px; letter-spacing: .04em; }
   /* One line, centred on its figure: a small figure's button was narrower than MUTATION TREE (#1376). */
-  #battle[data-docked="true"]:not([data-combat="targets"]) .creature-tag { left: 50%; right: auto; width: max-content; translate: -50% 0; white-space: nowrap; }
+  #battle[data-docked="true"]:not([data-combat="targets"]) .creature-tag { left: 50%; right: auto; width: max-content; translate: calc(-50% + var(--tag-inside, 0px)) 0; white-space: nowrap; }
   /* "Your team" crowded the lower row; the opponent's label stays, the only place its name shows on a phone. */
   #battle[data-docked="true"] .team-label.ally { display: none; }
   /* The others step back so the one the sheet is about reads first. */
@@ -2320,8 +2320,9 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
 
 /* The opponent's label at 568 px tall too (#1000): it names the opponent when the bar folds its chip to the medallion.
    The lab hides both labels under 650 px tall. YOUR TEAM stays hidden there: mid-field, it lay under the tempo badges
-   and the upkeep's chips. The opponent's yields to the chips over the creatures' heads, which reach the field's top. */
-@media (max-height: 650px) and (max-width: 619px) {
+   and the upkeep's chips. The opponent's yields to the chips over the creatures' heads, which reach the field's top,
+   on a phone held sideways too (#1391: a `+2` lay on `OPPONENT · MEDIUM` at 844). */
+@media (max-height: 650px) and (max-width: 619px), (orientation: landscape) and (max-height: 500px) and (max-width: 1306px) {
   #battle .team-label.enemy { display: block; }
   #battle:has(.creature-effect:not([hidden])) .team-label.enemy { visibility: hidden; }
 }
@@ -2439,4 +2440,35 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
 /* More contrast (UX13): the words of a tempo's chip and of a spell's target in the ink, the tempo kept in the edge. */
 @media (prefers-contrast: more) {
   .actor-chip[data-kind="tempo"], .spell-card-target, .target-cost > small { color: var(--ink); }
+}
+
+/* A phone held sideways (the short landscape header): the round's bar keeps the whole width, and a side sheet docks
+   under it, from the bar's foot to the screen's (#1389). The menu and the account lay over the sheet's head, on Pass
+   remaining picks and the spell sheet's close; now they keep the bar's last 104 px, and Help and Settings stay in
+   the bar at 568 px. The bar's tools no longer move when a sheet docks. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1306px) {
+  /* The tag of the creature in hand on one line, centred on its figure, as a phone held upright docks it: two lines
+     lay on the row above (#1390, `CHOOSING` / `TEMPO`). Where centring would cross the field's edge, the page holds it
+     inside, off-centre by that much (keepTagsInside, live.ts). The caption keeps its full name: the room is wide. */
+  #battle[data-docked="true"]:not([data-combat="targets"]) .creature-tag { left: 50%; right: auto; width: max-content; translate: calc(-50% + var(--tag-inside, 0px)) 0; white-space: nowrap; }
+  .battle-page[data-home="member"] :is(#combat-dialog, #planning-dialog:is([data-kind="Evolution"],[data-kind="Speed"],[data-kind="TieOrder"])) {
+    top: 46px; height: calc(100dvh - 46px);
+  }
+  .battle-page[data-home="member"]:has(#combat-dialog[open], #planning-dialog:is([data-kind="Evolution"],[data-kind="Speed"],[data-kind="TieOrder"])[open]) #battle .hud-top {
+    margin-right: 0; padding-right: 104px;
+  }
+  /* The estimate's prompt to pick is not drawn in this room: the heading's count and each target's pill say it. */
+  .target-preview .target-note[data-asks="true"] { display: none; }
+}
+/* Under 620 px wide, held sideways (568 by 320), the frame is the short landscape one, never a phone's upright rows:
+   those gave the dock 144 px and the targets 200, and left the field 88 px and 30 (#1391). */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 619px) {
+  #battle { grid-template-rows: 46px 44px minmax(0,1fr) 86px; }
+  #battle[data-combat="targets"] { grid-template-rows: 46px 44px minmax(0,1fr) 108px; }
+  #battle[data-combat="targets"] .command-dock { grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-rows: minmax(0,1fr); gap: 10px; padding: 6px 10px; }
+  #battle[data-combat="targets"] .battle-actions { grid-column: 2; grid-row: 1; }
+  /* A target's pill keeps the room of its words, as from 620 px: `+ Sel…` was cut. */
+  #battle[data-combat="targets"] .creature-tag { max-width: max(calc(100% + 12px), 11em); }
+  /* Skip all beside Next, as from 620 px: stacked, the two outgrew the dock's row. */
+  #battle #playback-pacing .reading-buttons { flex-direction: row; align-items: center; }
 }

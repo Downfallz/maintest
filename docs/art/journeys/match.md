@@ -382,6 +382,109 @@ film, but a longer tag would cross the edge. Holding it inside the field would l
 chooses. The dock's eyebrow wraps between a number and its noun at 320 (`OPPONENT'S ACTION · 1` /
 `MORE`, `ROUND SUMMARY · 1` / `MORE`), the same fault #1374 settled in the Mutation Tree's line. It predates this pass (#1392).
 
+**The match held sideways, the pass on #1389–#1392.** Written from the walk on `main` at `1ce900f`, on one machine,
+touch and signed in: `node scripts/ux/journey.mjs match --width 844 --out <folder>`, the same with `--width 568`, and
+`node scripts/ux/journey.mjs match --out <folder>` for 320 by 568. The three sheets were read screen by screen with
+their measures; no strip and no `--paint`. All four faults above still show. "Held sideways" means the window that gets
+the short landscape header: landscape, 500 px tall at most, up to 1306 px wide. Where the cause is read in the code and
+not seen, it is said. The pass adds no shade, no face, no beat, and changes no rule of play. It moves boxes. No word is
+added, and one sentence is taken away (`targets`, below). The docked sheets keep their fade where they stand
+([A window that enters and leaves](../ux-craft.md#a-window-that-enters-and-leaves)).
+
+- **The sheet's head under the menu (#1389).** Today, at 844 and 568, the site menu and the account lie at the
+  screen's right end, absolute in the short landscape header, over the docked side sheet's head. On `mutation-tree` the
+  menu crosses `Pass remaining picks` (read `Pass remainin picks`). The account stands at the sheet's right edge, and
+  `Full Mutation Tree`, pushed left, covers the title's `Mutation`. Overlaps: 2 at 844 and 2 at 568. On `tempo-sheet` they
+  stand beside `Team tempos`: 1 overlap at 844, 2 at 568. The sheet does not say so, but the film shows the same fault
+  on `spell-choice`: the account covers the sheet's close (×) at 844, and hides it completely at 568. At 568
+  the bar beside a sheet also loses its tools. On `mutation-tree` and `tempo-sheet` it ends at Help and Settings is
+  pushed under the sheet. On `spell-choice` it ends at `History · 12 new`. This is read on the sheet: the measures count
+  no control that is out of view. **Decision: held sideways, the round's bar keeps the whole width, and a side sheet
+  docks under it**, from the bar's foot to the screen's. The menu and the account stay in the 104 px the bar keeps
+  at its right end. They are never over a sheet, and while a sheet is docked they and their count are one tap away.
+  The order row keeps its width beside the sheet, as today. This option was chosen over the menu hidden behind the
+  sheet, as under 1200 px on a taller screen (F5), for three reasons: the bar's tools no longer move when a sheet docks
+  without a click (the header's part of the shift, below), Help and Settings stay in the bar at 568, and nothing the
+  player can reach is taken away. **Measure**: the overlaps the menu and the account make go to 0 on `mutation-tree`
+  and `tempo-sheet` at both widths. `spell-choice` keeps only its faces' (i) buttons. On the sheet: `Pass remaining
+  picks`, `Full Mutation Tree` and the title read whole; the spell sheet's × is whole; at 568 the bar shows Help and
+  Settings on every docked screen. **Less motion**: nothing moves that did not move before. The sheet appears where it
+  stands, with a fade under full motion and at once under less motion. **Accessibility**: the order of focus does not
+  change (the bar, the order row, the field, the sheet). The menu and the account are reached by the keyboard while a
+  sheet is docked, and open above it (z-index 13, as today). Each is still 44 px. **Cost**: the side sheet is 46 px
+  shorter: 344 px at 844 by 390 and 274 px at 568 by 320. On the pick at 568 the tree's paintings, already cut at the
+  sheet's foot, move below the fold, and the tree scrolls. Close and Confirm choice stay at the sheet's foot
+  ([The turn's end always in view](../ux-craft.md#the-turns-end-always-in-view)).
+- **The docked captions wrap (#1390).** Today, at 844, the tag reads `MUTATION` / `TREE` and `CHOOSING` / `TEMPO`, and
+  its second line lies on Creature 1's figure. At 568, `CHOOSING` / `TEMPO` lies on Creature 4's health in the row
+  above. `MUTATION TREE` is one line there, but it starts at the field's left edge and not over its figure. Undocked at
+  568, the names wrap (`Creature` / `2`, `Creature` / `4`) on `upkeep`, `order-of-play` and `round-end`. Read in the
+  code: the phone's compact captions, with the name on one line and the tag on one line centred on its figure, are
+  written for portrait under 760 px only. **Decision: a window held sideways takes the phone's compact captions**, as
+  M7 gave them to a tablet held upright. A name is on one line. A tag is on one line, on the creature in hand alone,
+  centred on its figure. A docked caption shows the name, the health, and the defense when it is above zero. Where
+  centring would take the tag across the field's edge (Creature 1, in the left column at 568), the tag stays inside
+  the field, off-centre by the amount it would cross (see **Left**). **Measure**: on `mutation-tree`, `tempo-sheet` and
+  `second-round`, at 844 and 568, the tag reads on one line and lies on no caption. No name breaks over two lines at
+  568. The smallest text stays 11 px, with 0 words under it, as today
+  ([Readable text](../ux-craft.md#readable-text)). **Less motion**: none to reduce. **Accessibility**: the tag is
+  words, never a colour alone ([No fact by colour alone](../ux-craft.md#no-fact-by-colour-alone)), and its words stay
+  in the creature's name. **Cost**: none. No picture is added.
+- **The field and the dock at 568 and 844 (#1391).** Today, at 568 by 320, the field is about 88 px tall, under a dock
+  row of 144 px, and about 30 px on `targets`, under 200 px. Read in the code: these are a phone's rows, held upright
+  (`max-height: 650px` and `max-width: 619px`, with no orientation), and they take a 568 px window held sideways. From
+  620 px a short window gets 86 px, and 108 px on `targets`. Names, chips and tempo badges pile on one another, and
+  `+ Sel…` is cut. The walk pressed five creatures and controls by script (`blocked`): creatures 1 and 4 after
+  `targets`, 4 and 5 after `second-round`, Settings after `round-end`. A creature's button is 43.99 px wide on
+  `order-of-play`, `result-read` and `round-end`. axe reads 1 `target-size` on `second-round`, and `targets` counts 3
+  overlaps. At 844 the targets dock is 108 px. The estimate holds its head and its two effects, and its prompt `Select
+  a legal target to preview its effects.` is cut at the foot. Creature 2's `+ Select target` lies on its name, and on
+  `upkeep` Creature 6's `+2` lies on `OPPONENT · MEDIUM`. **Decision: a window held sideways takes the short landscape
+  frame at every width, 568 included**: a dock row of 86 px, and 108 px on `targets`, with the estimate beside the
+  heading (M4) and Skip all beside Next; never a phone's portrait rows. At 568 by 320 the field becomes 144 px, and
+  122 px on `targets`. In this room the estimate's prompt is not drawn: `0 selected · choose 1` and each `+ Select
+  target` already say it. The other notes stay, above all the warning of an empty cast. An estimate taller than its
+  row, after a pick, scrolls inside it under its held head. Two smaller points are settled with this decision: a
+  target's pill stands over its name and not on it, as on the other two targets, and the opponent's label gives way
+  while the upkeep's chips stand, as it already does at 320 by 568. The shift needs no decision of its own: it follows
+  from the bar (above) and the field. **Measure**: at 568, `blocked` is empty. Targets under 44 are only Help's 1 and
+  Settings' 3, as at every width ([Target size](../ux-craft.md#target-size)). axe finds nothing on `second-round`. Overlaps
+  on `targets` are 0, as at 844. On the sheet, `+ Select target` is whole and no name lies on a chip. The estimate on
+  `targets` reads to its last line at 844 and at 568. Its words, 131 at 844 and 130 at 568 today, fall by about 8 each. Next,
+  Continue and Confirm cast are in the first screen on every screen of a round, as today. The summed shift is 0.05,
+  then 0.13 by `second-round` and 0.30 by `round-end` at 844, and 0.02, 0.20 and 0.57 at 568. The aim is under 0.1 by
+  `round-end` at both widths, as on a phone held upright (0.02 at 320) and at 700 (0.05). The sheet docks on the host's
+  news, and such a part moves nothing when it arrives
+  ([A part that arrives by itself](../ux-craft.md#a-part-that-arrives-by-itself)). If the aim is not met, the walk's
+  layout-shift entries name what remains, and it joins #1363, the captions' names set again in a narrower field, as
+  at 1280. It is not tuned here. **Less motion**: none to reduce: rows and boxes, no beat. **Accessibility**: the
+  estimate's box, when it scrolls, is reached by the keyboard. The spoken status of the cast is unchanged. **Cost**:
+  none in bytes. The field gives back 56 px at 568, and 92 on `targets`.
+- **The reading card's eyebrow at 320 (#1392).** Today the eyebrow breaks between a number and its noun:
+  `OPPONENT'S ACTION · 1` / `MORE` on `result-read`, `ROUND SUMMARY · 1` / `MORE` on `round-end`. **Decision: as
+  #1374 for the Mutation Tree's line**: the eyebrow is written as parts that wrap whole, the ` ·` kept at the end of
+  the part before and each number held to its noun. It reads `OPPONENT'S ACTION ·` / `1 MORE` and `ROUND SUMMARY ·` /
+  `1 MORE`, on one line where it fits (844, and 568 once the card is the landscape one). The words do not change. The
+  line is written by the battle's bundle (`battle/src/live.ts`), so the pass rebuilds it. **Measure**: on the 320
+  sheet, `1 MORE` stays on one line on `result-read` and `round-end`. Words stay 75 and 78. The card keeps its two
+  lines, so its height does not change and the shift stays 0.01 and 0.02. **Less motion**: none to reduce.
+  **Accessibility**: the reading button says the same words, in the same order. **Cost**: none.
+
+Left, for the owner, from this pass:
+
+- **The bar over the whole width** costs the side sheet 46 px held sideways: at 568 by 320 the Mutation Tree's
+  paintings move below the fold. The other way is the menu and the account hidden behind a docked sheet, as under
+  1200 px on a taller screen, until Close or confirm brings them back. With it, the sheet keeps the full height, the
+  bar's tools move at each dock (shift), and at 568 Help and Settings need their own room beside the sheet.
+- **A tag held inside the field**, off-centre by what it would cross, chosen here where M7 left it open. The other way
+  is a tag always centred, which crosses the edge on a left column.
+- **The estimate's prompt not drawn held sideways.** A player loses `Select a legal target to preview its effects.`
+  there and reads the heading's count and the pills.
+- **The shift past 0.1**, if it is: #1363's, as at 1280, a decision on captions that keep their width.
+- **Not seen**: a beat at full speed, a screen reader, a real phone in a hand. A window 501 to 520 px tall is also not
+  seen. Read in the code, a side sheet docks there and the header is not the short one; the walk films neither. The
+  1 target under 44 px in Help and the 3 in Settings are known at every width, and are not this pass's.
+
 ## The order of play revealed (`order-of-play`)
 
 ### Job

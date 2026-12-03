@@ -103,7 +103,11 @@ export function targetPreviewControls(id: string) {
     const nodes: HTMLElement[] = [head];
     if (chosen) nodes.push(...chosenCard(chosen, effects));
     if (model.reason) nodes.push(line('p', model.reason, 'target-reason'));
-    if (model.note) nodes.push(line('p', model.note, 'target-note'));
+    if (model.note) {
+      const note = line('p', model.note, 'target-note');
+      if (model.noteAsks) note.dataset.asks = 'true';
+      nodes.push(note);
+    }
     nodes.push(...model.rows.map(row => estimate(row, effects)));
     if (model.casterEffects.length) {
       const caster = line('div', '', 'target-estimate target-caster');
