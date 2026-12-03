@@ -201,6 +201,8 @@ test.describe('the round\'s bar on a wide screen', () => {
             const entry = document.getElementById('inbox-open-menu').getBoundingClientRect(), box = menu.getBoundingClientRect();
             return shown[0]?.id === 'inbox-open-menu' && entry.bottom <= box.bottom + 1;
           })).toBe(true);
+          // First for the keyboard and a screen reader too: the markup's order, not a reordering drawn over it.
+          expect(await page.locator('#home-navigation').evaluate(menu => [...menu.children].find(one => one.checkVisibility())?.id)).toBe('inbox-open-menu');
           await page.locator('#inbox-open-menu').click();
           await expect(page.locator('#inbox-dialog')).toBeVisible();
         }

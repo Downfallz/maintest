@@ -781,7 +781,8 @@
   .inspect-section { margin-top: 14px; }
 }
 /* Four tiles a row need about 720 px of the body: INITIATIVE, its icon and its padding in a narrow column. Narrower,
-   two a row, at every height, so a label is never broken inside itself (#1377: `INITIATIV` / `E` at 700 px). */
+   two a row, at every height, so a label is never broken inside itself (#1377: `INITIATIV` / `E` at 700 px). It wins
+   over the four a row of a short window above: at 568 by 320 four would break INITIATIVE too, and the body scrolls. */
 @container inspect (max-width: 719px) { .inspect-sheet { grid-template-columns: 1fr 1fr; } }
 /* The status tag clears the whole caption, whatever its badge rows: the page measures it per figure. Like the caption
    (battle-lab.css, #999), it hangs from the button's top by a translation of its height (`--hit-height`), not from its
@@ -2331,9 +2332,10 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
    104 px for the menu and the account, and the bell beside them lay on Help and Settings at 1280 by 480 (#1324). */
 @media (max-width: 419px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) and (max-width: 1306px) {
   .battle-page[data-home="member"] .home-header .inbox-button { display: none; }
-  /* First in the menu, where the count on its button sends the eye: last, it lay under the fold of a menu 70% of a
-     phone held sideways tall, after Rules and Settings (#1371, 568 by 320). */
-  .battle-page[data-home="member"] .home-header .home-navigation .menu-inbox:not([hidden]) { display: flex; align-items: center; gap: 8px; order: -1; }
+  /* First in the menu's markup (navigation.js), where the count on its button sends the eye, for the keyboard too:
+     last, it lay under the fold of a menu 70% of a phone held sideways tall, after Rules and Settings (#1371, 568 by
+     320). */
+  .battle-page[data-home="member"] .home-header .home-navigation .menu-inbox:not([hidden]) { display: flex; align-items: center; gap: 8px; }
   .battle-page[data-home="member"] .home-menu-toggle { position: relative; }
   .battle-page[data-home="member"] .home-menu-toggle .menu-inbox-badge:not([hidden]) {
     display: inline-grid; position: absolute; top: 2px; right: 0; min-width: 19px; height: 19px; font-weight: 700; box-shadow: 0 0 0 2px var(--paper);

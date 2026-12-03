@@ -475,8 +475,9 @@ None.
   At 320 it wraps before `· 2 picks left`. At 390 it wrapped inside the count (`· 2` / `picks left`). Built in M7
   (#1374): the line is written as parts that wrap whole, the ` ·` kept at the end of the part before, each number held
   to its noun by a no-break space. At 390 it reads `Mutation round every 2 rounds ·` / `2 picks left`; at 700 one
-  line. At 320 the first part is wider than the band, so it wraps inside itself and leaves the `·` alone on a second
-  line: three lines, Choose Brute still in the first screen. The separator should hold to the word before it. The line over a painting: every text of the
+  line. At 320 the first part is wider than the band, so it wraps inside itself between words, each count whole and the
+  `·` held to `rounds` by a no-break space: three lines, Choose Brute still in the first screen.
+  The line over a painting: every text of the
   band reads on its scrim at 320, yet the measure still counts 2 under the floor (lowest 1.01; none at 390, 700 or
   1280 px). The measure should name the texts it counts (#1379). Choose Brute at 320: met, whole in the detail's first screen.
 

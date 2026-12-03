@@ -1,6 +1,6 @@
 # Plan: the match's frame after F6
 
-Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 to M7 are built, and M7's issues are settled.
+Status: accepted, 2026-12-01 (the owner settled the questions at the end). M1 to M7 are built. M7's seven issues are settled; the sideways faults it found are tracked in #1389 to #1392.
 
 ## What the owner asked for
 
@@ -223,13 +223,14 @@ Seven stages. The walk changes first, since every later stage films with it and 
    reads clipping (#1380).
 
    *After M7 (2026-12-03)*: one `/ux-pass` settled #1374, #1376, #1377, #1378, #1364, #1380 and #1371. The Mutation
-   Tree's line wraps between its parts, each number held to its noun. A tablet held upright docks a phone's compact
+   Tree's line wraps between its parts, each number held to its noun. A tablet held upright now uses a phone's compact
    captions, and a short, narrow field keeps its figures to the size that clears a back row's name
    (`formationRoom`, `table/battle-layout.js`). From 620 to 900 px the targets dock is 200 px tall. The inspection's
    tiles go two a row under 720 px of its body, and a spell's name is written whole. The order row starts at its
    left at every width and re-centres the actor at every width. `#reading-detail` keeps one display, its sentence
    clamped in a child: the browser counted the rebuilt box as moved from the page's corner. The round's end now
-   shifts 0.05 at 700, 0.01 at 320, 0.00 at 390, and 0.22 at 1280, where the rest is the side sheet (#1363). The walk
+   shifts 0.05 at 700, 0.01 at 320, 0.00 at 390 and 0.22 at 1280; at 1280 what remains comes from the side sheet
+   (#1363). The walk
    takes a phone held sideways (`--width 844`, `--width 568`, `--strip site-menu`). In the folded menu, Notifications
    is the first entry: at 568 by 320 it lay under the menu's fold.
 
