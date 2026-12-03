@@ -322,4 +322,46 @@ test('a line partly under another layer is read only where it shows', async ({ p
   const topCovered = await measureContrast(page);
   expect(topCovered.under, 'the top of the title covered').toBe(0);
   expect(topCovered.texts, 'the eyebrow is still read').toBeGreaterThanOrEqual(1);
+  // A band over the top fifth of the title's first line, short of its middle: the line is read below it.
+  const line = await page.evaluate(() => {
+    const range = document.createRange();
+    range.selectNodeContents(document.querySelector('#kit-scene h2').firstChild);
+    const first = range.getClientRects()[0];
+    return { top: first.top, height: first.height };
+  });
+  await cover([0, line.top, 2000, line.height * 0.2]);
+  expect((await measureContrast(page)).under, 'the top fifth of a line covered').toBe(0);
+});
+
+test('a title cut by its own overflow is read only up to its edge', async ({ page }) => {
+  const { measureContrast } = await import('../../scripts/ux/contrast.mjs');
+  await open(page);
+  await addScene(page, 'head', { title: 'Invite a friend to your table tonight, and keep a seat' });
+  await page.evaluate(() => { document.querySelector('#kit-scene h2').style.cssText += 'overflow: hidden; white-space: nowrap; text-overflow: ellipsis; width: 120px;'; });
+  // A white card beside the title's box, where its cut words would run: it is not under any word a player sees.
+  await page.evaluate(() => {
+    const title = document.querySelector('#kit-scene h2').getBoundingClientRect();
+    const card = Object.assign(document.createElement('div'), { id: 'kit-card' });
+    card.style.cssText = `position: absolute; left: ${title.right + 2}px; top: ${title.top}px; width: 400px; height: ${title.height}px; background: #fff; pointer-events: none; z-index: 5;`;
+    document.body.append(card);
+  });
+  expect((await measureContrast(page)).under).toBe(0);
+});
+
+test('a box that clips is passed by a scene placed outside its containing block, and cuts one inside it', async ({ page }) => {
+  const { measureContrast } = await import('../../scripts/ux/contrast.mjs');
+  await open(page);
+  await addScene(page, 'head', { scrim: false });
+  await page.evaluate(() => {
+    const wrapper = Object.assign(document.createElement('div'), { id: 'kit-wrapper', style: 'position: relative; height: 300px;' });
+    const clip = Object.assign(document.createElement('div'), { id: 'kit-clip', style: 'overflow: hidden; height: 1px;' });
+    const scene = document.getElementById('kit-scene');
+    scene.style.cssText += 'position: absolute; top: 20px; left: 0; right: 0;';
+    clip.append(scene);
+    wrapper.append(clip);
+    document.body.replaceChildren(wrapper);
+  });
+  expect((await measureContrast(page)).under, 'placed against the wrapper, the scene escapes the static box that clips').toBe(2);
+  await page.evaluate(() => { document.getElementById('kit-clip').style.transform = 'translateZ(0)'; });
+  expect(await measureContrast(page), 'a transformed box holds it, and cuts it away').toBeNull();
 });

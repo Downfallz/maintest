@@ -72,16 +72,18 @@ export function colourBytesInPage(colour) {
 
 /**
  * Runs in the page: a room cut to every ancestor of a node, on its containing-block chain, that scrolls or clips it
- * (as measureInPage's `seen` cuts a control, #1276). A box placed `fixed` escapes every ancestor but one that
+ * (as measureInPage's `seen` cuts a control, #1276: its twin in scripts/ux/measures.mjs, a change to one is made to
+ * the other). Given a text node, its own element clips it too. A box placed `fixed` escapes every ancestor but one that
  * transforms, filters or contains it; one placed `absolute`, every ancestor up to its positioned one; a modal window
  * or an open popover sits in the top layer, cut by none. A room wholly clipped has a width or a height under 0.
  */
 export function clippedInPage(node, room) {
   const cut = { left: room.left, top: room.top, right: room.right, bottom: room.bottom };
   const establishes = style => style.transform !== 'none' || style.filter !== 'none' || /paint|layout|strict|content/.test(style.contain);
-  const own = getComputedStyle(node).position;
+  // A text is placed in its own element, which clips it as an ancestor does: it is walked from that element.
+  const own = node.nodeType === Node.ELEMENT_NODE ? getComputedStyle(node).position : 'static';
   let escaping = own === 'absolute' || own === 'fixed' ? own : null;
-  for (let child = node, parent = node.parentElement; parent && parent !== document.documentElement && !child.matches(':modal, :popover-open'); child = parent, parent = parent.parentElement) {
+  for (let child = node, parent = node.parentElement; parent && parent !== document.documentElement && !child.matches?.(':modal, :popover-open'); child = parent, parent = parent.parentElement) {
     const style = getComputedStyle(parent);
     const contained = escaping === 'fixed' ? establishes(style) : style.position !== 'static' || establishes(style);
     const left = escaping && !contained ? escaping : null;
@@ -99,10 +101,12 @@ export function clippedInPage(node, room) {
 
 /**
  * Runs in the page: the parts of a box that show its scene, as rectangles (#1387). The box is cut in eight slices
- * across; a slice is kept when each of nine points on it (its two edges and its middle, at a quarter, half and three
- * quarters of the line's height, inside its leading) shows the scene, and kept slices side by side are one part. A point shows the scene when
- * the topmost element there is the scene, inside it or holds it. A layer that lets the pointer through
- * (`pointer-events: none`, a veil or a vignette) is not seen as covering it. An empty list: the box is covered.
+ * across and seven rows down, from its top edge to its bottom one. A point shows the scene when the topmost element
+ * there is the scene, inside it or holds it; a row of a slice shows it when its two edges and its middle do. A slice
+ * whose middle row is covered is left out; one whose rows above or below are covered is cut to the rows around its
+ * middle that show, halfway to the first covered one. Slices side by side with the same rows are one part. A layer
+ * that lets the pointer through (`pointer-events: none`, a veil or a vignette) is not seen as covering it. An empty
+ * list: the box is covered.
  */
 export function shownPartsInPage(box, scene) {
   const SLICES = 8, inset = 0.5;
@@ -110,15 +114,22 @@ export function shownPartsInPage(box, scene) {
     const hit = document.elementFromPoint(x, y);
     return !hit || scene.contains(hit) || hit.contains(scene);
   };
-  const rows = [0.25, 0.5, 0.75].map(share => box.top + box.height * share);
+  const rows = [inset, ...[1, 2, 3, 4, 5].map(step => (box.height * step) / 6), box.height - inset].map(at => box.top + at);
+  const middle = 3;
   const parts = [];
   for (let slice = 0; slice < SLICES; slice++) {
     const left = box.left + (box.width * slice) / SLICES, right = box.left + (box.width * (slice + 1)) / SLICES;
-    const seen = [left + inset, (left + right) / 2, right - inset].every(x => rows.every(y => shows(x, y)));
-    if (!seen) continue;
-    const last = parts.at(-1);
-    if (last && Math.abs(last.left + last.width - left) < 0.01) last.width = right - last.left;
-    else parts.push({ left, top: box.top, width: right - left, height: box.height });
+    const xs = [left + inset, (left + right) / 2, right - inset];
+    const seen = rows.map(y => xs.every(x => shows(x, y)));
+    if (!seen[middle]) continue;
+    let first = middle, last = middle;
+    while (first > 0 && seen[first - 1]) first--;
+    while (last < rows.length - 1 && seen[last + 1]) last++;
+    const top = first === 0 ? box.top : (rows[first - 1] + rows[first]) / 2;
+    const bottom = last === rows.length - 1 ? box.top + box.height : (rows[last] + rows[last + 1]) / 2;
+    const part = parts.at(-1);
+    if (part && Math.abs(part.left + part.width - left) < 0.01 && part.top === top && part.height === bottom - top) part.width = right - part.left;
+    else parts.push({ left, top, width: right - left, height: bottom - top });
   }
   return parts;
 }
@@ -137,7 +148,7 @@ export function wordBoxesInPage(words, inside, { cutBox, colourBytesInPage, clip
     const colour = colourBytesInPage(getComputedStyle(node.parentElement).color);
     const words = node.textContent.replaceAll(/\s+/g, ' ').trim();
     const text = words.length > 40 ? `${words.slice(0, 39)}…` : words;
-    const room = clippedInPage(node.parentElement, inside);
+    const room = clippedInPage(node, inside);
     const range = document.createRange();
     range.selectNodeContents(node);
     boxes.push(...[...range.getClientRects()].map(rect => cutBox(rect, room)).filter(box => box.width > 1 && box.height > 1)

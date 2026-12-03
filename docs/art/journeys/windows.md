@@ -481,7 +481,7 @@ None.
   band reads on its scrim at 320, and the measure counts none under the floor (7 texts, lowest 7.55; none at 390, 700
   or 1280 px either). The walk of 2026-12-03 had counted 2 at 320, `Brute` (2.82) and `Not started` (1.01): the
   head of the Brute column in the board under the band, out of sight under the card of the offered mutation. The
-  measure now cuts each box of text to what scrolls or clips it and leaves out what another layer covers (#1387).
+  measure now cuts each box of text to what scrolls or clips it and leaves out what a layer that takes the pointer covers (#1387).
   Choose Brute at 320: met, whole in the detail's first screen.
 
 ## A mutation followed back onto the field (`mutation-followed`)
