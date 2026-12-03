@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { answeredWith, BROWSER_REFUSED, keyBytes, noticeButton, pushSupported, reachProblem, sameKey, testForgot, testReading, UNREACHABLE } from './push.js';
+import { answeredWith, BROWSER_REFUSED, keyBytes, letGo, showOwnNotice, noticeButton, pushSupported, reachProblem, sameKey, testForgot, testReading, UNREACHABLE } from './push.js';
 
 test('a browser pushes when it has a worker, a push manager, notifications and a secure context', () => {
   const nav = { serviceWorker: {} };
@@ -97,4 +97,17 @@ test('a notification test that timed out is said as unreached, not as the browse
   const timeout = Object.assign(new DOMException('The operation timed out.', 'TimeoutError'), { unreached: true });
   assert.equal(reachProblem(timeout), UNREACHABLE);
   assert.equal(reachProblem(new DOMException('Registration failed', 'AbortError')), BROWSER_REFUSED);
+});
+
+test('a notice the page showed but cannot list is read as shown, not as the browser refusing notifications (#1355)', async () => {
+  const registration = { showNotification: async () => {}, getNotifications: async () => { throw new DOMException('No list.', 'InvalidStateError'); } };
+  assert.equal(await showOwnNotice(registration, { Notification: { permission: 'granted' } }), null);
+});
+
+test('letting go of a forgotten subscription is quiet when the browser refuses, or holds none (#1355)', async () => {
+  const refusing = { pushManager: { getSubscription: async () => ({ unsubscribe: async () => { throw new DOMException('No.', 'InvalidStateError'); } }) } };
+  await assert.doesNotReject(letGo(refusing));
+  await assert.doesNotReject(letGo({ pushManager: { getSubscription: async () => { throw new DOMException('No.', 'InvalidStateError'); } } }));
+  await assert.doesNotReject(letGo({ pushManager: { getSubscription: async () => null } }));
+  await assert.doesNotReject(letGo(undefined));
 });
