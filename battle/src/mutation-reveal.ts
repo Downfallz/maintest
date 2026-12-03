@@ -45,7 +45,12 @@ export class MutationReveal {
     return this.scene.add.container(0, 0, [plate, name, stage, detail]).setSize(width, height + 6).setDepth(2150);
   }
 
-  present(cue: SceneFrame['reveal'], homes: Map<string, Placement>, reduced: boolean) {
+  /**
+   * Place the crests, and say which of them stand on their own creature's name: the page hides that name while they
+   * stand (docs/art/storyboards/movement.md, "A mutation's crest"; the owner, 2026-12-03).
+   */
+  present(cue: SceneFrame['reveal'], homes: Map<string, Placement>, reduced: boolean): string[] {
+    const covering: string[] = [];
     const key = JSON.stringify([cue?.round, cue?.markers]);  // the inset moves crests, it never rebuilds them
     const fresh: Phaser.GameObjects.Container[] = [];
     if (key !== this.key) {
@@ -63,19 +68,26 @@ export class MutationReveal {
     for (const [id, crest] of this.crests) {
       const home = homes.get(id);
       if (!home) { crest.setVisible(false); continue; }
-      // As wide as the creature's own target at most, so neighbours never overlap; never past the stage edge.
-      const most = Math.max(.1, Math.min(1, (Math.max(home.hitWidth, home.size) + 12) / crest.width, height * .3 / crest.height));
+      // As wide as the creature's own target less 4 px at most, so neighbours keep 4 px between them; never past the
+      // stage edge (docs/art/storyboards/movement.md, "A mutation's crest").
+      const most = Math.max(.1, Math.min(1, (Math.max(home.hitWidth, home.size) - 4) / crest.width, height * .3 / crest.height));
       // Over its creature's head, under the receipt, off every other creature's caption (crestSpot, #1375).
-      const others = Object.entries(captions).filter(([other]) => other !== id).map(([, box]) => box);
-      const spot = crestSpot(home, { width: crest.width, height: crest.height }, most, { width, height }, cue?.inset ?? 0, { own: captions[id] ?? null, others });
+      const others = Object.entries(captions).filter(([other]) => other !== id).flatMap(([, parts]) => parts);
+      const mine = captions[id] ?? [];
+      const own = mine.length ? { left: Math.min(...mine.map(part => part.left)), top: Math.min(...mine.map(part => part.top)),
+        right: Math.max(...mine.map(part => part.right)), bottom: Math.max(...mine.map(part => part.bottom)) } : null;
+      const spot = crestSpot(home, { width: crest.width, height: crest.height }, most, { width, height }, cue?.inset ?? 0, { own, others });
       const scale = spot.scale;
       this.scene.tweens.killTweensOf(crest);
       crest.setScale(scale).setAlpha(1);
       // The container's centre is its plate's: the pointer hangs 6 px under it, inside its height.
       crest.setVisible(true).setPosition(spot.x, spot.y - 3 * scale);
+      const name = cue?.names?.[id], half = crest.width * scale / 2, tall = crest.height * scale / 2;
+      if (name && Math.min(spot.x + half, name.right) > Math.max(spot.x - half, name.left) && Math.min(spot.y + tall, name.bottom) > Math.max(spot.y - tall, name.top)) covering.push(id);
       if (!reduced && fresh.includes(crest)) {
         this.scene.tweens.add({ targets: crest, alpha: { from: 0, to: 1 }, scale: { from: scale * .82, to: scale }, duration: 260, ease: 'Back.Out' });
       }
     }
+    return covering;
   }
 }

@@ -515,6 +515,9 @@
 .growth-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex: none; padding: 16px 20px; border-bottom: 1px solid #52695e; }
 .growth-header .eyebrow { margin: 0 0 5px; }
 #growth-title { margin: 0; font: 28px var(--font-display); }
+/* A mutation's crest that stands on its own creature's name hides it while the reveal stands: its words stay for a
+   screen reader, its badges and health stay in sight (docs/art/storyboards/movement.md, "A mutation's crest"). */
+#battle .creature[data-under-crest] .creature-name { opacity: 0; }
 /* The reveal: one readable line over the field (each creature's crest is drawn in the scene), then cards. */
 #growth-receipt {
   position: absolute; z-index: 5; top: 8px; left: 50%; transform: translateX(-50%); width: min(460px,calc(100% - 16px));

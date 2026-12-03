@@ -102,8 +102,10 @@ test('a mutation\'s crest stands over its creature\'s head, under the receipt, a
     await page.setViewportSize({ width, height });
     await mountSpellScene(page);
     const homes = placements(width, height);
-    const captions = Object.fromEntries(homes.map((home, index) => [String(index + 1),
-      { left: home.x - home.hitWidth * .4, top: home.y + 2, right: home.x + home.hitWidth * .4, bottom: home.y + 40 }]));
+    // A name, then a row of badges: each part its own box, as the page reads them.
+    const captions = Object.fromEntries(homes.map((home, index) => [String(index + 1), [
+      { left: home.x - home.hitWidth * .3, top: home.y + 2, right: home.x + home.hitWidth * .3, bottom: home.y + 18 },
+      { left: home.x - home.hitWidth * .4, top: home.y + 20, right: home.x + home.hitWidth * .4, bottom: home.y + 40 }]]));
     const markers = ['1', '2', '3', '4', '5', '6'].map(id => ({ id, mutation: 'Brute', stage: 1, colour: '#d08a4f', gains: ['Pummel', 'Brace'], fallback: '' }));
     const frame = { ...spellFrame({ contact: [] }), cue: null, reveal: { round: 1, inset, captions, markers } };
     await presentSpell(page, frame, 'decision', true); await page.clock.runFor(400);
@@ -114,13 +116,16 @@ test('a mutation\'s crest stands over its creature\'s head, under the receipt, a
         head: figure.image.y - (figure.art.ground[1] - figure.art.bounds[1]) * figure.scale };
     }));
     expect(crests).toHaveLength(6);
+    // Neighbours in a row keep 4 px between them.
+    for (const crest of crests) for (const other of crests) if (other.id !== crest.id && Math.abs(other.bottom - crest.bottom) < 1 && other.left > crest.left)
+      expect(other.left - crest.right, `${width} by ${height}, creatures ${crest.id} and ${other.id}`).toBeGreaterThanOrEqual(4 - .5);
     for (const crest of crests) {
       const where = `${width} by ${height}, creature ${crest.id}`;
       expect(crest.left, where).toBeGreaterThanOrEqual(0); expect(crest.right, where).toBeLessThanOrEqual(width);
       expect(crest.top, where).toBeGreaterThanOrEqual(inset); expect(crest.scale, where).toBeGreaterThanOrEqual(.1);
       // Over its own name, unless the receipt leaves it no room at a size that reads (CREST_FLOOR); on no other's caption.
-      if (crest.top > inset + 2.5) expect(crest.bottom, where).toBeLessThanOrEqual(captions[crest.id].top - 2 + .5);
-      for (const [id, caption] of Object.entries(captions)) if (id !== crest.id) {
+      if (crest.top > inset + 2.5) expect(crest.bottom, where).toBeLessThanOrEqual(captions[crest.id][0].top - 2 + .5);
+      for (const [id, caption] of Object.entries(captions).flatMap(([other, parts]) => parts.map(part => [other, part]))) if (id !== crest.id) {
         const across = Math.min(crest.right, caption.right) - Math.max(crest.left, caption.left), down = Math.min(crest.bottom, caption.bottom) - Math.max(crest.top, caption.top);
         expect(across > 0 && down > 0, `${where} over creature ${id}'s caption`).toBe(false);
       }

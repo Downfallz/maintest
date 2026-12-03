@@ -740,11 +740,15 @@ function render() {
   const receiptNode = $('growth-receipt'), receiptBox = receiptNode.getBoundingClientRect(), stageBox = document.querySelector('#phaser-mount canvas')?.getBoundingClientRect();
   const inset = unlocks ? crestInset(receiptBox, stageBox, getComputedStyle(receiptNode).translate) : 0;
   // The crests stand off every creature's caption (#1375): what each draws, in the field's pixels.
-  const captions = unlocks && stageBox ? Object.fromEntries([...nodes].flatMap(([id, node]) => {
-    const box = captionDrawn(node);
-    return box ? [[id, { left: box.left - stageBox.left, top: box.top - stageBox.top, right: box.right - stageBox.left, bottom: box.bottom - stageBox.top }]] : [];
+  const inField = (box: { left: number; top: number; right: number; bottom: number }) => ({ left: box.left - stageBox!.left,
+    top: box.top - stageBox!.top, right: box.right - stageBox!.left, bottom: box.bottom - stageBox!.top });
+  const captions = unlocks && stageBox ? Object.fromEntries([...nodes].map(([id, node]) => [id, captionParts(node).map(inField)])) : undefined;
+  // A name is read even while a crest hides it: its box is its words' (captionParts), the same whether it shows.
+  const names = unlocks && stageBox ? Object.fromEntries([...nodes].flatMap(([id, node]) => {
+    const name = node.querySelector<HTMLElement>('.caption > .creature-name');
+    return name ? captionParts(name.parentElement as HTMLElement).slice(0, 1).map(box => [id, inField(box)]) : [];
   })) : undefined;
-  if (unlocks) frame = { ...frame, reveal: { round: unlocks.round, inset, captions, markers: unlocks.rows.map((row: GrowthRow) => ({
+  if (unlocks) frame = { ...frame, reveal: { round: unlocks.round, inset, captions, names, markers: unlocks.rows.map((row: GrowthRow) => ({
     id: String(row.creature), mutation: row.mutation, stage: row.stage, colour: row.colour, gains: row.spells,
     fallback: row.passives.length ? 'New passive' : row.initiative ? `${row.initiative > 0 ? '+' : ''}${row.initiative} initiative` : 'No new spell' })) } };
   const crit = critCaster === null ? null : { id: critCaster, key: `crit:${playbackState.sequence}` };
@@ -850,14 +854,13 @@ function effectChips(node: HTMLElement, chips: EffectChip[]) {
   holder.replaceChildren(...chips.map(chip => chipElement(chip, catalogue?.effects ?? [])));
 }
 
-// What a creature's caption draws, as one box: the union of what its parts draw. A name or a row of badges is a block
-// as wide as the creature's column, its words centred in it; what only a reader hears (`.unseen`) draws nothing.
-function captionDrawn(node: HTMLElement) {
+// What a creature's caption draws, part by part: its name, its badges, its health, its stats, each the box of its words
+// or marks. A name or a row of badges is a block as wide as the creature's column, its words centred in it, and one box
+// around the whole caption would claim its empty corners; what only a reader hears (`.unseen`) draws nothing.
+function captionParts(node: HTMLElement) {
   const range = document.createRange();
-  const parts = [...node.querySelectorAll<HTMLElement>('.caption > :not(.unseen)')].map(part => { range.selectNodeContents(part); return range.getBoundingClientRect(); })
-    .filter(box => box.width && box.height);
-  return parts.length ? { left: Math.min(...parts.map(box => box.left)), top: Math.min(...parts.map(box => box.top)),
-    right: Math.max(...parts.map(box => box.right)), bottom: Math.max(...parts.map(box => box.bottom)) } : null;
+  return [...node.querySelectorAll<HTMLElement>('.caption > :not(.unseen)')].map(part => { range.selectNodeContents(part); return range.getBoundingClientRect(); })
+    .filter(box => box.width && box.height).map(box => ({ left: box.left, top: box.top, right: box.right, bottom: box.bottom }));
 }
 
 // A plaque over a creature at the field's edge (a round's end at 320 px, #1313) is shifted sideways, the least that keeps
@@ -869,7 +872,7 @@ function keepPlaquesInside() {
   const field = document.querySelector('#phaser-mount canvas')?.getBoundingClientRect();
   const creatures = [...document.querySelectorAll<HTMLElement>('#actor-layer .creature')];
   // Every box is read before any shift is written, so the page lays out once, not once a creature.
-  const captions = new Map(creatures.map(node => [node, captionDrawn(node)]));
+  const captions = new Map(creatures.map(node => [node, captionParts(node)]));
   const shifts = creatures.map(node => {
     const holder = node.querySelector<HTMLElement>(':scope > .creature-effect');
     const chips = holder ? [...holder.children] as HTMLElement[] : [];
@@ -883,8 +886,9 @@ function keepPlaquesInside() {
     const bottom = box.top - lowered + Math.max(...chips.map(chip => chip.offsetTop + chip.offsetHeight));
     // Offsets are whole pixels: a pixel each side covers their rounding.
     const shift = insideShift(left - 1, right + 1, field.left, field.right);
-    const others = creatures.filter(other => other !== node).map(other => captions.get(other)).filter(one => one !== null && one !== undefined);
-    const own = captions.get(node)?.top ?? Number.POSITIVE_INFINITY;
+    const others = creatures.filter(other => other !== node).flatMap(other => captions.get(other) ?? []);
+    const mine = captions.get(node) ?? [];
+    const own = mine.length ? Math.min(...mine.map(part => part.top)) : Number.POSITIVE_INFINITY;
     const { dx, dy } = plaqueClearance({ left: left + shift, right: right + shift, top, bottom }, others, own, field);
     return { holder, shift: shift + dx, clear: dy };
   });
@@ -1073,6 +1077,8 @@ async function discover(autoResume = true) {
 }
 
 // The creatures are placed here, so what the pop-ups offer covers is read here too (#1206).
+// A crest standing on its own creature's name hides that name while it stands; a reader still hears it (#1375).
+scene.onCrestCovers = ids => { for (const [id, node] of nodes) node.toggleAttribute('data-under-crest', ids.includes(id)); };
 scene.onLayout = positions => { placeHitTargets(creatures.map(one => nodes.get(one.id)!), positions); keepPlaquesInside(); orderUI.place(); laidOut = true; pushOffer?.cover(); };
 scene.onCrit = id => { if (id) $('battle').dataset.crit = id; else delete $('battle').dataset.crit; };
 scene.onHalo = id => { if (id) $('battle').dataset.halo = id; else delete $('battle').dataset.halo; };

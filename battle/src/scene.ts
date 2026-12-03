@@ -71,6 +71,8 @@ export class BattleScene extends Phaser.Scene implements Restful {
   private roster = '';
   private drawnAt = '';
   onLayout: (positions: Placement[]) => void = () => {};
+  /** The creatures whose mutation's crest stands on their own name, for the page to hide that name (#1375). */
+  onCrestCovers: (ids: string[]) => void = () => {};
   onReady: () => void = () => {};
   /** Called once per real change of the field's size: `onResizeDuringPlayback` while an action plays, `onResizeAtRest` when none does. */
   onResizeDuringPlayback: () => void = () => {};
@@ -375,7 +377,7 @@ export class BattleScene extends Phaser.Scene implements Restful {
     }
     if (!this.figures.size) {
       this.upkeepMarkers.present(this.state?.upkeep, new Map(), this.reduced);
-      this.mutationReveal.present(undefined, new Map(), this.reduced);
+      this.onCrestCovers(this.mutationReveal.present(undefined, new Map(), this.reduced));
       return;
     }
     // A docked sheet (a mutation, the tempos, a spell) shortens a phone's board, but a phone held upright keeps its
@@ -409,7 +411,7 @@ export class BattleScene extends Phaser.Scene implements Restful {
     });
     const homes = new Map(this.state.creatures.map((one, i) => [one.id, placed[i]]));
     this.upkeepMarkers.present(this.state.upkeep, homes, this.reduced);
-    this.mutationReveal.present(this.state.upkeep ? undefined : this.state.reveal, homes, this.reduced);
+    this.onCrestCovers(this.mutationReveal.present(this.state.upkeep ? undefined : this.state.reveal, homes, this.reduced));
     this.onLayout(placed);
   }
 

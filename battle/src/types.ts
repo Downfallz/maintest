@@ -37,8 +37,9 @@ export interface SceneFrame {
   focus?: readonly string[];
   // The caster whose critical lands now: the field says `Crit!` beside it, and draws no die (ADR 0208).
   crit?: { id: string; key: string } | null;
-  // `captions`: what each creature's caption draws, in the field's own pixels, read by the page (#1375).
-  reveal?: { round: number; inset?: number; captions?: Record<string, CaptionBox>; markers: MutationRevealMarker[] };
+  // `captions`: what each part of each creature's caption draws, in the field's own pixels, read by the page (#1375).
+  // `names`: the box of each creature's name alone, which a crest standing on it hides.
+  reveal?: { round: number; inset?: number; captions?: Record<string, CaptionBox[]>; names?: Record<string, CaptionBox>; markers: MutationRevealMarker[] };
   upkeep?: { markers: UpkeepMarker[]; recorded: boolean; round: number };
   stage: Stage; target: string | null; actor: string | null; targets: readonly string[]; selected?: readonly string[];
   cue?: { kind: string; struck: string[]; effects: { creature: string; text: string; tone: string; wound: boolean }[];
