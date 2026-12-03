@@ -19,6 +19,18 @@ export function isPortrait(width, height) {
   return width < 620 && height > width * .65;
 }
 
+// A back row's name hangs under its figure at its own width, about 70 px, whatever the stage. The flank figure in
+// front of it, .11 of the width aside and .31 of the floor below, may grow over that name only where it stands clear
+// of it below. On a short, narrow stage (a sheet docked under a tablet's field, 700 by 300) both failed, and the names
+// lay on the figures beside them (#1376): there the figures keep to the size that clears the name across.
+const NAME_HALF = 35, DRAWN = .80, FLANK = { aside: .11, below: .31, scale: .84 };
+function formationRoom(width, floor) {
+  const across = (width * FLANK.aside - NAME_HALF) * 2 / (DRAWN * FLANK.scale);
+  // A lift of a quarter of its size at most (`lifted`) raises the flank's head that much nearer the name.
+  const below = (floor * FLANK.below - CAPTION) / (FLANK.scale + .24);
+  return Math.max(across, below);
+}
+
 export function placements(width, height, allies = 3, enemies = 3, portrait = isPortrait(width, height)) {
   const floor = Math.max(60, height - 44);
   if (portrait) {
@@ -31,8 +43,8 @@ export function placements(width, height, allies = 3, enemies = 3, portrait = is
     // Allies rise only into the gap above them, never over the enemies' captions; enemies only into the sky.
     return [...row(floor * .95, allies, floor * .5 - size - CAPTION), ...row(floor * .45, enemies, floor * .45 - size)];
   }
-  const size = Math.min(width * .205, floor * .58);
   const coords = [[.36, .90, 1], [.12, .78, .84], [.23, .47, .76], [.64, .90, 1], [.88, .78, .84], [.77, .47, .76]];
+  const size = Math.min(width * .205, floor * .58, formationRoom(width, floor));
   return [...coords.slice(0, allies), ...coords.slice(3, 3 + enemies)]
     .map(([x, y, scale]) => lifted({ x: width * x, y: floor * y, size: size * scale, hitWidth: Math.max(MIN_HIT, size * scale * .80) }, floor * y - size * scale));
 }

@@ -1283,8 +1283,8 @@ node scripts/ux/baseline.mjs <folder> --commit <sha> --date <day> > docs/art/jou
 
 Walks one journey of docs/art/ux-craft-plan.md in Chromium as a new player would, at 320 by 568 and 390 by 844
 (`--width 320` or `--width 390` for one; `--width 1280` films the `match` and the `windows` journeys at
-1280 by 800, with a mouse, and `--width 700` at 700 by 900, touched, the widths from 620 to 759 px; no walk takes
-those sizes by itself), and writes for each width a contact sheet (`doors-390.png`: the
+1280 by 800, with a mouse, `--width 700` at 700 by 900, touched, the widths from 620 to 759 px, and `--width 844` or
+`--width 568` at 844 by 390 or 568 by 320, a phone held sideways, touched; no walk takes those sizes by itself), and writes for each width a contact sheet (`doors-390.png`: the
 screens in order, numbered and named) and a file of measures (`doors-390.measures.jsonl`: a header, then a
 line a screen). The journeys are `doors`, `lessons`, `lobby`, `pages`, `match` and `windows` (the match's
 windows, UX12); `--all` walks the six, and `--list` prints their screens and their strips. Each walk builds its own set: the showcase built into a temporary
@@ -1317,8 +1317,9 @@ stopped.
 `--strip <interaction>` films one interaction across time instead: the walk stops at the strip's screen, stops
 the animations and holds the timers, makes the interaction and steps the page (`--frames`, 12 by default,
 `--interval` ms apart, 40 by default) onto one sheet a width, `lobby-create-window-390.png`. A strip may name its
-own sizes. `lessons --strip first-cast` is filmed at 320, 390 and 1280 by 800 (`--width 1280` for that one). From
-760 px wide the walker uses a mouse, not a finger, and the coach steps aside on the field. A strip, like a walk,
+own sizes. `lessons --strip first-cast` is filmed at 320, 390 and 1280 by 800 (`--width 1280` for that one), and
+`match --strip site-menu` at the two sideways sizes, a friend's request waiting on the menu's button. From 760 px wide
+the walker uses a mouse, not a finger, and the coach steps aside on the field, unless the window is 500 px tall or less. A strip, like a walk,
 prints on standard error each control it had to press by script. `--paint` loads the pages of
 `docs/art/page-budget.json` a player opens first, by the names that file gives them: `showcase/home`,
 `table/sign-in`, a new player's `table/home`, then `table/leaderboard` and `table/stats` signed in, once the

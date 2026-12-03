@@ -418,6 +418,24 @@ test('at 1280 px the arrows keep the keyboard\'s focus at the row\'s end, and th
     expect(await page.evaluate(() => document.activeElement?.id)).toBe(other);
   }
 });
+test('on a phone the acting creature stays whole as the row narrows, without arrows (#1380)', async ({ page }, info) => {
+  test.skip(info.project.name === 'desktop', 'A touch screen.');
+  await mount(page, { board: { ...board, activationCursor: 3, allies: roster.slice(0, 3), enemies: roster.slice(3) }, feed: [], feedNext: 11,
+    waitingFor: 'Action', waitingCreature: 5, waitingAsked: 12,
+    options: { action: { creature: 5, spells: [{ spell: 'strike', legalTargets: { candidates: [1, 2, 3], minTargets: 1, maxTargets: 1 } }] } } });
+  const whole = () => page.evaluate(() => {
+    const row = document.getElementById('timeline').getBoundingClientRect(), card = document.querySelector('#timeline [aria-current="step"]').getBoundingClientRect();
+    return card.left >= row.left - 1 && card.right <= row.right + 1;
+  });
+  await expect(page.locator('#timeline-forward')).toBeHidden();
+  await expect.poll(whole).toBe(true);
+  // The player swipes the actor out of view, then the window narrows (a phone turned, a split screen): it comes back.
+  await page.locator('#timeline').evaluate(node => { node.scrollLeft = 0; });
+  expect(await whole()).toBe(false);
+  const { width, height } = page.viewportSize();
+  await page.setViewportSize({ width: width - 20, height });
+  await expect.poll(whole).toBe(true);
+});
 test('on a phone the order row keeps no arrows: a swipe moves it', async ({ page }, info) => {
   test.skip(info.project.name === 'desktop', 'A touch screen.');
   await mount(page);

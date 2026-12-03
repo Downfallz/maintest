@@ -254,7 +254,10 @@ The critique, the film against this brief, most serious first:
     battle's column changes width by about 430 px. The header's tools, the site's menu and the opponent's label move
     with it (0.023). Each caption's name is set again in a narrower button (0.026). That is about 0.05 a dock, and the
     walk docks it three times. A phone docks its sheet below the field, so its header stays put.
-  - The reading card (#1364). `#reading-detail` appears in the dock's card with each result read (0.03 each time).
+  - The reading card (#1364). `#reading-detail` appeared in the dock's card with each result read (0.03 each time).
+    Built in M7: it keeps one display for every form, a sentence clamped in a `.reading-line` inside it, and
+    `[hidden]` hides it. The round's end at 1280 sums 0.22 (0.31 on the same machine before); the rest is the side
+    sheet's.
   The shift is not brought to 0.1 here. The first cause is a layout decision for M4 and M5, the bar's and the header's
   stages: a header over the whole width, or captions that keep their width. The second is the dock's card. No strip
   was filmed: the stills agree, and the entries name what moves.
@@ -271,7 +274,7 @@ Left at 1280 px:
 
 - axe's `label-content-name-mismatch` wherever the opponent's card is in full: it shows `VS Medium BOT` and is named
   "Opponent: Medium, a bot. Open details." #1321.
-- The round's end's shift at 1280: the side sheet (#1363) and the reading card (#1364), named above.
+- The round's end's shift at 1280: the side sheet (#1363), named above. The reading card's part is built (#1364, M7).
 - `Defense Buff ends` (`round-end`) is not a word of `docs/domain/player-terminology.md`; the words are the
   playback's, not this pass's.
 - Under 1200 px the site's menu is behind a docked side sheet; Close brings it back.
@@ -317,6 +320,65 @@ What holds: the order row has no arrows, and the actor's entry is in view. On `t
 - The docked pick leaves about 240 px empty under Inspect creature while the field above it is about 200 px. The
   sheet keeps a phone's height on a taller screen. This is a layout question, not this pass's: the field and the
   sheet share the height.
+
+Built by M7's pass on the frame at 700 px (#1376, #1378, #1364, #1380), on a branch cut from `main` at `0ded69b`.
+Filmed before (`main`) and after with `node scripts/ux/journey.mjs match windows --width 700 --out <folder>`, the
+same at 1280, and the phones' walk (`node scripts/ux/journey.mjs match windows --out <folder>`), on the same machine.
+
+- **Docked captions at 700.** A tablet held upright docks the phone's compact captions: they hold to 759 px in
+  portrait. A docked tag is one line, centred on its figure. On a short, narrow field the formation's figures keep
+  to the size that clears a back row's name across: at 700 by 300 the front figures are drawn 125 px (were 143).
+  The film: on `mutation-tree` the names read `Creature 3` and `Creature 6` on one line, the tag `MUTATION TREE`; on
+  `second-round` `CHOOSING TEMPO` stands clear above `Creature 1`. Overlaps 8 to 6 on `spell-choice` (the four (i)
+  and two on the field), 4 to 2 on `tempo-sheet` and `second-round`. Words drop by 2 on each docked screen:
+  `YOUR TEAM` is hidden docked, as on a phone.
+- **The estimate whole.** From 620 to 900 px, in a window over 520 px tall, the targets dock is 200 px (was 118).
+  The estimate reads to its note's last line (`…History records the actual result.`), and a target's tag keeps the
+  room of its words: `+ Select target` on each of the three. `targets` counts 1 overlap (0 before); the measure does
+  not name it, and the sheet shows no control on another.
+- **The round's end.** The order row starts at its left at every width: centred from 620 px, Order moved 184 px at
+  700 when the row emptied at a round's end. `#reading-detail` keeps one display for every form of a result, and a
+  sentence is a `.reading-line` inside it that carries the clamp: the browser counted the box it rebuilt, when the
+  display changed, as moved from the page's corner into the dock. `[hidden]` now hides it (#1364). The reading
+  buttons hold 112 px from 620. The shift summed over the walk: at 700, 0.06 to 0.02 by `second-round` and 0.15 to
+  0.05 by `round-end`, under the aim of 0.1. At 1280, 0.31 to 0.22: the rest is the side sheet docking without a
+  click (#1363). At 320, 0.19 to 0.01; at 390, 0.11 to 0.00.
+- **The actor re-centred.** The order row centres the actor again whenever its width changes, at every width, not
+  only with arrows (#1380). Read in `battle-order.spec.js`; on the stills the actor's entry is whole on
+  `order-of-play` and `result-read` at 320, 390 and 700.
+
+**A phone held sideways** (#1371). Filmed with `node scripts/ux/journey.mjs match --width 844` and `--width 568`
+(touch, signed in), and `node scripts/ux/journey.mjs match --strip site-menu`, which films the site menu opened on
+`second-round` once a friend's request gives it a count. Read against the screens below. What holds: the short
+landscape header keeps the round, the opponent, History, Help and Settings, and the menu and the account at its right
+end. The menu's button carries the count; open, its first entry is `Notifications` with its count (it was the last,
+under the menu's fold, at 568 by 320, until this pass put it first), then Lobby, Friends with its count, Leaderboard.
+Help still has 1 target under 44 px and Settings 3, as at every width; at 568 `order-of-play`, `result-read` and
+`round-end` count 1 more each. What breaks:
+
+- **The menu and the account over a docked sheet's head** (`mutation-tree`, `tempo-sheet`, 844 and 568). The side
+  sheet docks to the right of the field, under the header's right end. On the pick the menu lies over `Pass remaining
+  picks` (read `Pass remainin picks`, the menu's lines across it) and `Full Mutation Tree` over the title's
+  `Mutation`. Two controls under another: the most serious finding of this film.
+- **Docked tags wrap** sideways: the compact captions are a portrait's. At 844 the tag reads `MUTATION` / `TREE` and
+  `CHOOSING` / `TEMPO`, the second over `Creature 1`; at 568 `CHOOSING` / `TEMPO` lies on Creature 4's health.
+- **The field crushed at 568 by 320.** Under the dock the field is about 80 px on `upkeep`, `order-of-play` and
+  `round-end`, about 30 on `targets`: names, chips and tempo badges pile on one another, and `+ Select target` is cut
+  (`+ Sel…`). The walk could not press creatures 1, 4 and 5 and pressed them by script; Settings neither, after
+  `round-end`. axe reads `target-size` on `second-round`, `targets` 3 overlaps.
+- **The estimate cut at 844**: the targets dock is about 100 px, and `Select a legal target to preview its effects.`
+  is cut at its foot. Creature 2's `+ Select target` lies on its name.
+- **The upkeep's chips over the label** at 844: Creature 6's `+2` lies on `OPPONENT · MEDIUM`.
+- **The shift**: summed over the walk, 0.13 by `second-round` and 0.30 by `round-end` at 844, 0.20 and 0.57 at 568.
+  The sources are the side sheet docking without a click, as #1363 at 1280: the header's tools and the captions'
+  names move at each dock.
+
+Left after M7's pass: the sideways faults above, as issues: the sheet's head under the menu (#1389), the docked
+captions sideways (#1390), and the field and the dock at 568 and 844 (#1391). A docked tag
+centred on its figure stands flush with the field's left edge at 320 (`CHOOSING TEMPO`, about 1 px of margin): whole
+on the film, but a longer tag or a wider face would cross it; held inside the field, it would no longer be centred,
+a choice for the owner. The dock's eyebrow wraps between a number and its noun at 320 (`OPPONENT'S ACTION · 1` /
+`MORE`, `ROUND SUMMARY · 1` / `MORE`), the fault #1374 settled in the Mutation Tree's line; it is older than this pass (#1392).
 
 ## The order of play revealed (`order-of-play`)
 

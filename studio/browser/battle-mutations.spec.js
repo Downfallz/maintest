@@ -711,6 +711,32 @@ test('the Full Mutation Tree opened from the pick reads the pick\'s short form o
   const h = await mount(page); await page.locator('#mutation-atlas-open').click(); await expect(page.locator('#atlas-dialog')).toBeVisible();
   await expect(page.locator('#atlas-progress')).toHaveText('Mutation round every 2 rounds · 2 picks left'); expect(h.state.errors).toEqual([]);
 });
+// #1374: at 390 px the line wrapped inside its count, `· 2` / `picks left`. Each part wraps whole, its number with its noun.
+for (const width of [320, 390]) {
+  test(`the Full Mutation Tree's line wraps between its parts, never inside a count, at ${width} px`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'Own viewport');
+    await page.setViewportSize({ width, height: 844 });
+    const h = await mount(page); await page.locator('#mutation-atlas-open').click(); await expect(page.locator('#atlas-dialog')).toBeVisible();
+    const parts = page.locator('#atlas-progress .line-part');
+    await expect(parts).toHaveText(['Mutation round every 2 rounds ·', '2 picks left']);
+    // A count is on one line, its number with its noun; at 390 each part is one line, at 320 the first is wider than it.
+    const counts = await page.locator('#atlas-progress').evaluate(line => {
+      const all = [], range = document.createRange();
+      for (const part of line.querySelectorAll('.line-part')) {
+        const words = part.firstChild;
+        // A count, and the separator with the word before it.
+        for (const match of [...words.textContent.matchAll(/\d+\s\S+/g), ...words.textContent.matchAll(/\S+\s·/g)]) {
+          range.setStart(words, match.index); range.setEnd(words, match.index + match[0].length);
+          all.push(new Set([...range.getClientRects()].map(box => Math.round(box.top))).size);
+        }
+      }
+      return all;
+    });
+    expect(counts).toEqual([1, 1, 1]);
+    if (width === 390) expect(await parts.evaluateAll(all => all.map(part => Math.round(part.getBoundingClientRect().height / parseFloat(getComputedStyle(part).fontSize))))).toEqual([1, 1]);
+    expect(h.state.errors).toEqual([]);
+  });
+}
 for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
   test(`the pick's first line shows its ${viewport.height <= 660 ? 'short' : 'full'} form, clear of the heading and with Confirm in view at ${viewport.width} by ${viewport.height}`, async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop', 'Own viewport');

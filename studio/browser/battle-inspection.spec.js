@@ -231,6 +231,29 @@ test('short portrait, landscape and enlarged text retain internal scrolling and 
   expect(h.errors).toEqual([]);
 });
 
+// #1377: at 700 by 900 the Initiative tile read `INITIATIV` / `E` and a spell's name `Pumm` / `el`. A word is written
+// whole at every size the inspection opens in: each text node of a tile's label and a spell's name is one line a word.
+test('the inspection never breaks a tile\'s label or a spell\'s name inside a word', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Own viewports');
+  // Strike's name beside its two chips, a cost and a crit, as Pummel's was.
+  const h = await mount(page);
+  await page.locator('#actor-layer [data-creature="1"]').click();
+  await expect(page.locator('#inspect-dialog')).toBeVisible();
+  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 568, height: 320 }, { width: 700, height: 900 }, { width: 760, height: 900 }, { width: 844, height: 390 }, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(viewport);
+    const broken = await page.evaluate(() => [...document.querySelectorAll('#inspect-dialog :is(.inspect-tile-label, .spell-card-name)')].flatMap(node => {
+      const range = document.createRange(), cut = [], words = [...node.childNodes].find(one => one.nodeType === Node.TEXT_NODE && one.textContent.trim());
+      for (const match of words ? words.textContent.matchAll(/\S+/g) : []) {
+        range.setStart(words, match.index); range.setEnd(words, match.index + match[0].length);
+        if (new Set([...range.getClientRects()].map(box => Math.round(box.top))).size > 1) cut.push(match[0]);
+      }
+      return cut;
+    }));
+    expect(broken, `${viewport.width} by ${viewport.height}`).toEqual([]);
+  }
+  expect(h.errors).toEqual([]);
+});
+
 test('field labels keep defense, initiative and conditions legible beside the status tag', async ({ page }, info) => {
   const h = await mount(page); h.view.board.allies[0].isStunned = true; await h.publish();
   const actor = page.locator('#actor-layer [data-creature="1"]');

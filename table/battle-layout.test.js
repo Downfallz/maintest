@@ -88,6 +88,22 @@ test('portrait rows never overlap their hit targets, even on the short stage a m
   }
 });
 
+// #1376: at 700 px a docked sheet leaves the field about 700 by 300, and the back row's names lay on the flank figures
+// in front of them. A name (about 70 px, under its figure's feet) is clear of a flank figure across or below it.
+test('a back row\'s name stays clear of the flank figure in front of it, on the short field a docked sheet leaves', () => {
+  const clear = (width, height) => {
+    const placed = placements(width, height);
+    return [[placed[2], placed[1], placed[0]], [placed[5], placed[4], placed[3]]].every(([back, ...front]) => front.every(one => {
+      const name = { left: back.x - 35, right: back.x + 35, top: back.y + back.lift, bottom: back.y + back.lift + 42 };
+      const figure = { left: one.x - one.size * .4, right: one.x + one.size * .4, top: one.y - one.size, bottom: one.y };
+      return name.right <= figure.left + 1e-6 || figure.right <= name.left + 1e-6 || name.bottom <= figure.top + 1e-6 || figure.bottom <= name.top + 1e-6;
+    }));
+  };
+  for (const [width, height] of [[700, 300], [620, 300], [759, 320], [700, 674], [1280, 660], [1280, 300]]) assert.ok(clear(width, height), `${width}x${height}`);
+  // A desktop's field keeps its figures' size: the cap is met only where the stage is short and narrow.
+  assert.equal(placements(1280, 660)[0].size, 1280 * .205);
+});
+
 test('every figure stands above its caption by as much as the stage has room for, its caption where it always hung', () => {
   for (const [name, [width, height]] of Object.entries(sizes)) {
     for (const one of placements(width, height)) {

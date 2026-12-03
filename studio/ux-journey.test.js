@@ -9,7 +9,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { JOURNEYS, SIGHTS, account, attack } from '../scripts/ux/journeys.mjs';
-import { BETWEEN, DESKTOP, VIEWPORTS, blockedLines, contextOptions, ended, listing, parseArguments, settle, walked } from '../scripts/ux/journey.mjs';
+import { BETWEEN, DESKTOP, SIDEWAYS, VIEWPORTS, blockedLines, contextOptions, ended, listing, parseArguments, settle, walked } from '../scripts/ux/journey.mjs';
 import { differences, measuresLines, parseMeasures } from '../scripts/ux/measures.mjs';
 import { PAINTED, judgePaints, paintedPages, readPaintInPage, signIn, spread, summary } from '../scripts/ux/paint.mjs';
 import { END_WORD, confirm, waitAhead } from '../scripts/ux/play.mjs';
@@ -219,10 +219,27 @@ test('a journey that says so is walked at 1280 by 800 when the width is named, a
   assert.deepEqual(parseArguments(['match', 'windows', '--width', '700']).viewports, [BETWEEN]);
   assert.deepEqual(contextOptions(BETWEEN), { viewport: BETWEEN, isMobile: true, hasTouch: true });
   assert.throws(() => parseArguments(['lobby', '--width', '700']), /--width is 320 or 390/);
-  assert.throws(() => parseArguments(['windows', '--width', '1440']), /--width is 320 or 390 or 700 or 1280/);
+  assert.throws(() => parseArguments(['windows', '--width', '1440']), /--width is 320 or 390 or 700 or 1280 or 844 or 568/);
+  // A phone held sideways, once by name (#1371): touched, though 844 px is wider than a desktop's start.
+  assert.deepEqual(SIDEWAYS, [{ width: 844, height: 390 }, { width: 568, height: 320 }]);
+  assert.deepEqual(parseArguments(['match', '--width', '844']).viewports, [SIDEWAYS[0]]);
+  assert.deepEqual(parseArguments(['match', '--width', '568']).viewports, [SIDEWAYS[1]]);
+  for (const sideways of SIDEWAYS) assert.deepEqual(contextOptions(sideways), { viewport: sideways, isMobile: true, hasTouch: true });
+  assert.throws(() => parseArguments(['lobby', '--width', '844']), /--width is 320 or 390/);
   // Every journey named must take it, and a strip keeps the sizes it names.
   assert.throws(() => parseArguments(['windows', 'lobby', '--width', '1280']), /--width is 320 or 390/);
   assert.throws(() => parseArguments(['windows', '--strip', 'history-window', '--width', '1280']), /--width is 320 or 390/);
+});
+
+// #1371: the site menu of a phone held sideways, signed in, a count on its button, is filmed at both sideways sizes.
+test('the match films its site menu on a phone held sideways, a count waiting before its first frame', () => {
+  const menu = JOURNEYS.find(journey => journey.id === 'match').strips['site-menu'];
+  assert.equal(menu.at, 'second-round');
+  assert.deepEqual(menu.viewports, SIDEWAYS);
+  assert.equal(typeof menu.before, 'function');
+  assert.deepEqual(parseArguments(['match', '--strip', 'site-menu']).viewports, SIDEWAYS);
+  assert.deepEqual(parseArguments(['match', '--strip', 'site-menu', '--width', '568']).viewports, [SIDEWAYS[1]]);
+  assert.throws(() => parseArguments(['match', '--strip', 'site-menu', '--width', '390']), /--width is 844 or 568/);
 });
 
 // An option the chosen mode ignores is refused, not taken in silence (#1093, 7).

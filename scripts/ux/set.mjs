@@ -35,6 +35,11 @@ export const DESKTOP = { width: 1280, height: 800 };
  * desktop does (620 to 759 px): a tablet held upright, touched. Walked when it is named (#1325).
  */
 export const BETWEEN = { width: 700, height: 900 };
+/**
+ * A phone held sideways, touched: the short landscape header, 500 px tall at most, where the bell joins the site menu
+ * (M5 of docs/art/match-frame-follow-ups-plan.md). Walked when it is named (#1371).
+ */
+export const SIDEWAYS = [{ width: 844, height: 390 }, { width: 568, height: 320 }];
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HOST = join(root, 'artifacts/bin/DownfallArena.Cli/debug/DownfallArena.Cli.dll');
