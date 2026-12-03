@@ -130,9 +130,10 @@ const RULES = [
   // walks the showcase it builds, so a change to the showcase's own files plays it too.
   { matches: (path) => path.startsWith('showcase/') && !path.endsWith('.test.js'), calls: () => ({ realEngine: true }) },
   // The contrast measure is also played by the picture kit's spec, which measures each form of a scene with it, and by
-  // the rulebook's, which measures its head in French; the screen's measures by the rulebook's, at every width (#1059).
+  // the rulebook's, which measures its head in French; the screen's measures by the rulebook's, at every width (#1059),
+  // and by their own spec, which reads the targets they name on a page it makes (#1352).
   { matches: (path) => path === 'scripts/ux/contrast.mjs', calls: () => ({ journeys: (spec) => spec === 'picture-kit.spec.js' || spec === 'rules.spec.js', realEngine: true }) },
-  { matches: (path) => path === 'scripts/ux/measures.mjs', calls: () => ({ journeys: (spec) => spec === 'rules.spec.js', realEngine: true }) },
+  { matches: (path) => path === 'scripts/ux/measures.mjs', calls: () => ({ journeys: (spec) => spec === 'rules.spec.js' || spec === 'ux-measures.spec.js', realEngine: true }) },
   { matches: (path) => path.startsWith('scripts/ux/'), calls: () => ({ realEngine: true }) },
   // The promotion's still is shot on the real engine by its own journey (table.promo.js), from the shots it reads
   // and the scenarios directly under scenarios/ that a shot plays; the same journey draws the cards of a cut,

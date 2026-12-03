@@ -2228,7 +2228,7 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
 /* The recap, Where you are (docs/tabletop/async-recap-plan.md, R3): one sheet over the battle view, read top to
    bottom on a phone, its body scrolling between the header and the two buttons. What the seat had not seen is
    marked New in gold. The round in the header opens it, a gold dot under the round saying so. */
-#battle #recap-open { min-width: 0; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-sharp); background: transparent; color: inherit; font-family: inherit; text-transform: none; cursor: pointer; }
+#battle #recap-open { min-width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-sharp); background: transparent; color: inherit; font-family: inherit; text-transform: none; cursor: pointer; }
 #battle #recap-open:disabled { cursor: default; opacity: 1; }
 #battle #recap-open:not(:disabled):hover, #battle #recap-open:focus-visible { background: #ffffff10; }
 /* A gold dot under the round says it opens: the round's own width, nothing added to the header. */
@@ -2410,7 +2410,8 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
 /* The site menu and the account menu, open, stand above a docked sheet (z-index 12): their foot was under it. */
 .battle-page .home-header:has(#home-menu-toggle[aria-expanded="true"], #account-menu[open]) { z-index: 13; }
 /* A signed-in phone's bar holds the round, the opponent, Help, Settings, the menu and the account: the round's word
-   steps out of sight, the number over the phase, and stays in the button's name ("Round 04 Combat, where you are"). */
+   steps out of sight, the number over the phase, and stays in the button's name ("Round 04 Combat, where you are").
+   The button keeps its 44 px floor (#recap-open above): its number over END alone is 31 px wide (#1352). */
 @media (max-width: 419px) and (orientation: portrait) {
   .battle-page[data-home="member"] #battle .round-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }

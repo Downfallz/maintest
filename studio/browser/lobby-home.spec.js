@@ -176,6 +176,8 @@ async function openAccountSettings(page, tab = 'Game') {
   await page.locator('#account-menu').getByRole('button', { name: 'Settings' }).click();
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await dialog.getByRole('tab', { name: tab }).click();
+  // A size read while the window rises reads its translate's sub-pixel (#1370): it is handed over at rest.
+  await settled(dialog);
   return dialog;
 }
 async function noOverflow(page) {
@@ -370,7 +372,8 @@ test('a sign out is asked under the Predator at rest, Sign out filled; the panel
   await expect(page.locator('#action-confirm')).toHaveClass(/primary/);
   await expect(page.locator('#action-confirm')).toBeFocused();
   await expect(page.locator('#action-cancel')).toHaveText('Stay signed in');
-  // The band runs from edge to edge, no taller than 120 px, and both buttons stay in view.
+  // The band runs from edge to edge, no taller than 120 px, and both buttons stay in view, read at rest (#1370).
+  await settled(page.locator('#action-dialog'));
   const [band, dialog] = await Promise.all([heading.boundingBox(), page.locator('#action-dialog').boundingBox()]);
   expect(Math.abs(band.x - dialog.x)).toBeLessThanOrEqual(2);
   expect(band.height).toBeLessThanOrEqual(121);
@@ -565,6 +568,7 @@ test('each header window fits 320 by 568 on the statistics and the battle view, 
       await openHeaderWindow(page, name);
       const window = page.locator(dialog);
       await expect(window, `${name} on ${path}`).toBeVisible();
+      await settled(window);
       const bounds = await window.boundingBox();
       expect(bounds.x, `${name} on ${path}`).toBeGreaterThanOrEqual(0);
       expect(bounds.y, `${name} on ${path}`).toBeGreaterThanOrEqual(0);
@@ -631,6 +635,7 @@ test('navigation and dialogs fit narrow, intermediate and short landscape screen
     await openPanel(page, /^Friends/);
     const dialog = page.locator('#friends-dialog');
     await expect(dialog).toBeVisible();
+    await settled(dialog);
     const bounds = await dialog.boundingBox();
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.y).toBeGreaterThanOrEqual(0);
@@ -742,6 +747,18 @@ test('at 320 px Settings, Account lists the ways to sign in, and removing one as
   await expect(dialog.getByRole('button', { name: 'Add Discord' })).toBeVisible();
   expect(ways.removals).toEqual([['/api/account/identities/discord', 'application/json', { recent: 'r1.proof' }]]);
   expect(ways.reads).toBe(1);
+});
+
+// A size read while the window still rises reads its translate's sub-pixel: 43.99997 px for a 44 px button (#1370).
+// The settings are handed to a test once they are at rest, the window and the tab pressed in it.
+test('the settings window is handed over at rest, so what is measured in it is its size and not its rise', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await home(page);
+  const dialog = await openAccountSettings(page, 'Account');
+  const running = await dialog.evaluate(node => node.getAnimations({ subtree: true })
+    .filter(one => Number.isFinite(one.effect?.getComputedTiming().endTime) && one.playState !== 'finished')
+    .map(one => one.transitionProperty ?? one.animationName));
+  expect(running).toEqual([]);
 });
 
 // Shaped as AccountIdentitiesApiTests.A_removal_stopped_before_its_binding_went_is_listed_as_pending_so_the_page_can_finish_it.
@@ -1519,6 +1536,7 @@ test('at 320 by 568 the Create window keeps Cancel and Create & play → at its 
   await expect(window).toBeVisible();
   for (const tab of [/^Multiplayer/, /^Solo/]) {
     await page.getByRole('tab', { name: tab }).click();
+    await settled(window);
     const bounds = await window.boundingBox();
     expect(bounds.y + bounds.height, String(tab)).toBeLessThanOrEqual(568);
     await expect(submit, String(tab)).toBeInViewport({ ratio: 1 });
@@ -1690,6 +1708,7 @@ test('a skipped tutorial never opens by itself again: it waits under Learn to pl
   const learn = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Learn to play' });
   await expect(learn).toBeVisible();
   await expect(learn).toHaveAttribute('href', '/#learn-to-play');
+  await settled(page.getByRole('navigation', { name: 'Main navigation' }));
   expect((await learn.boundingBox()).height).toBeGreaterThanOrEqual(44);
   await expect(page.locator('#account-menu .account-menu')).not.toContainText('Learn to play');
   expect(state.errors).toEqual([]);

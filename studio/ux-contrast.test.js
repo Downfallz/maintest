@@ -32,6 +32,10 @@ test('a screen\'s measure counts the boxes of text on a painting, the lowest rat
   assert.equal(contrastMeasure([]), null, 'a screen with no words on a painting measures nothing, and its line is unchanged');
   assert.deepEqual(contrastMeasure([7.214, 4.49, 12]), { texts: 3, lowest: 4.49, under: 1 });
   assert.deepEqual(contrastMeasure([9.876]), { texts: 1, lowest: 9.87, under: 0 }, 'rounded down, so a ratio never reads higher than it is');
+  // Given each box's text, the texts under the floor are named with their ratio (#1379); none under names nothing.
+  assert.deepEqual(contrastMeasure([7.214, 1.019, 4.499], ['Friends', 'Invite a friend', 'Mutations']),
+    { texts: 3, lowest: 1.01, under: 2, named: [{ text: 'Invite a friend', ratio: 1.01 }, { text: 'Mutations', ratio: 4.49 }] });
+  assert.deepEqual(contrastMeasure([7.214], ['Friends']), { texts: 1, lowest: 7.21, under: 0 });
 });
 
 test('a text not quite opaque is blended over the pixel under it before it is read', () => {

@@ -41,11 +41,18 @@ export function lowestContrast([r, g, b, a = 1], pixels) {
   return lowest;
 }
 
-/** A screen's measure from the ratio of each box: how many, the lowest (rounded down), how many under 4.5:1. */
-export function contrastMeasure(ratios) {
+const floored = ratio => Math.floor(ratio * 100) / 100;
+
+/**
+ * A screen's measure from the ratio of each box: how many, the lowest (rounded down), how many under 4.5:1, and,
+ * given the text of each box, the texts under it with their ratio, so a reading can say which they are (#1379). A
+ * box is a line: a text on two lines under the floor is named twice, as it is counted twice.
+ */
+export function contrastMeasure(ratios, texts = []) {
   if (!ratios.length) return null;
   const lowest = Math.min(...ratios);
-  return { texts: ratios.length, lowest: Math.floor(lowest * 100) / 100, under: ratios.filter(ratio => ratio < CONTRAST).length };
+  const named = ratios.flatMap((ratio, index) => (ratio < CONTRAST && texts[index] !== undefined ? [{ text: texts[index], ratio: floored(ratio) }] : []));
+  return { texts: ratios.length, lowest: floored(lowest), under: ratios.filter(ratio => ratio < CONTRAST).length, ...(named.length ? { named } : {}) };
 }
 
 /** The part of a rectangle inside a room, both { left, top, right, bottom } or a DOMRect; its width may be under 0. */
@@ -73,9 +80,11 @@ export function wordBoxesInPage(words, inside, { cutBox, colourBytesInPage }) {
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (!node.textContent.trim() || !node.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const colour = colourBytesInPage(getComputedStyle(node.parentElement).color);
+    const words = node.textContent.replaceAll(/\s+/g, ' ').trim();
+    const text = words.length > 40 ? `${words.slice(0, 39)}…` : words;
     const range = document.createRange();
     range.selectNodeContents(node);
-    boxes.push(...[...range.getClientRects()].map(rect => ({ ...cutBox(rect, inside), colour })).filter(box => box.width > 1 && box.height > 1));
+    boxes.push(...[...range.getClientRects()].map(rect => ({ ...cutBox(rect, inside), colour, text })).filter(box => box.width > 1 && box.height > 1));
   }
   return boxes;
 }
@@ -152,5 +161,5 @@ export async function measureContrast(page) {
     await page.evaluate(hideSceneWordsInPage, { hide: false, id: HIDDEN });
   }
   const pixels = await page.evaluate(boxPixelsInPage, { png: png.toString('base64'), boxes });
-  return contrastMeasure(boxes.map((box, index) => lowestContrast(box.colour, pixels[index])));
+  return contrastMeasure(boxes.map((box, index) => lowestContrast(box.colour, pixels[index])), boxes.map(box => box.text));
 }
