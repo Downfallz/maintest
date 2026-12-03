@@ -234,7 +234,7 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
       button.disabled = true;
       win.addEventListener?.('pageshow', event => { if (event.persisted) button.disabled = false; }, { once: true });
       try {
-        await startCodeFlow({ provider: row.provider, clientId: row.clientId, origin: win.location.origin, purpose: 'link', storage: session, go: url => win.location.assign(url) });
+        await startCodeFlow({ provider: row.provider, clientId: row.clientId, origin: win.location.origin, purpose: 'link', account: account?.id ?? null, storage: session, go: url => win.location.assign(url) });
       } catch (error) {
         say('ways-problem', reachLine(error));
         button.disabled = false;

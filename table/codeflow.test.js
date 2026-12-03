@@ -32,9 +32,9 @@ test('the return gives the code and the kept verifier only for the state this ta
   const state = url.searchParams.get('state');
   const kept = takeKept(storage, 'discord');
 
-  assert.deepEqual(codeReturn(`?code=abc&state=${state}`, kept, 2000), { code: 'abc', verifier: kept.verifier, next: '/j/abc', link: false });
-  assert.deepEqual(codeReturn('?code=abc&state=another', kept, 2000), { problem: 'mismatch', next: null, link: false });
-  assert.deepEqual(codeReturn(`?state=${state}`, kept, 2000), { problem: 'mismatch', next: null, link: false });
+  assert.deepEqual(codeReturn(`?code=abc&state=${state}`, kept, 2000), { code: 'abc', verifier: kept.verifier, next: '/j/abc', link: false, account: null });
+  assert.deepEqual(codeReturn('?code=abc&state=another', kept, 2000), { problem: 'mismatch', next: null, link: false, account: null });
+  assert.deepEqual(codeReturn(`?state=${state}`, kept, 2000), { problem: 'mismatch', next: null, link: false, account: null });
   assert.equal(takeKept(storage, 'discord'), null, 'what the tab kept is read once');
 });
 
@@ -49,7 +49,7 @@ test('a return this tab did not start, or started too long ago, is never posted'
 });
 
 test('a player who says no at Discord is cancelled, and goes back where they were going', () => {
-  assert.deepEqual(codeReturn('?error=access_denied&state=s', { state: 's', verifier: 'v', next: '/play?x=1', at: 0 }, 1), { problem: 'cancelled', next: '/play?x=1', link: false });
+  assert.deepEqual(codeReturn('?error=access_denied&state=s', { state: 's', verifier: 'v', next: '/play?x=1', at: 0 }, 1), { problem: 'cancelled', next: '/play?x=1', link: false, account: null });
 });
 
 test('any other error Discord returns with is a failure the page says, not a cancel', () => {
@@ -82,6 +82,18 @@ test('a sign-in started from Settings to add Discord comes back as a link', asyn
   const kept = takeKept(storage, 'discord');
 
   assert.equal(codeReturn(`?code=abc&state=${url.searchParams.get('state')}`, kept, 2000).link, true);
+});
+
+test('a link comes back with the account that started it, whether the provider answered or the player said no (#1399)', async () => {
+  const storage = tabStore();
+  let url;
+  await startCodeFlow({ provider: 'discord', clientId: '1311', origin: 'https://play.example', purpose: 'link', account: 'a1', storage, cryptoImpl: webcrypto, now: 1000, go: went => { url = new URL(went); } });
+  const kept = takeKept(storage, 'discord');
+
+  assert.equal(codeReturn(`?code=abc&state=${url.searchParams.get('state')}`, kept, 2000).account, 'a1');
+  assert.equal(codeReturn('?error=access_denied', kept, 2000).account, 'a1');
+  assert.equal(codeReturn('?error=access_denied', { ...kept, account: 7 }, 2000).account, null);
+  assert.equal(codeReturn('?error=access_denied', null, 2000).account, null);
 });
 
 test('Microsoft is asked for personal accounts, the openid scope alone, an S256 challenge and the code in the query', () => {

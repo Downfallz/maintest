@@ -296,6 +296,20 @@ test('Microsoft offered and not yet used is added through its own authorize page
   assert.equal(JSON.parse(session.getItem('downfall.microsoftSignIn')).purpose, 'link');
 });
 
+test('a way added from Settings keeps the account that asked for it, for the line the return page hands back (#1399)', async () => {
+  const doc = page();
+  const session = tab();
+  session.setItem('downfall.recentSignIn', JSON.stringify({ value: 'R', at: Date.now() }));
+  const offering = { accounts: 'signin', signIn: [{ provider: 'google', clientId: 'g-client' }, { provider: 'microsoft', clientId: 'ms-app' }] };
+  const ways = mountWays(doc, { request: async () => ({ identities: [{ provider: 'google', removable: false }] }), session, win: { location: { origin: 'https://play.example', assign: () => {} } } });
+  ways.setAccount({ id: 'a1', username: 'MarkF' }, offering);
+  await ways.shown('account');
+
+  await doc.getElementById('ways-list').children[1].children.at(-1).listeners.click();
+
+  assert.equal(JSON.parse(session.getItem('downfall.microsoftSignIn')).account, 'a1');
+});
+
 // #1349: a line handed over by a sign in again is for the account that asked for it, not whoever signs in next.
 test('a line a sign in again handed over is not said to another account that signs in on the tab, and goes', async () => {
   const doc = page();
