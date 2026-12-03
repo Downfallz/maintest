@@ -3,6 +3,8 @@
 // path and its last errors; the host adds the table, the seat, the round and the position, which a page cannot be
 // trusted with. Nothing here is written to the device: a draft and the errors live as long as the page.
 
+import { UNREACHABLE, answeredWith } from './reach.js';
+
 // The host's own values (SendFeedback.BugCategories and IdeaPlaces), in the order the sheet asks them.
 export const BUG_CATEGORIES = [
   { value: 'rules', label: 'The rules did something wrong' },
@@ -92,7 +94,10 @@ export function catchPageErrors(target, errors) {
   });
 }
 
-const DID_NOT_ANSWER = 'The game did not answer. Your words are kept here: try again.';
+// A refusal without a code of its own: the shared fallback (reach.js), and the words the sheet keeps (#1354). Status 0
+// is a request that never arrived; any other status is an answer, a 500 too.
+const KEPT = 'Your words are kept here.';
+const unanswered = status => `${status === 0 ? UNREACHABLE : answeredWith(status)} ${KEPT}`;
 
 /** The sentence a refusal reads as. The host's codes are stable (FeedbackErrors, FeedbackApi); its words are shown only for Invalid, which names the field. */
 export function refusalSentence(status, answer, { inGame = false } = {}) {
@@ -109,7 +114,7 @@ export function refusalSentence(status, answer, { inGame = false } = {}) {
     case 'Feedback.NotYourSeat': return 'This seat belongs to another player.';
     case 'Feedback.Invalid': return answer.message || 'Check what you wrote and try again.';
     case 'Feedback.Unavailable': return 'Your feedback could not be kept just now. Try again in a few minutes.';
-    default: return status === 404 ? 'The game keeps no feedback.' : DID_NOT_ANSWER;
+    default: return status === 404 ? 'The game keeps no feedback.' : unanswered(status);
   }
 }
 

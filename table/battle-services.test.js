@@ -125,3 +125,14 @@ test('a test on a push service the host does not send to lets the subscription g
   assert.deepEqual(h.calls.slice(-2), ['host-test', 'unsubscribe']);
   assert.equal(h.control.model().testShown, false); assert.match(h.control.model().message, /not one the game can send to/);
 });
+test('a test whose local unsubscribe fails keeps the game\'s answer, not a browser refusal (#1355)', async () => {
+  const h = harness({ held: true }); await tick();
+  const held = await h.registration.pushManager.getSubscription();
+  held.unsubscribe = async () => { h.calls.push('unsubscribe'); throw new DOMException('Could not unsubscribe.', 'InvalidStateError'); };
+  h.transport.pushTest = async () => { h.calls.push('host-test'); return { ok: false, status: 400, body: { error: 'Lobby.UnknownPushService', message: 'This browser\'s notification service is not one the game can send to. Try another browser.' } }; };
+  await h.control.test();
+  assert.deepEqual(h.calls.slice(-2), ['host-test', 'unsubscribe']);
+  assert.match(h.control.model().message, /not one the game can send to/);
+  assert.doesNotMatch(h.control.model().message, /could not turn notifications on/);
+  assert.equal(h.control.model().testShown, false, 'the game forgot it: the test is no longer offered');
+});

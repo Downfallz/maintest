@@ -495,13 +495,14 @@ test('a moment\'s old word is found as a label of one word and in a tutorial\'s 
 // Every page a player reads speaks of "the game" and of a "notification service" (player-terminology.md,
 // ## The game, ## Notifications, #1233, #1266, #1288): the host and the push service are the engineers' words. The
 // admin pages and the pilot's speak to the operator, for whom "host" is the right word; the derived pictures hold no
-// sentence. The battle view's own sources are read too, as are the host's refusals to a player.
+// sentence. The battle view's own sources are read too, its subfolders included (#1356), as are the host's refusals
+// to a player.
 const PLAYER_MODULES = () => [
   ...readdirSync(join(root, 'table'))
     .filter(file => file.endsWith('.js') && !file.endsWith('.test.js') && !/^(admin|pilot)(-|\.)/.test(file))
     .filter(file => !['page-art.js', 'battle-page-art.js'].includes(file))
     .map(file => `table/${file}`),
-  ...readdirSync(join(root, 'battle/src')).filter(file => file.endsWith('.ts') && !file.endsWith('.test.ts')).map(file => `battle/src/${file}`),
+  ...files('battle/src').filter(path => /\.[jt]s$/.test(path) && !/\.test\.[jt]s$/.test(path)),
 ];
 const PLAYER_PAGES = () => readdirSync(join(root, 'table'))
   .filter(file => file.endsWith('.html') && !['admin.html', 'pilot.html'].includes(file))
@@ -541,10 +542,12 @@ test('no refusal of the host to a player tells them "host" or "push service"', (
 
 test('the player pages are every page but the operator\'s, and the scan reaches the seat page, the bell and the battle view', () => {
   const modules = PLAYER_MODULES();
-  for (const path of ['table/table.js', 'table/inbox.js', 'table/account.js', 'table/lobby.js', 'table/push.js', 'table/battle-services.js', 'battle/src/live.ts']) {
+  for (const path of ['table/table.js', 'table/inbox.js', 'table/account.js', 'table/lobby.js', 'table/push.js', 'table/battle-services.js', 'battle/src/live.ts',
+    'battle/src/fx/burst.ts', 'battle/src/cue-art.js']) {
     assert.ok(modules.includes(path), path);
   }
   assert.ok(!modules.some(path => /admin|pilot/.test(path)), 'an admin page is the operator\'s');
+  assert.ok(!modules.some(path => /\.test\.[jt]s$/.test(path)), 'a test is not a page');
   assert.ok(PLAYER_PAGES().includes('table/lobby.html'));
   assert.ok(!PLAYER_PAGES().includes('table/admin.html'));
   assert.deepEqual(engineersWords(read('table/table.js').replace("'Taking the place…';", "'Could not reach the host. Try again.';")), ['Could not reach the host. Try again.']);
@@ -576,9 +579,7 @@ test('the player pages\' scanner finds "host" and "push service" in every spelli
 // #1341: the two fallbacks of a failed request are written once, in reach.js, and every page a player reads takes them
 // from there; a page that writes its own copy, or a variant of it, drifts from the others.
 const FALLBACK = /could\s+not\s+reach\s+the\s+(game|table)\s*[.,]|couldn.t\s+reach|the\s+game\s+(has\s+)?(answered|did\s+not\s+answer)|check\s+(your|the)\s+connection\s+and\s+try\s+again/i;
-// A sentence of its own that says more than the fallback: the feedback sheet keeps the player's words (#1341).
-const OWN_SENTENCES = new Set(['The game did not answer. Your words are kept here: try again.']);
-const fallbackCopies = source => literals(source).map(({ text }) => text).filter(text => FALLBACK.test(text) && !OWN_SENTENCES.has(text));
+const fallbackCopies = source => literals(source).map(({ text }) => text).filter(text => FALLBACK.test(text));
 
 test('the fallbacks of a failed request are written once, in reach.js, and no player page writes its own copy', () => {
   const found = PLAYER_MODULES().filter(path => path !== 'table/reach.js')

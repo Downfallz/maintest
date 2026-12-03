@@ -125,8 +125,10 @@ test('each refusal reads as a sentence the player can act on', () => {
   assert.equal(refusalSentence(400, { error: 'Feedback.Invalid', message: 'Write between 10 and 2000 characters.' }), 'Write between 10 and 2000 characters.');
   assert.equal(refusalSentence(503, { error: 'Feedback.Unavailable' }), 'Your feedback could not be kept just now. Try again in a few minutes.');
   assert.equal(refusalSentence(404, null), 'The game keeps no feedback.');
-  assert.equal(refusalSentence(0, null), 'The game did not answer. Your words are kept here: try again.');
-  assert.equal(refusalSentence(500, null), 'The game did not answer. Your words are kept here: try again.');
+  // #1354: only a request that never arrived "could not reach the game"; a 500 is an answer, and is said as one.
+  assert.equal(refusalSentence(0, null), 'Could not reach the game. Try again. Your words are kept here.');
+  assert.equal(refusalSentence(500, null), 'The game answered 500. Try again. Your words are kept here.');
+  assert.equal(refusalSentence(502, { error: 'Something.Else' }), 'The game answered 502. Try again. Your words are kept here.');
 });
 
 test('only the mute, and a guest the host keeps out, hide the entry', () => {

@@ -45,7 +45,7 @@ test('only a 410 from the host means the browser must make a new subscription', 
 });
 
 /** The panel's elements as the page draws them, and a browser that holds one subscription. */
-function harness({ notices = { turns: true, invitations: true, results: true }, held = true, storage = null, testRefused = null } = {}) {
+function harness({ notices = { turns: true, invitations: true, results: true }, held = true, storage = null, testRefused = null, unsubscribeRefused = false } = {}) {
   const calls = [];
   const listeners = {};
   const element = id => ({ id, hidden: false, checked: false, disabled: false, textContent: '', addEventListener: (type, listener) => { listeners[`${id}:${type}`] = listener; } });
@@ -53,7 +53,7 @@ function harness({ notices = { turns: true, invitations: true, results: true }, 
   const elements = Object.fromEntries(['device-panel', 'device-unavailable', 'device-bell', 'device-toggle', 'device-hint', 'device-test', 'device-problem', 'device-result'].map(id => [id, element(id)]));
   elements['device-kinds'] = { ...element('device-kinds'), querySelector: selector => boxes[/data-kind="(\w+)"/.exec(selector)[1]] };
   elements['device-kinds'].addEventListener = (type, listener) => { listeners[`device-kinds:${type}`] = listener; };
-  let subscription = held ? { endpoint: 'https://push.example/laptop', options: { applicationServerKey: new Uint8Array([1, 2, 3]) }, toJSON: () => ({ endpoint: 'https://push.example/laptop' }), unsubscribe: async () => { calls.push('unsubscribe'); subscription = null; } } : null;
+  let subscription = held ? { endpoint: 'https://push.example/laptop', options: { applicationServerKey: new Uint8Array([1, 2, 3]) }, toJSON: () => ({ endpoint: 'https://push.example/laptop' }), unsubscribe: async () => { calls.push('unsubscribe'); if (unsubscribeRefused) throw new DOMException('Could not unsubscribe.', 'InvalidStateError'); subscription = null; } } : null;
   const registration = { pushManager: { getSubscription: async () => subscription } };
   const nav = { serviceWorker: { register: async () => registration, ready: Promise.resolve(registration) } };
   const win = { PushManager: {}, Notification: { permission: 'granted' } };
@@ -188,6 +188,20 @@ test('a browser already on is not turned on again by the offer', async () => {
   const before = calls.length;
   await devices.turnOn();
   assert.equal(calls.length, before);
+});
+
+test('a test whose local unsubscribe fails still turns the switch off and keeps the game\'s answer (#1355)', async () => {
+  const refused = Object.assign(new Error('This browser\'s notification service is not one the game can send to. Try another browser.'), { status: 400, code: 'Account.UnknownPushService', own: true });
+  const h = harness({ testRefused: refused, unsubscribeRefused: true });
+  h.devices.setAccount({ id: 'acct_mark' });
+  await settled();
+
+  await h.listeners['device-test:click']();
+  await settled();
+
+  assert.equal(h.calls.at(-1), 'unsubscribe');
+  assert.equal(h.elements['device-toggle'].checked, false);
+  assert.match(h.elements['device-result'].textContent, /not one the game can send to/);
 });
 
 test('a browser that cannot push is read once the host\'s key is, so the offer can give an iPhone the steps', async () => {

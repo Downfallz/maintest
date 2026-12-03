@@ -105,6 +105,20 @@ export function testForgot({ status, error, message } = {}) {
   return (status === 502 && /gone/.test(message ?? '')) || (status === 400 && /\.UnknownPushService$/.test(error ?? ''));
 }
 
+/**
+ * Lets go of the subscription the browser holds for this site, once the game has forgotten it (testForgot), so the
+ * next tap makes a fresh one. The browser may refuse with a DOMException: the page already shows the game's answer,
+ * which a browser's refusal to let go must not replace (#1355). The browser then still holds it, the next tap is
+ * handed the same subscription, and the game's refusal of it is said again then.
+ */
+export async function letGo(registration) {
+  try {
+    await (await registration?.pushManager?.getSubscription())?.unsubscribe();
+  } catch {
+    // The browser keeps it; the game does not, and the switch reads off as the game sees it.
+  }
+}
+
 export async function showOwnNotice(registration, scope = globalThis) {
   if (!registration?.showNotification) return 'no worker';
   try {
@@ -121,6 +135,9 @@ export async function showOwnNotice(registration, scope = globalThis) {
   }
   // Taken is not shown: a browser lists the notices it is showing, and one it took and lists no more it dropped
   // on the way, which is the browser's or the system's doing, not the page's.
-  const listed = await registration.getNotifications?.({ tag: 'test:page' }) ?? null;
+  // A list the browser will not give says nothing of the notice it took: the person sees whether it appeared. Its
+  // refusal is not the browser refusing notifications, which a Test tap must not read (#1355).
+  let listed = null;
+  try { listed = await registration.getNotifications?.({ tag: 'test:page' }) ?? null; } catch { listed = null; }
   return listed !== null && listed.length === 0 ? 'the browser took it and then listed no such notice: it dropped it' : null;
 }
