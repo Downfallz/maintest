@@ -20,7 +20,7 @@ const CARDS = [
   { id: 'players', tab: 'players', label: 'Players', from: answer => answer?.players,
     draw: players => ({
       number: String(players.total),
-      detail: [`${players.seenThisWeek} seen this week`, `${players.newThisWeek} new`, players.suspended ? `${players.suspended} suspended` : null].filter(Boolean).join(' · '),
+      detail: [`${players.seenThisWeek} seen this week`, `${players.newThisWeek} new`, players.suspended ? `${players.suspended} suspended` : null, players.unread ? `${players.unread} unreadable` : null].filter(Boolean).join(' · '),
     }) },
   { id: 'in-progress', tab: 'tables', label: 'Games in progress', from: answer => answer?.games?.inProgress,
     draw: games => ({ number: String(games.againstPlayers + games.againstBots), detail: `${games.againstPlayers} between players · ${games.againstBots} against bots` }) },

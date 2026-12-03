@@ -67,23 +67,41 @@ export function removeWay(request, provider, recent) {
   return request(`${WAYS_ROUTE}/${provider}`, { recent }, undefined, 'DELETE');
 }
 
-/** Hands a line to Settings for the page the tab goes to next. */
-export function keepWaysNote(storage, text) {
-  try { storage?.setItem(NOTE, text); } catch { /* Settings then opens without a line. */ }
+/**
+ * Hands a line to Settings for the page the tab goes to next. A line for one account (`account`, its id) is said only to
+ * it: another account signing in on the tab never reads it (#1349). A line without one is said to whoever reads it.
+ */
+export function keepWaysNote(storage, text, account = null) {
+  try { storage?.setItem(NOTE, account ? JSON.stringify({ text, account }) : text); } catch { /* Settings then opens without a line. */ }
 }
 
-/** The line a return page handed over, read once. */
-export function takeWaysNote(storage) {
+/** The line kept and the account it is for, null for any; a line from before #1349 is plain text, for any. */
+function keptNote(storage) {
+  const kept = storage?.getItem(NOTE) ?? null;
+  if (typeof kept !== 'string' || !kept) return null;
+  if (!kept.startsWith('{')) return { text: kept, account: null };
   try {
-    const note = storage?.getItem(NOTE) ?? null;
+    const note = JSON.parse(kept);
+    return typeof note?.text === 'string' && note.text ? { text: note.text, account: typeof note.account === 'string' ? note.account : null } : null;
+  } catch { return { text: kept, account: null }; }
+}
+
+/** The line handed over, read once, if it is for `account` (the id signed in) or for any; a line for another goes. */
+export function takeWaysNote(storage, account = null) {
+  try {
+    const note = keptNote(storage);
     storage?.removeItem(NOTE);
-    return typeof note === 'string' && note ? note : null;
+    return note && (!note.account || note.account === account) ? note.text : null;
   } catch { return null; }
 }
 
-/** Whether a line waits to be read, without reading it. */
-function noteWaits(storage) {
-  try { return Boolean(storage?.getItem(NOTE)); } catch { return false; }
+/** Whether a line waits for `account`, without reading it. A line for another account is dropped. */
+function noteWaits(storage, account) {
+  try {
+    const note = keptNote(storage);
+    if (note?.account && note.account !== account) { storage?.removeItem(NOTE); return false; }
+    return Boolean(note);
+  } catch { return false; }
 }
 
 function tabStorage() {
@@ -112,7 +130,7 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
     try {
       await request('/api/account/signout', { everywhere: false });
       forgetRecentSignIn(session);
-      keepWaysNote(session, 'Signed in again. You can change how you sign in for the next ten minutes.');
+      keepWaysNote(session, 'Signed in again. You can change how you sign in for the next ten minutes.', account?.id);
       win.location.assign('/lobby');
     } catch (error) {
       say('ways-problem', reachLine(error));
@@ -126,7 +144,7 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
    */
   function signInAgainAfter(provider) {
     forgetRecentSignIn(session);
-    keepWaysNote(session, `Signed in again. ${wayName(provider)} may already be removed. Check the list above.`);
+    keepWaysNote(session, `Signed in again. ${wayName(provider)} may already be removed. Check the list above.`, account?.id);
     win.location.assign('/lobby');
   }
 
@@ -269,14 +287,14 @@ export function mountWays(doc, { request = accountRequest, google = () => loadGo
       list.replaceChildren();
       if (!account) { answerGoogle('link', null); return; }
       // A line handed over opens Settings on Account, which reads the ways and says it.
-      if (noteWaits(session)) openSettings('account');
+      if (noteWaits(session, account.id)) openSettings('account');
     },
     /** Settings shows a tab: Account reads the ways once for this account, and says a line handed over. */
     async shown(tab) {
       if (tab !== 'account' || !account) return;
       read ??= refresh();
       await read;
-      const note = takeWaysNote(session);
+      const note = takeWaysNote(session, account.id);
       if (note) { say('ways-note', note); el('ways-note').focus?.(); }
     },
     refresh,

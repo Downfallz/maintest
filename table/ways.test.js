@@ -151,7 +151,7 @@ test('a removal the host answers signed out sends the player to sign in again an
   assert.equal(doc.getElementById('ways-list').children[1].children.at(-1).disabled, false);
   assert.equal(doc.getElementById('ways-problem').hidden, true);
   assert.equal(session.getItem('downfall.recentSignIn'), null);
-  assert.equal(takeWaysNote(session), 'Signed in again. Discord may already be removed. Check the list above.');
+  assert.equal(takeWaysNote(session, 'a1'), 'Signed in again. Discord may already be removed. Check the list above.');
 });
 
 test('finishing a removal asks first in words that say this device stays signed in and pop-ups stop, and no sign-out', () => {
@@ -294,4 +294,47 @@ test('Microsoft offered and not yet used is added through its own authorize page
   assert.equal(add['aria-label'], 'Add Microsoft');
   assert.match(went.at(-1), /^https:\/\/login\.microsoftonline\.com\/consumers\/oauth2\/v2\.0\/authorize\?/);
   assert.equal(JSON.parse(session.getItem('downfall.microsoftSignIn')).purpose, 'link');
+});
+
+// #1349: a line handed over by a sign in again is for the account that asked for it, not whoever signs in next.
+test('a line a sign in again handed over is not said to another account that signs in on the tab, and goes', async () => {
+  const doc = page();
+  const session = tab();
+  session.setItem('downfall.recentSignIn', JSON.stringify({ value: 'R', at: Date.now() }));
+  const went = [];
+  const request = async (path, body, _, method) => {
+    if (method === 'DELETE') throw Object.assign(new Error('Sign in to remove a way to sign in.'), { status: 401, code: 'Account.SignInRequired' });
+    return { identities: [{ provider: 'google', removable: true }, { provider: 'discord', removable: true }] };
+  };
+  const first = mountWays(doc, { request, session, win: { location: { origin: 'https://play.example', assign: url => went.push(url) } } });
+  first.setAccount({ id: 'a1', username: 'MarkF' }, me);
+  await first.shown('account');
+  const dialog = doc.getElementById('action-dialog');
+  dialog.showModal = () => { dialog.returnValue = 'confirm'; dialog.listeners.close(); };
+  await doc.getElementById('ways-list').children[1].children.at(-1).listeners.click();
+  assert.deepEqual(went, ['/lobby']);
+
+  const next = page();
+  const opened = [];
+  const other = mountWays(next, { request, session, openSettings: name => opened.push(name) });
+  other.setAccount({ id: 'b2', username: 'Someone' }, me);
+  await other.shown('account');
+
+  assert.deepEqual(opened, []);
+  assert.equal(next.getElementById('ways-note').textContent, '');
+  assert.equal(takeWaysNote(session, 'a1'), null);
+});
+
+test('a line a sign in again handed over is said to the account that asked for it', async () => {
+  const doc = page();
+  const session = tab();
+  keepWaysNote(session, 'Signed in again. You can change how you sign in for the next ten minutes.', 'a1');
+  const opened = [];
+  const ways = mountWays(doc, { request: async () => ({ identities: [{ provider: 'google', removable: false }] }), session, openSettings: name => opened.push(name) });
+
+  ways.setAccount({ id: 'a1', username: 'MarkF' }, me);
+  await ways.shown('account');
+
+  assert.deepEqual(opened, ['account']);
+  assert.equal(doc.getElementById('ways-note').textContent, 'Signed in again. You can change how you sign in for the next ten minutes.');
 });

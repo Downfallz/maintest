@@ -106,3 +106,10 @@ test('friends are counted with the requests still waiting, when there are any', 
   assert.equal(friendsText({ friends: 0, requests: 0 }), '0');
   assert.equal(friendsText(null), '0');
 });
+
+// Shaped as the host answers (PlayersApiTests.An_account_document_that_cannot_be_read_is_named_and_the_list_still_answers, #1346).
+test('the pager says how many accounts the list leaves out because their document does not read', () => {
+  assert.equal(playersLine({ total: 2, matching: 2, page: 1, pages: 1, unread: 1 }), '2 players · page 1 of 1 · 1 account unreadable, left out');
+  assert.equal(playersLine({ total: 2, matching: 2, page: 1, pages: 1, unread: 3 }), '2 players · page 1 of 1 · 3 accounts unreadable, left out');
+  assert.equal(playersLine({ total: 2, matching: 2, page: 1, pages: 1, unread: 0 }), '2 players · page 1 of 1');
+});

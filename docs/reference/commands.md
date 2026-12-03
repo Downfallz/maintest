@@ -343,7 +343,9 @@ signs one out everywhere (`POST .../sign-out`), renames it (`POST .../rename {"u
 300 characters (`POST .../<id>/suspension {"reason"}`) or restores it (`DELETE .../<id>/suspension`):
 suspended, every session ends, its devices are forgotten and signing in is answered 403 `Account.Suspended`
 with the reason, and a day later the tending pass offers its seats in unfinished games to other players, writing
-no account (ADR 0178).
+no account (ADR 0178). An account whose document does not read is left out of the list, counted in its `unread`
+and named on the console once per process; a store out of service answers both routes 503 `Players.Unavailable`
+(#1346).
 
 #### The admin panel: Jobs
 
@@ -442,7 +444,7 @@ The seat's view says the lesson under `practice.tutorial`:
 
 #### The admin panel: Overview, Activity and Settings
 
-- Its Overview, the tab it opens on, has the numbers at a glance (`GET /api/admin/overview`: players, games in
+- Its Overview, the tab it opens on, has the numbers at a glance (`GET /api/admin/overview`: players, with the accounts that do not read as `unread`, games in
   progress and finished, open seats, invitations, games running out of time within a day, the last tending run,
   bot turns waiting and given up on, feedback waiting, registration), each card linking to its tab.
 - Its Activity tab lists what operators did from the panel, twenty a page, newest first
