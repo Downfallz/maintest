@@ -27,7 +27,7 @@ import { BattleAudio, soundControl } from './audio';
 import { mutationScene } from './mutation-scene';
 import { BattleScene } from './scene';
 import type { SceneFrame } from './types';
-import { insideShift } from '../../table/battle-layout.js';
+import { insideShift, plaqueClearance } from '../../table/battle-layout.js';
 import { creatureButton, placeHitTargets, renewCaption, speakCreature } from './targets';
 import { bootScene, renderSize } from './boot';
 import { windowFamily } from './windows';
@@ -845,23 +845,52 @@ function effectChips(node: HTMLElement, chips: EffectChip[]) {
   holder.replaceChildren(...chips.map(chip => chipElement(chip, catalogue?.effects ?? [])));
 }
 
+// What a creature's caption draws, part by part: its name, its badges, its health, its stats, each the box of its words
+// or marks. A name or a row of badges is a block as wide as the creature's column, its words centred in it, and one box
+// around the whole caption would claim its empty corners; what only a reader hears (`.unseen`) draws nothing.
+function captionParts(node: HTMLElement) {
+  const range = document.createRange();
+  // A health track draws its bar, not words: its own box.
+  return [...node.querySelectorAll<HTMLElement>('.caption > :not(.unseen)')].map(part => {
+    if (part.matches('.health-track')) return part.getBoundingClientRect();
+    range.selectNodeContents(part); return range.getBoundingClientRect(); })
+    .filter(box => box.width && box.height).map(box => ({ left: box.left, top: box.top, right: box.right, bottom: box.bottom }));
+}
+
 // A plaque over a creature at the field's edge (a round's end at 320 px, #1313) is shifted sideways, the least that keeps
-// its words whole inside the field (docs/art/storyboards/movement.md, "A turnover's plaques"). Read from the chips'
-// own places, which no shift or entering animation moves, after the chips change and after the scene places creatures.
+// its words whole inside the field (docs/art/storyboards/movement.md, "A turnover's plaques"). On a short stage a plaque
+// over the front row would lie on the row above's captions: it comes down onto its own creature's head, clear of them
+// (#1366). Read from the chips' own places, which no shift or entering animation moves, after the chips change and after
+// the scene places creatures.
 function keepPlaquesInside() {
   const field = document.querySelector('#phaser-mount canvas')?.getBoundingClientRect();
+  const creatures = [...document.querySelectorAll<HTMLElement>('#actor-layer .creature')];
   // Every box is read before any shift is written, so the page lays out once, not once a creature.
-  const shifts = [...document.querySelectorAll<HTMLElement>('#actor-layer .creature-effect')].map(holder => {
-    const chips = [...holder.children] as HTMLElement[];
-    if (holder.hidden || !chips.length || !field?.width) return { holder, shift: 0 };
-    const box = holder.getBoundingClientRect(), shifted = Number.parseFloat(holder.style.getPropertyValue('--inside')) || 0;
+  const captions = new Map(creatures.map(node => [node, captionParts(node)]));
+  const shifts = creatures.map(node => {
+    const holder = node.querySelector<HTMLElement>(':scope > .creature-effect');
+    const chips = holder ? [...holder.children] as HTMLElement[] : [];
+    if (!holder || holder.hidden || !chips.length || !field?.width) return { holder, shift: 0, clear: 0 };
+    const box = holder.getBoundingClientRect();
+    const shifted = Number.parseFloat(holder.style.getPropertyValue('--inside')) || 0;
+    const lowered = Number.parseFloat(holder.style.getPropertyValue('--clear')) || 0;
     const left = box.left - shifted + Math.min(...chips.map(chip => chip.offsetLeft));
     const right = box.left - shifted + Math.max(...chips.map(chip => chip.offsetLeft + chip.offsetWidth));
-    // Offsets are whole pixels: a pixel each side covers their rounding.
-    return { holder, shift: insideShift(left - 1, right + 1, field.left, field.right) };
+    const top = box.top - lowered + Math.min(...chips.map(chip => chip.offsetTop));
+    const bottom = box.top - lowered + Math.max(...chips.map(chip => chip.offsetTop + chip.offsetHeight));
+    // Offsets are whole pixels: a pixel each side covers their rounding, across and down (#1366: a plaque 1.2 px off a
+    // name where 2 were asked, one run in four).
+    const shift = insideShift(left - 1, right + 1, field.left, field.right);
+    const others = creatures.filter(other => other !== node).flatMap(other => captions.get(other) ?? []);
+    const mine = captions.get(node) ?? [];
+    const own = mine.length ? Math.min(...mine.map(part => part.top)) : Number.POSITIVE_INFINITY;
+    const { dx, dy } = plaqueClearance({ left: left + shift - 1, right: right + shift + 1, top: top - 1, bottom: bottom + 1 }, others, own, field);
+    return { holder, shift: shift + dx, clear: dy };
   });
-  for (const { holder, shift } of shifts) {
-    if (shift) holder.style.setProperty('--inside', `${shift}px`); else holder.style.removeProperty('--inside');
+  for (const { holder, shift, clear } of shifts) {
+    if (!holder) continue;
+    if (shift) holder.style.setProperty('--inside', `${Math.round(shift)}px`); else holder.style.removeProperty('--inside');
+    if (clear) holder.style.setProperty('--clear', `${Math.ceil(clear)}px`); else holder.style.removeProperty('--clear');
   }
 }
 
@@ -1043,6 +1072,32 @@ async function discover(autoResume = true) {
 }
 
 // The creatures are placed here, so what the pop-ups offer covers is read here too (#1206).
+// A crest standing on its own creature's name hides that name while it stands; a reader still hears it (#1375).
+// What the crests stand off (#1375), in the field's pixels, read once the scene has placed the captions (onLayout).
+scene.readCaptions = () => {
+  const field = document.querySelector('#phaser-mount canvas')?.getBoundingClientRect();
+  if (!field) return {};
+  const inField = (box: { left: number; top: number; right: number; bottom: number }) => ({ left: box.left - field.left,
+    top: box.top - field.top, right: box.right - field.left, bottom: box.bottom - field.top });
+  const captions = Object.fromEntries([...nodes].map(([id, node]) => [id, captionParts(node).map(inField)]));
+  // A name is read even while a crest hides it (opacity keeps its box): its words' box, the same whether it shows.
+  const range = document.createRange();
+  const names = Object.fromEntries([...nodes].flatMap(([id, node]) => {
+    const name = node.querySelector<HTMLElement>('.caption > .creature-name');
+    if (!name) return [];
+    range.selectNodeContents(name); const box = range.getBoundingClientRect();
+    return box.width && box.height ? [[id, inField(box)]] : [];
+  }));
+  return { captions, names };
+};
+// A name its crest stands on is hidden while the crest stands; where each crest stands is written for tests and tools.
+scene.onCrestCovers = ({ covering, boxes }) => {
+  for (const [id, node] of nodes) {
+    node.toggleAttribute('data-under-crest', covering.includes(id));
+    const box = boxes[id];
+    if (box) node.dataset.crest = [box.left, box.top, box.right, box.bottom].map(n => Math.round(n)).join(' '); else delete node.dataset.crest;
+  }
+};
 scene.onLayout = positions => { placeHitTargets(creatures.map(one => nodes.get(one.id)!), positions); keepPlaquesInside(); orderUI.place(); laidOut = true; pushOffer?.cover(); };
 scene.onCrit = id => { if (id) $('battle').dataset.crit = id; else delete $('battle').dataset.crit; };
 scene.onHalo = id => { if (id) $('battle').dataset.halo = id; else delete $('battle').dataset.halo; };

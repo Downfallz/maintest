@@ -1,7 +1,8 @@
 # Storyboards: the movement
 
 The body and camera language every action shares, whatever its spell: how a figure loads, strikes, is struck, falls,
-rests, how the view answers a hit, the word a critical leaves on its caster, and where a turnover's plaques stand over a creature. It is BC5 of
+rests, how the view answers a hit, the word a critical leaves on its caster, where a turnover's plaques stand over a creature, and where a mutation's crest
+stands over the creature that took it. It is BC5 of
 [the battle's craft plan](../battle-craft-plan.md). It stages no spell: BC6 to BC8 place each spell's own beats on
 top of these, and [Strike](base-actions.md) already names which of its beats are this file's. The numbers here are the defaults a staging does not repeat.
 
@@ -553,6 +554,29 @@ figure's own image grown 1.13 about its feet, as `battle/src/acting-halo.ts` dra
 - The bench's own film of a melee caster in the middle of a row (`--actor a2 --targets b2`) showed the plate over the
   returning figure's head near 1160 ms, for part of the 720 ms return: the word is drawn above the figures.
 
+Filmed again on `main` at `0ded69b` (2026-12-03, #1361 and #1362), with the bench's new `--field 336`, the live page's
+short field:
+
+- An opponent is drawn flipped and faces left, but `calloutSpot` put the word at `home.x + size × .42`, the figure's
+  right, whatever way it faced. At 390 by 844 with b2 the caster (`--actor b2 --targets a2`), from 1160 to 3000 ms the
+  plate stands over b2's hind end, the right of its back, its head bare on the left.
+- At 320 and 390 by 568, field 336, b1 and b3 the casters: the word at the top limit, right of the figure each time. b3
+  at 320: the plate at x about 272 to 316, at the field's right edge, over the rump; its head, at the figure's left,
+  carries nothing.
+- The old bench short stage (390 by 700) never put the word beside: its field is tall enough for the place above.
+
+The draft of #1361 filmed by this storyboard's writer on the same commands (the bundle built from the session's tree,
+2026-12-03), at 1800 ms:
+
+- b1 at 320: the plate at the field's left edge, x about 4 to 46, at the top limit, on b1's head's side, clear of its
+  rim.
+- b1 at 390: the plate at x about 96 to 132, right of b1's centre, over its back: at the top limit b1's spiked head
+  reaches the plate's height on the head's side, so the nearest clear x is on the other. It stood there before the
+  change too.
+- b3 at 320: the plate at x about 200 to 239, left of b3's centre, over its head's side.
+- b3 at 390: the plate at x about 232 to 276, left of b3, a third of it over b3's column (260 to 388), the rest in the
+  gap before b2; clear of both rims.
+
 ### Beats
 
 The rows are a melee critical that took health (the spec's Strike, 7 lost, a heavy blow): the caster is at its target
@@ -572,16 +596,21 @@ The numbers:
   320 px (`home.size` about 96) it is 14 px, one step above the creature's name (13 px); at 390 (about 117), 15 px;
   at 1440 by 1000 the figures are past 154 px, so 20 px, against a 16 px name. The text is drawn at twice its size
   and drawn again only when the size changes.
-- Place, above: across, as `calloutSpot` places it (`home.x + home.size × .42`, the open side of the head, kept whole
-  inside the field). Up: the plate's bottom edge stands 6 px (*house*) above the outer rim's top at rest, which is
+- Place, above: across, as `calloutSpot` places it (`home.x + facing × home.size × .42`, kept whole inside the
+  field).
+- `facing` is the way the figure looks: 1 for a figure drawn as its picture is, an ally, facing right; −1 for
+  one drawn flipped (`image.flipX`), an opponent, facing left. The open side is the head's side, the one it faces
+  (#1361): a word over the hind end reads as the creature's back, not its cry.
+- Up: the plate's bottom edge stands 6 px (*house*) above the outer rim's top at rest, which is
   the figure's height above its feet at its own scale (`image.displayHeight × image.originY`, from `figureGeometry`'s
   scale, never the breathed or stretched one) × 1.13. This is the word's place whenever that place is under the
   field's top limit (`calloutSpot`: the plate's centre at least `size × .7` from the field's top).
 - Place, beside (the owner, 2026-12-01, question 1): where the place above would cross that limit, the word stands at
   the limit's height and is tried first at the same x. If its plate covers no figure's outer rim it stays there.
   Otherwise it slides sideways at that height, in 4 px steps (*house*), outward from that x, and takes the nearest x
-  that covers no rim; on a tie, the open side first (the side of the head it stood on, unless the field's edge turned
-  it). The plate stays whole inside the field, and at least a quarter of its width (*house*) stays over the caster's
+  that covers no rim; on a tie, the side the word stands on first: the head's side, unless the field's edge pushed the
+  word past the head to the other (`Math.sign(x − home.x)`, then `facing` when the word stands on the centre). Only a
+  tie: where the head's side is covered and the other side is nearer, the word takes the other side (b1 at 390 by 336). The plate stays whole inside the field, and at least a quarter of its width (*house*) stays over the caster's
   own column (the span across of the caster's outer rim box, which is its share of the row): a word slid over a
   neighbour reads as the neighbour's. If no x there is clear, the word takes the least covered one. The word
   never moves up or down while it slides, and never stands higher than the limit. On a short stage the head is near
@@ -628,8 +657,8 @@ the word stays at depth 2000.
 - The cancel path: the word is the frame's, so a skip to a board with no `crit` removes it. A skip that lands on the
   same action's result while the word still enters leaves it settled (`clearMotion` sets it to its settled scale and
   alpha). `killAll` puts the caster home, so the next frame puts the word back at 2000.
-- What changes: `calloutSpot` in `table/battle-layout.js` (the place beside), `battle/src/crit-mark.ts` (the
-  coverage it hands `calloutSpot`, the depth). No primitive of `docs/art/battle-craft-plan.md` is needed: M2 of
+- What changes: `calloutSpot` in `table/battle-layout.js` (the place beside; its `facing`, #1361), `battle/src/crit-mark.ts`
+  (the coverage and the facing it hands `calloutSpot`, the depth). No primitive of `docs/art/battle-craft-plan.md` is needed: M2 of
   `docs/art/match-frame-follow-ups-plan.md` builds it (#1313).
 
 ### On the film strip
@@ -641,14 +670,19 @@ word), 840 (the contact) and 3040 (the result leaves):
 node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor a3 --targets b1 --motion
 node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor a3 --targets b1 --viewport 320x740
 node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor a3 --targets b1 --viewport 1440x1000 --columns 3
-node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor b3 --targets a1 --viewport 390x700
-node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor a2 --targets b2 --viewport 390x700
+node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor b2 --targets a2 --viewport 390x844
+node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor a2 --targets b2 --viewport 390x844
+node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor b1 --targets a3 --viewport 320x568 --field 336
+node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor b1 --targets a3 --viewport 390x568 --field 336
+node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor b3 --targets a1 --viewport 320x568 --field 336
+node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7 --actor b3 --targets a1 --viewport 390x568 --field 336
 ```
 
-a3 stands at the right edge of your row on a phone, and b1 across the field; b3 is an opponent's caster in the top
-row, a2 a caster in the middle of its row. The bench at 390 by 568 leaves a field too short to show the figures, so
-the bench's short stage is filmed at 390 by 700; the live page's short screen (568 px tall, a field of 336) is
-pictured by `studio/browser/battle-playback.spec.js`.
+a3 stands at the right edge of your row on a phone, and b1 across the field; b1 and b3 are an opponent's casters at
+the two ends of the top row, b2 one in its middle, a2 a caster in the middle of your row. Every opponent is drawn
+flipped and faces left: its head is on its left. `--field 336` films the live page's short field (a 568 px phone at
+320 and 390, the bench's controls pushed out of the picture), where the top limit sends the word beside (#1362);
+it replaces the bench's old short stage at 390 by 700, whose field held the place above.
 
 The times are in ms from the start of the action at 1×:
 
@@ -660,10 +694,19 @@ The times are in ms from the start of the action at 1×:
   390 px 15 px, at 1440 px 20 px. Ivory on the dark plate, never gold.
 - 1160 ms, every sheet: the plate covers no part of any figure (its own caster's outline and its rim, a neighbour's,
   the row above's), is whole inside the field, and at least a quarter of it is over the caster's own column.
-- 1160 ms, `--actor b3 --targets a1` at 390 by 700: the word above b3's head, or, if the field's top cuts that, at
-  the top limit beside the head, on its open side unless that side is covered; never on b3's rim.
-- 1160 ms, `--actor a2 --targets b2` at 390 by 700: where a2's returning image meets the plate, a2 is whole and the
+- 1160 ms, `--actor b2 --targets a2` at 390 by 844: the word above b2's head, the plate's centre left of b2's own
+  centre (about `size × .42`, some 49 px, at 390), over the head; nothing over the right of its back.
+- 1160 ms, `--actor a2 --targets b2` at 390 by 844: where a2's returning image meets the plate, a2 is whole and the
   plate is hidden under it; no frame shows the plate over a2's head.
+- 1160 ms and 1800 ms, the four `--field 336` sheets: the plate at the field's top limit, its top at or under the
+  field's top, the same y on all four at one width; it covers no rim (the caster's, its neighbour's), is whole inside
+  the field, and at least a quarter of its width is over the caster's column.
+  - b1 at 320: on the head's side, the plate's centre left of b1's centre, against the field's left edge (x 4 or more).
+  - b1 at 390: beside. Its head's side is covered at the top limit, so the plate stands at the nearest clear x, which
+    the film puts right of b1's centre, over its back (about x 96 to 132). Read it as a check of the rule, not
+    of the place: a plate left of b1's centre and clear would be better, a plate on b1's rim is wrong.
+  - b3 at 320 and 390: on the head's side, the plate's centre left of b3's centre; at 390 part of it may stand past
+    b3's column's left edge, in the gap before b2, a quarter at least still over the column; never on b2's rim.
 - 1800 ms: the caster home; the word whole, where it was at 1160 ms, over the field.
 - 2600 ms and 3000 ms: the same word, the same place.
 - 3100 ms, or the spec's last wait: no word on the field, and `#battle` has no `data-crit`.
@@ -680,7 +723,8 @@ The times are in ms from the start of the action at 1×:
   under both acting rims'; after the impact the caster is home and the word is at 2000.
 - "Crit! is pictured beside an opponent's caster on a short screen" (the live page, 568 px tall, on `small-phone` and
   `phone`): a picture to read, not a measure; the plate should stand beside creature 6's head at the field's top
-  limit, clear of its rim and of creature 5's, whole inside the field.
+  limit, on its head's side (its left: an opponent faces left), clear of its rim and of creature 5's, whole inside
+  the field.
 - With reduced motion ("with less motion Crit! is there on the frame after the action…"): the word at full size and
   alpha on the first frame after the action, in the same place, and gone with that frame.
 
@@ -695,6 +739,13 @@ A picture cannot show the ease or the feel at full speed; the critique compares 
   pages' question.
 - Settled by the owner on 2026-12-01, and staged above: beside the head when the word cannot stand above it
   (question 1), and drawn under its caster while the caster is away from home (question 2).
+- Settled by #1361: the open side is the side the figure
+  faces (`facing`, from `image.flipX`), so an opponent's word stands on its left, over its head, no longer over its
+  hind end. On a short stage the tie in the sideways search goes to the side the word stands on, the head's.
+- Where the head's side is covered at the top limit and the other side is nearer (b1 at 390 by 336), the word stands
+  over the back. This storyboard keeps the nearest clear place, as for every other caster: the word is the caster's
+  by its column and its lit rim, not by its side. A person could ask instead for a head's side preferred up to some
+  distance (say a plate's width, *house*) before the other side is taken; the film of b1 at 390 decides.
 - The slide stops where less than a quarter of the plate would stay over the caster's own column. That is this
   storyboard's choice, not the owner's answer: a word over a neighbour says something false. The first draft kept the
   plate's centre over the column; the build measured that at 390 by 336 the top-right opponent (a Warped, its spikes
@@ -717,23 +768,38 @@ A picture cannot show the ease or the feel at full speed; the critique compares 
 
 At a round's start or end the page reads what the turnover did to each creature on a plaque over it (`Defense Buff
 ends`, `+2 EN`). A plaque is what the player sees; on the page it is one row of chips (`.effect-chip`) in a holder
-(`.creature-effect`) over the creature's hit area. The player must read every plaque whole and on its
-own creature; a plaque cut by the screen's edge says half a word. A turnover is read twice a round, so the plaque
-takes no more of the eye than today: the fix is its place, not its look.
+(`.creature-effect`) over the creature's hit area. The player must read every plaque whole and on its own creature,
+and read every other creature's caption whole beside it: a plaque cut by the screen's edge says half a word, and a
+plaque on the row above's health hides the number the turnover just changed. A turnover is read twice a round, so the
+plaque takes no more of the eye than today: the fix is its place, not its look, and its place moves only where the
+stage leaves no other.
 
 ### Today
 
-Measured this session on the live page (`main` at `f183b92`), round 3's end as the match walk reads it. The plaques
-are HTML over the canvas, not the scene's: a `.creature-effect` holder on each creature (`table/battle.css`, the
-holder and its chips, and `#battle .creature > .creature-effect`), filled by `effectChips` in `battle/src/live.ts`.
-The holder is centred over the creature's hit area and 24 px wider on each side; its chips are a centred row.
+Measured on the live page (`main` at `f183b92`), round 3's end as the match walk reads it. The plaques are HTML over
+the canvas, not the scene's: a `.creature-effect` holder on each creature (`table/battle.css`, the holder and its
+chips, and `#battle .creature > .creature-effect`), filled by `effectChips` in `battle/src/live.ts`. The holder is
+centred over the creature's hit area and 24 px wider on each side; its chips are a centred row.
 
-- 320 by 740: the `Defense Buff ends` chip over creature 1 and over creature 4, each the leftmost of its row, spans x
-  −12 to 121: its first 12 px are off the screen's left edge, and the first letter is cut.
-- 390 by 844: the same chip spans 0 to 132: whole, but touching the edge.
-- 1440: well inside the field.
+- 320 by 740: the `Defense Buff ends` chip over creature 1 and over creature 4, each the leftmost of its row, spanned x
+  −12 to 121: its first 12 px off the screen's left edge, the first letter cut. Built since (M2, `insideShift`):
+  shifted right to 4 px.
+- Since M3 (#1323) the holder's bottom stands 2 to 12 px over its own creature's head as the scene draws it
+  (`figureHead`), not over the slot.
 - The chip enters with `chip-in` (320 ms: opacity 0 to 1, up 6 px, scale .8 to 1, an overshooting curve) and stays
   while the turnover is read: 3500 ms, or until Next in Step. Under less motion it is there.
+
+Filmed on `main` at `0ded69b` (2026-12-03, #1366), round 2's end, six plaques, by the spec below:
+
+- 390 by 520 and 320 by 480: the front row's plaques (creatures 1, 2, 3) lie on the row above's health bar and its
+  `♥` and energy chips: over creature 4's, 5's and 6's numbers, the turnover's own result hidden.
+- 844 by 390: no plaque touches what a caption draws. Creature 1's plaque ends at y 154, left of x 236; creature 3's
+  name ends at x 219 and its chips start at y 162. Creature 4's plaque and creature 6's caption stand as far apart. Only
+  the box that wraps all of a caption's parts reaches the plaque's corner, where nothing is drawn (corrected after the
+  film: the first draft of this section said the plaque reached the health bar).
+- 320 by 568: the front row's plaques clear the row above's chips by about 4 px; 390 by 844 by far more.
+- 320 by 480 and 320 by 568: the three plaques of one row overlap each other, each chip cut by its right neighbour
+  (`Defense Buf`): a chip wider than its column. Not this issue's; see **Left**.
 
 ### Beats
 
@@ -744,74 +810,277 @@ until Next.
 
 | At | Lasts | Window | Layer | Beat | Pattern |
 | --- | --- | --- | --- | --- | --- |
-| 0 | 320 | windup | the page | The plaques appear as today (`chip-in`, 320 ms). Each holder already stands at its place: shifted sideways, before its first paint, by the least amount that keeps its chips whole inside the field with 4 px to spare (*house*). Never vertically, never animated: the shift is set, and the chip's own entry is the only motion. | [A word over a figure](../battle-craft.md#a-word-over-a-figure), [Easing families](../battle-craft.md#easing-families) |
-| 320 | 520 | windup | the page | Still. The turnover is read here: each plaque whole, over its own creature. | [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
+| 0 | 320 | windup | the page | The plaques appear as today (`chip-in`, 320 ms). Each holder already stands at its place, set before its first paint: sideways inside the field, then, where it touches another creature's caption, the least move that clears it (below). Never animated: the place is set, and the chip's own entry is the only motion. | [A word over a figure](../battle-craft.md#a-word-over-a-figure), [Easing families](../battle-craft.md#easing-families) |
+| 320 | 520 | windup | the page | Still. The turnover is read here: each plaque whole, over its own creature, every caption beside it whole. | [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
 | 840 | 1700 | impact | the page | Still. | [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
 | 2540 | 500 | settle | the page | Still; it holds on past this row to 3500 ms or until Next, and leaves with the reading in one frame, as today. | [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
 
 The numbers:
 
-- The shift: the chips' extent (from the first chip's left edge to the last one's right edge, not the holder's box: a
-  chip wider than its holder overflows it on both sides) is compared with the field's left and right edges (`#battle`;
-  on a phone, the screen's). Past the left edge less 4 px, the holder moves right by the difference; past the right
-  edge, left. A row wider than the field less its margins keeps its start readable: its left edge at 4 px.
-- At 320 px the leftmost plaque moves 16 px right (−12 to 121 becomes 4 to 137); at 390, 4 px (0 to 132 becomes 4 to
-  136); at 1440, none. A 16 px shift keeps the plaque's centre well over its creature's column: it is read as its own.
-- Measured on the layout boxes (`offsetLeft`, `offsetWidth`), never while a chip's `chip-in` scales it: a chip at .8
-  measures narrower, and the shift would come out short.
-- Applied through the holder's sideways place only (its insets, or the `translate` property), never its `transform`,
-  which already carries the lift over the head (`translateY(-100%)`, `-35%` when docked).
+- Inside the field (M2, built): the chips' extent (from the first chip's left edge to the last one's right edge, not
+  the holder's box: a chip wider than its holder overflows it on both sides) is compared with the field's left and
+  right edges. Past the left edge less 4 px (*house*), the holder moves right by the difference; past the right edge,
+  left. A row wider than the field less its margins keeps its start readable: its left edge at 4 px.
+- Clear of the other captions (#1366, `plaqueClearance` in `table/battle-layout.js`): what each other creature's
+  caption draws is read, part by part (its name, its badges, its health bar, its health and stat chips; a part only a
+  reader hears draws nothing), as the box its contents draw, never the part's block, which is as wide as the column.
+  Each part is its own box: one box around a whole caption has empty corners (beside the name, over the chips), and a
+  plaque that only reaches a corner does not move. A plaque whose chips come within 2 px (*house*) of any part moves, the least move that clears every one with 2 px:
+  - down, onto its own creature's head, never nearer its own caption's top than 2 px;
+  - or aside, by at most a quarter of the plaque's width (*house*: three quarters of it stay over its own creature),
+    its chips staying 4 px inside the field;
+  - the smaller of the two; on a tie, down. With no clear place, down as far as it may (to its own name less 2 px),
+    and aside as well if a slide at that depth clears.
+- Filmed on the build (round 3 of the pass, 2026-12-03, a box a caption part): at 390 by 520 and 320 by 480 the front
+  row's plaques come down onto their own heads, 5 px or more under the row above's chips. At 320 by 568 they come down
+  about 5 px: they stood within the 2 px of the row above's chips, and now stand clear, still over their heads. At 844
+  by 390 creature 1's and creature 4's do not move; creature 2's slides 3 to 4 px left, off creature 3's name, and
+  creature 5's 2 to 3 px right, off creature 6's, each having stood within the 2 px of that name. At 390 by 844
+  nothing moves.
+- Measured on the layout boxes (`offsetLeft`, `offsetTop`, `offsetWidth`, `offsetHeight` of the chips), with this
+  holder's own shift taken out, never while a chip's `chip-in` scales it: a chip at .8 measures smaller, and the move
+  would come out short.
+- Applied through the holder's `translate` only (`--inside` across, `--clear` down), never its `transform`, which
+  carries the lift over the head (`translateY(-100%)`, `-35%` when docked). Rounded to whole pixels: across to the
+  nearest, down up to the next.
 - Computed after each layout (the creatures placed, a resize, a rotation, a sheet docked or undocked) and after the
-  chips change, before the next paint, so a plaque is never seen at the edge and then moved.
+  chips change, before the next paint, every box read before any is written, so a plaque is never seen in one place
+  and then moved.
+- A docked sheet never stands with the plaques: the mutation sheet docks once the round's end is read, and the
+  plaques leave with that reading.
 - The rule holds for every row the holder carries, a spell's outcome and the order's place as well as a turnover's
   plaques: it is one holder.
 
 ### Reduced motion
 
-The plaques are there (`animation: none`, as today), already at their shifted place. The shift is not a
-motion, so less motion keeps it.
+The plaques are there (`animation: none`, as today), already at their place. The place is not a motion, so less
+motion keeps it.
 
 ### Cost
 
 - Canvas: nothing. No object, no draw call, no particle.
-- The page: one read of each holder's chips (six holders at most) and one style write per holder that moves, after a
-  layout or a change of chips; a holder whose chips did not change and whose layout did not move is not read again.
-  It is done before paint, so it adds no layout shift of its own to the screen's measure.
+- The page: one read of each holder's chips and of each creature's caption parts (six creatures at most, a `Range` a
+  part), then one style write per holder that moves, after a layout or a change of chips. It is done before paint, so
+  it adds no layout shift of its own to the screen's measure. Not measured on a frame: it runs on a change, not per
+  frame.
 - The cancel path: none of the scene's; the holder empties with the reading, as today, and a hidden holder is not
   measured.
-- No primitive of `docs/art/battle-craft-plan.md` is needed: M2 of `docs/art/match-frame-follow-ups-plan.md` builds
-  it (`insideShift` in `table/battle-layout.js`, its call in `battle/src/live.ts`).
+- No primitive of `docs/art/battle-craft-plan.md` is needed: M2 of `docs/art/match-frame-follow-ups-plan.md` built the
+  shift (`insideShift`), and #1366 adds `plaqueClearance` to the same call in `battle/src/live.ts`
+  (`keepPlaquesInside`).
 
 ### On the film strip
 
-The live page: `studio/browser/battle-pacing.spec.js`, "Step reads the closing attack, aftermath and upkeep…", on the
-projects `small-phone` (320 by 740), `phone` (390 by 844) and `desktop` (1440 by 1000); and the match walk,
-screen `round-end`:
+The live page, a round's end with a plaque over each of the six creatures:
+
+- `studio/browser/battle-playback.spec.js`, "a round's end plaque covers no other creature's caption at W by H, and
+  none stays over a docked sheet's field", in the `desktop` project at 390 by 520, 320 by 480, 844 by 390, 320 by 568
+  and 390 by 844 (its picture `round-end-plaques-WxH.jpg`);
+- the same spec's "a round's end plaques stand just over their own creature's head" and "a round's end plaque over a
+  creature at the field's edge stands whole inside the field";
+- `studio/browser/battle-pacing.spec.js`, "Step reads the closing attack, aftermath and upkeep…", on `small-phone`
+  (320 by 740), `phone` (390 by 844) and `desktop`; and the match walk, screen `round-end`:
 
 ```bash
 node scripts/ux/journey.mjs match --width 320
 node scripts/ux/journey.mjs match --width 390
 ```
 
-- The aftermath's frame (the round's end, the plaques up), at 320 px: the `Defense Buff ends` chip over creature 1
-  and over creature 4 starts at x 4 or more and ends at the field's width less 4 or less; its first letter is whole.
-  The chip's top is where it was before the shift, to the pixel.
-- The same at 390 px: the chip starts at 4, not 0.
-- At 1440: no holder moved; every plaque where it stood before.
-- On every sheet: each plaque's centre over its own creature's hit area, never over a neighbour's; no plaque
-  overlaps another.
-- No frame of the walk's `round-end` strip shows a plaque at the edge and then shifted.
+What each picture shows, 400 ms after the plaques appear (the entry done):
+
+- Every size: no chip on any part of another creature's caption (name, badges, health bar, health and stat chips),
+  and none on its own; every chip whole inside the field with 4 px; each plaque's centre over its own creature's
+  column. The spec reads an overlap; the 2 px the build keeps is read on the picture.
+- 390 by 520 and 320 by 480: the front row's plaques (1, 2, 3) lower than the back row's are over theirs: on their
+  own creature's head, the top of its picture under the chip, its name whole under it; creature 4's, 5's and 6's
+  health and energy whole above.
+- 844 by 390: creature 1's and creature 4's plaques where they stood; creature 2's 3 to 4 px left and creature 5's 2
+  to 3 px right, clear of creature 3's and creature 6's names; nothing down; every caption whole.
+- 320 by 568: the front row's plaques about 5 px lower than on `main`, clear of the row above's chips, still over their
+  own creature's head.
+- 390 by 844: no plaque moved; every plaque 2 to 12 px over its own creature's head.
+- After Next, the sheet docked: no chip on the field.
+- The match walk at 320: the `Defense Buff ends` chip over creature 1 starts at x 4 or more; at 390, at 4, not 0.
+- No frame of the walk's `round-end` strip shows a plaque in one place and then moved.
 - With less motion (`node scripts/ux/journey.mjs match --less-motion`): the same places.
 
-A sheet cannot show when the shift was set within a frame; the spec reads the chip's box, the sheet its place.
+A sheet cannot show when the place was set within a frame; the spec reads the chip's box, the sheet its place.
 
 ### Left
 
-- The 4 px margin is *house*; the plaque could take the field's 8 px gutter instead. The film decides.
-- Where the plaques stand over their creature at 1280 px (about 150 px over the back row, #1323) is M3's: this pass
-  moves them sideways only.
+- A plaque that comes down onto its own creature's head covers the top of that creature's picture, which
+  [A word over a figure](../battle-craft.md#a-word-over-a-figure) forbids for a label on the canvas. This storyboard
+  chooses it on a short stage only: the row above's health is a number the turnover may just have changed, and a
+  plaque over its own creature's head is still read as its own. A person may prefer the plaque narrowed, or on one
+  line with the name, instead.
+- On a tie the plaque goes down, not aside: down keeps it centred over its creature. *House*, as are the
+  2 px margin off a caption and the quarter.
+- The three plaques of one row overlap each other at 320 (by 480, 568 and 740: `Defense Buff ends` is wider than a
+  column), on `main` before this pass and after it: `plaqueClearance` reads the captions, not the other plaques. No
+  line above asks it, and none can until the words are shorter or the plaques of a row are laid out together. An
+  issue is to be opened: shorten the pages' words, or stagger the field's plaques.
+- The 4 px margin inside the field is *house*; the plaque could take the field's 8 px gutter instead.
+- Where the plaques stand over their creature at 1280 px is built (M3, #1323): 2 to 12 px over the head.
 - A shift that brings a plaque over the next creature's column is possible only for a plaque wider than its creature
-  plus a gutter; none of today's turnover words is. If one comes, its words are the pages' to shorten, not the
-  field's to move further.
-- Two plaques of one row may meet once the leftmost one moves right; at 320 the row's next plaque starts past 137 px
-  in every film so far. They are not pushed apart here.
+  plus a gutter; at 320 `Defense Buff ends` is (above). Its words are the pages' to shorten, not the field's to move
+  further.
+
+## A mutation's crest
+
+### Intent
+
+When the mutations of a round are revealed (`PurchasesRevealed`), the field writes over each creature that mutated a
+crest: its mutation's name, its Stage and what it bought (`Brute STAGE 1`, `+ Pummel + Brace`), in its family's
+colour, a small pointer under it towards the creature. The player reads which creature took which mutation at a
+glance, on that creature: the receipt over the field and See's sheet say the rest. A reveal comes every other round
+at most, and the crest stands while the receipt is read, so it may take the eye for that time, but it covers no other
+creature's caption, never stands on the wrong creature, and stays readable at the smallest phone.
+
+### Today
+
+`battle/src/mutation-reveal.ts`: one Phaser container a crest (its plate and pointer drawn by one `Graphics`, three
+`Text`s), at depth 2150, as wide as the creature's own target plus 12 px at most (*house*, changed below) and never taller than 30% of the field
+(`scale`, here `most`). It stands centred at the slot's top (`home.y − size × .98`), clamped under the receipt
+(`inset`, the receipt's settled bottom, `crestInset`) and inside the field. It enters over 260 ms (alpha 0 to 1,
+scale .82 to 1, `Back.Out`) and is gone when the reveal is read (Continue, See then Close, or Team tempos).
+
+Filmed on `main` at `0ded69b` (2026-12-03, #1375), the windows walk, screen 3, `mutation-followed`:
+
+- 320 by 568: the receipt covers the field's top to about y 174. The opponent's crests (`Brute` over creature 4,
+  `Warped` over creature 6), pushed down by it, lie on their own names. The team's (`Brute` over creatures 1 and 2)
+  stand at their slots' top, on the opponent row's health and energy chips, 35 px and more over their own heads.
+- 700 by 900: every crest stands 40 to 90 px over its creature's head, at the slot's top. Creature 2's lies under
+  creature 3's health and energy.
+
+The draft of #1375 (`crestSpot` in `table/battle-layout.js`), walked by this storyboard's writer at 320 on the
+session's tree (2026-12-03):
+
+- The team's crests come down onto their creatures' heads, under the opponent row's chips, at full size. Creature 1's
+  and creature 2's touch, edge to edge.
+- The opponent's crests shrink to half of their `scale` (about .4 of their drawn size: the name about 6 px, the gain
+  about 5) to fit between the receipt and their own names: their words cannot be read. The rule below changes that.
+- With the floor at three quarters (the build, 2026-12-03): the opponent's crests read in size but lie on their own
+  names, and the page's name is drawn over them (`Creature 4` across `+ Pummel + Brace`). The team's crests overlap by
+  2 or 3 px at 320 and touch at 390. At 700 by 900 every pointer stands just over its head and creature 2's crest clears
+  creature 3's health.
+- Round 3 (2026-12-03: the name hidden, the width cap, a box a caption part), at 320 by 568: the opponent's crests read
+  whole, their own names not drawn, the pointer of creature 6's on its `↑ 7` badge's top edge; the team's crests on
+  their heads, 6 px under the opponent row's chips, 10 px or more apart. At 390 by 844 and 700 by 900 every pointer just
+  over its head, every crest clear of every caption, every name drawn.
+
+### Beats
+
+A reveal is not an action. The rows put its own clock on the action's windows, 0 being the frame the crests are first
+drawn; from 3040 ms they hold on, unchanged, until the reveal is read.
+
+| At | Lasts | Window | Layer | Beat | Pattern |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 260 | windup | the crest | Each crest enters at its place, as today: alpha 0 to 1 and scale .82 to 1 of its own size over 260 ms, `Back.Out`. No travel: it grows where it stays, its place set before it is drawn. | [Easing families](../battle-craft.md#easing-families), [A word over a figure](../battle-craft.md#a-word-over-a-figure) |
+| 260 | 580 | windup | the crest | Still. Which creature took which mutation is read here, each crest over its own creature. | [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
+| 840 | 1700 | impact | the crest | Still. It does not breathe, pulse or glow. | [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
+| 2540 | 500 | settle | the crest | Still; it holds on past this row until the reveal is read, and leaves with it in one frame, as today. | [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
+
+The numbers (`crestSpot`, called by `battle/src/mutation-reveal.ts` for each crest on each layout):
+
+- Across: centred on its creature (`home.x`), kept whole inside the field with 4 px (*house*).
+- Wide: as wide as its creature's target less 4 px at most (`max(hitWidth, size) − 4`, *house*), no longer plus 12:
+  the targets
+  tile the row, and at plus 12 the film shows creature 1's and creature 2's crests overlapping by 2 or 3 px at 320 and
+  touching at 390. At less 4, two neighbours keep 4 px between them.
+- Down: the pointer's tip 4 px (*house*) over the creature's head as the scene reads it from the picture at rest
+  (`figureHead`, the `head` of each place the scene lays out), not the slot's top.
+- Under the receipt: the crest's top at least 2 px (*house*) under the receipt's settled bottom (`inset`).
+- Pushed by the receipt: where the tip's place would put the crest's top above that line, the crest stands under the
+  line, and, if it would then reach its own name (its own caption's top less 2 px), it shrinks to fit between the
+  two. It never shrinks under three quarters of its full size (*house*: the mutation's name at 12 px, the gain at 9
+  px, against 16 and 12 at full size), or under `scale` where the width already sets it smaller (as at 320), nor grows
+  past `scale` (`max(min(scale, .75), fits)`, capped at `scale`); where three quarters does not fit, it stands at three
+  quarters under the receipt and lies on its own name. A floor at half of `scale` is refused: the words at 5
+  and 6 px say nothing.
+- Its own name under it: the caption is the page's, drawn over the canvas, so a crest on its own name is struck through
+  by the name's letters (the film at 320 by 568: `Creature 4` across `+ Pummel + Brace`), and neither reads. Where a
+  crest covers its own name, the page draws that name transparent (`opacity: 0`, its words kept for a screen reader)
+  for as long as the crest stands, and shows it again with the reveal's end (`data-under-crest` on the creature, set
+  where the crest's box meets its own name's). Only the name: the badges and the health
+  stay drawn, and the crest's bottom stays over them (its pointer may touch the first badge's top, 2 px at most).
+- Off the other captions: then the crest moves as a plaque does (`plaqueClearance`, "A turnover's plaques"), against
+  what each other creature's caption draws (the page hands their boxes in `reveal.captions`, the field's own pixels):
+  down onto its own creature, no nearer its own name than 2 px, or aside by a quarter of its width at most, inside the
+  field with 4 px.
+- The container is placed by its plate's centre: the pointer's 6 px hang under the plate, so the place is the box's
+  centre less 3 px times the scale.
+- Computed on each layout (the creatures placed, a resize, the receipt settling, a caption changing); the inset and the
+  captions move a crest, they never rebuild it, so the entry plays once.
+- Colour: as today, the family's colour on the bar and the name, ivory or the gain's gold on the dark plate. The gold
+  of `+ Pummel` is the receipt's and the sheet's mark of a gain, not the target marker's ring; it is on a plate, in
+  text, never a rim.
+
+Flashes and light: none. The entry's rise is one change per crest, on a plate far under the book's limit.
+
+### Reduced motion
+
+The crests are there at their size and place on the first frame, no entry (as today: the tween is not added), and
+leave with the reveal.
+
+### Cost
+
+- Objects: one container a crest, holding one `Graphics` and three `Text`s; six crests at most (both teams' full
+  picks), 30 objects. Draw calls: about four a crest (each text its own texture, the plate one), 24 at most: not
+  measured with `node scripts/battle/frametime.mjs`, and the reveal plays no action, so nothing else is drawn
+  with it but the figures. Particles: none. Tweens: one a crest, 260 ms.
+- The place: one `crestSpot` a crest a layout, a few comparisons and a slide of a quarter of its width at most; the
+  page reads each caption's parts once a render while the reveal stands (`captionDrawn`, a `Range` a part).
+- The cancel path: a new reveal or none kills each crest's tween (`killTweensOf`) and destroys the crests; a crest whose
+  creature has no place is hidden. A skip leaves no crest past its reveal.
+- No primitive of `docs/art/battle-craft-plan.md` is needed: `crestSpot` and the page's `reveal.captions` (#1375) are
+  the whole change, with `figureHead` from M3.
+
+### On the film strip
+
+The windows walk, screen 3, `mutation-followed` (the team's last pick confirmed against the bot, both teams' picks
+revealed at once):
+
+```bash
+node scripts/ux/journey.mjs windows
+node scripts/ux/journey.mjs windows --width 700
+```
+
+The walk photographs the screen settled, after the crests' entry; a sheet cannot show the 260 ms.
+
+- 320 by 568, the team's crests (`Brute` over creatures 1 and 2): each centred on its creature, its pointer on or
+  over its own creature's head; its top 2 px or more under the opponent row's health and energy chips; its bottom 2 px
+  or more over its own name. At full size (`scale`); creature 1's crest whole inside the field.
+- 320 by 568, the opponent's crests (`Brute` over creature 4, `Warped` over creature 6): their top 2 px or more under
+  the receipt; at three quarters of their full size or more, the name and the gain read on the sheet; on their own
+  name at most, never on another creature's caption; the name they cover not drawn, so no letter crosses the crest's.
+  The other creatures' names (`Creature 5`, the team's) drawn.
+- 390 by 844: every crest's pointer 4 px over its creature's head (2 to 8 px read on the sheet), whole inside the
+  field, under the receipt, at full size; no crest on any caption.
+- 700 by 900: every crest's pointer 4 px over its creature's head, no longer 40 to 90 px over it; creature 2's crest
+  clear of creature 3's health and energy by 2 px or more; creature 6's under the receipt.
+- Every sheet: no two crests overlap or touch, 4 px at least between neighbours; each crest over its own creature's column; nothing of the crests on the screens
+  after `mutation-followed`.
+- The walk's measure `overlaps` on `mutation-followed`: no higher than on `main` (2 at 320, 1 at 390). It reads the
+  page's boxes, not the canvas's crests: the picture is the check here.
+- With less motion (`node scripts/ux/journey.mjs windows --less-motion`): the same places.
+
+### Left
+
+- Settled by the owner on 2026-12-03, and built: a crest that stands on its own creature's name hides that name
+  until the reveal ends (`#battle .creature[data-under-crest] .creature-name { opacity: 0 }`, the words kept for a
+  reader; `battle-growth.spec.js`, "a crest that stands on its own creature's name hides that name until the reveal
+  ends"). The floor stays at three quarters, not half: a word read and a name hidden for the
+  reveal's time, rather than a name read and a word not. Filmed at 320 by 568: `Brute` over creature 4 and `Warped`
+  over creature 6 read whole, their names not drawn, creature 5's drawn.
+- Not taken, and still possible: under a short field's receipt, the crest on one line (the mutation's name and Stage,
+  the gain left to the receipt's See). A change of the crest's look, should the hidden name be missed.
+- A crest down on its own creature's head covers the top of its picture, as a plaque does on a short stage: the same
+  choice, the same exception to [A word over a figure](../battle-craft.md#a-word-over-a-figure).
+- The width cap at the target less 4 px makes every crest some 10 to 15% narrower than at plus 12, at every width
+  (filmed: about 95 px wide at 320, 112 at 390, against 103 and 128). At 320 that is under three quarters of the full
+  size: the gain line is about 8 to 9 px on the sheet. It reads on the film; it is under the pages' 11 px floor, as the
+  `STAGE 1` line always was (below). Neighbours now keep 10 px or more at 320.
+- `Back.Out` overshoots: for a few frames of the entry a crest is about 2% larger than its place, and may come within
+  the 2 px of a caption it clears. The place is computed on the settled size.
+- The crest's own text is drawn at fixed sizes (16, 10 and 12 px) and scaled; the `STAGE 1` line is under the pages'
+  11 px floor at any scale under 1.1. The pages' question, not this pass's.

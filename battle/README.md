@@ -1125,6 +1125,7 @@ node scripts/battle/filmstrip.mjs spell:pummel:v1 --damage 8 --defeat  # a heavy
 node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7    # pummel-crit-7.png: a critical, Crit! beside its caster
 node scripts/battle/filmstrip.mjs spell:pummel:v1 --at 860,900,1040    # frames at these times, after the first
 node scripts/battle/filmstrip.mjs spell:pummel:v1 --viewport 320x740   # on the small phone; 1440x1000 is the desktop
+node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --actor b3 --targets a1 --viewport 390x568 --field 336   # the live page's short field
 node scripts/battle/filmstrip.mjs spell:pummel:v1 --motion        # and pummel.motion.jsonl beside the sheet
 node scripts/battle/filmstrip.mjs spell:pummel:v1 --round 12      # on the ground as it stands at round 12
 node scripts/battle/filmstrip.mjs --still --interval 1000         # ground.png: the field at rest, no spell played
@@ -1146,7 +1147,8 @@ its width and height over its own scale, its alpha and whether it is tinted, and
 (`window.battleBench.motion()`).
 
 The script serves `table/` itself and opens the bench in Chromium at phone size (390 by 844), or at `--viewport`'s
-(under 1000 px wide with touch, as the browser suite's phones; wider, as its desktop). The bench's film
+(under 1000 px wide with touch, as the browser suite's phones; wider, as its desktop). `--field <px>` sets the field's height in pixels and pushes the bench's controls out of the picture: at 390 by 568 the bench's own field is too short to show the
+figures, and the live page's is 336 px tall (#1362). The bench's film
 clock (`window.battleBench.film`) makes two runs agree. `start` stops the game's loop and hands `Date.now` to
 the film, because Phaser's tweens read it. It also seeds `Math.random`, which the camera shake and the
 particles read. It lets the scene rest and shows the play's first frame. `advance` steps the game in ticks of

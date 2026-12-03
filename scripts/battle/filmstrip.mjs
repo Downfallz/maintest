@@ -12,6 +12,7 @@
 //   node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --damage 7     # the cast is a critical: the field says Crit! beside its caster
 //   node scripts/battle/filmstrip.mjs spell:pummel:v1 --at 860,900,1040     # frames at these times, after the first
 //   node scripts/battle/filmstrip.mjs spell:pummel:v1 --viewport 320x740    # on the small phone; 1440x1000 is the desktop
+//   node scripts/battle/filmstrip.mjs spell:pummel:v1 --crit --actor b3 --targets a1 --field 336   # the field as short as the live page's on a 568 px phone
 //   node scripts/battle/filmstrip.mjs spell:pummel:v1 --motion              # and, beside the sheet, how the figures and the view stand at each frame
 //   node scripts/battle/filmstrip.mjs spell:pummel:v1 --round 12            # on the ground as it stands at round 12
 //   node scripts/battle/filmstrip.mjs --still --interval 1000               # the field at rest: the ground alone
@@ -24,6 +25,10 @@
 // are the same moments, on whole ticks. `--interval` or `--frames` with it spreads the frames evenly instead, and `--at`
 // names other times. A critical punches the zoom only on a blow that took health: say `--damage` with it. Less motion
 // has no flag here: the bench's own setting plays it, and `studio/browser/battle-playback.spec.js` pictures it.
+//
+// `--field` sets the field's height in pixels, the bench's controls under it pushed out of the picture: the live page's
+// field is 336 px tall on a phone 568 px tall, at 320 and at 390 (docs/art/storyboards/movement.md, "A critical's word"),
+// where the bench's own field, its controls under it, lays the figures out as a short landscape row (#1362).
 //
 // It serves `table/` itself; the bundle must be built first (`npm --prefix battle run build`).
 
@@ -64,6 +69,15 @@ export async function openBench(page, base) {
   // The effects kit arrives after the first frame: a film that started before it would show a staged spell as
   // its motif. `missing` is an answer too: the kit's bundle was not built, and the motifs are what plays.
   await page.locator('#lab[data-kit]').waitFor();
+}
+
+/** Give the bench's field `height` pixels, whatever the viewport leaves it, and wait for the scene to lay it out. */
+export async function setFieldHeight(page, height) {
+  await page.evaluate(rows => {
+    document.querySelector('#lab').style.gridTemplateRows = rows;
+    window.dispatchEvent(new Event('resize'));
+  }, `56px ${height}px auto`);
+  await page.waitForFunction(asked => Math.round(document.querySelector('#battle-zone canvas')?.getBoundingClientRect().height ?? 0) === asked, height);
 }
 
 /**
@@ -192,6 +206,10 @@ const VALUED = {
     if (!width || !height) throw new Error('--viewport is a width and a height in pixels: 320x740.');
     options.viewport = { width, height };
   },
+  '--field': (text, options) => {
+    options.field = Number(text);
+    if (!Number.isInteger(options.field) || options.field < 120) throw new Error('--field is the field\'s height, a whole number of pixels from 120.');
+  },
   '--damage': (text, _, film) => {
     film.damage = Number(text);
     if (!Number.isInteger(film.damage) || film.damage < 0) throw new Error('--damage is a whole number of health points.');
@@ -220,6 +238,8 @@ function refuseConflicts(options, film) {
   if (film.at && (film.interval !== undefined || film.frames !== undefined)) throw new Error('--at names every frame: it goes with no --interval and no --frames.');
   if (film.speed !== undefined && ![0.5, 1, 2].includes(film.speed)) throw new Error('--speed is 0.5, 1 or 2, as the page offers.');
   if (film.interval !== undefined && film.interval % FILM_TICK_MS !== 0) throw new Error(`--interval is a multiple of ${FILM_TICK_MS} ms.`);
+  // The bench's header takes 56 px above the field (setFieldHeight): a taller field would run off the picture.
+  if (options.field && options.field > options.viewport.height - 56) throw new Error('--field is no taller than the viewport less the bench\'s 56 px header.');
   if (options.out?.endsWith('.png') && (options.all || options.spells.length > 1)) throw new Error('--out names a folder when several effects are filmed.');
 }
 
@@ -270,6 +290,7 @@ async function main(argv) {
     const context = await browser.newContext({ viewport: options.viewport, deviceScaleFactor: options.scale, isMobile: touch, hasTouch: touch });
     const page = await context.newPage();
     await openBench(page, options.base ?? served.base);
+    if (options.field) await setFieldHeight(page, options.field);
     const all = options.all ? await page.evaluate(() => window.battleBench.entries.map(one => one.id)) : options.spells;
     // The field at rest is one film, of no effect.
     const spells = options.film.still ? [undefined] : all;

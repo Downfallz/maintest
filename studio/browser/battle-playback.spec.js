@@ -87,9 +87,60 @@ test('Crit! stands clear of every figure\'s rim, above its caster\'s head or bes
       // The column the scene searched with is its caster's (rimColumn, tested in table/battle-layout.test.js).
       const { figure } = word, column = rimColumn(figure.x, figure.art, figure.scale, figure.flipped, 1.13);
       expect(word.placed).toEqual(column);
+      // #1361: above the head on a tall field, the word leans to the side the figure faces, unless an edge pushed it.
+      if (height >= 740 && word.left > .5 && word.right < word.field[0] - .5)
+        expect(Math.sign((word.left + word.right) / 2 - figure.x), `${width} by ${height}, caster ${caster} faces`).toBe(figure.flipped ? -1 : 1);
       const over = Math.min(word.right, column.right) - Math.max(word.left, column.left);
       expect(over).toBeGreaterThanOrEqual((word.right - word.left) / 4 - .5);
     }
+  }
+});
+// #1375: a mutation's crest stood on the slot's top, not the head: at 320 by 568 the receipt pushed the opponent's onto
+// their own names and the team's lay on the opponent row's health; at 700 px a crest lay under the row behind's stats.
+// The scene alone, the captions handed to it as the page measures them: here, a box under each creature's feet.
+test('a mutation\'s crest stands over its creature\'s head, under the receipt, and covers no caption', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the widths are set one by one');
+  test.setTimeout(90000);
+  for (const [width, height, inset] of [[320, 336, 74], [390, 336, 74], [700, 700, 60], [1280, 712, 60]]) {
+    await page.setViewportSize({ width, height });
+    await mountSpellScene(page);
+    const homes = placements(width, height);
+    // A name, then a row of badges: each part its own box, as the page reads them.
+    const captions = Object.fromEntries(homes.map((home, index) => [String(index + 1), [
+      { left: home.x - home.hitWidth * .3, top: home.y + 2, right: home.x + home.hitWidth * .3, bottom: home.y + 18 },
+      { left: home.x - home.hitWidth * .4, top: home.y + 20, right: home.x + home.hitWidth * .4, bottom: home.y + 40 }]]));
+    const markers = ['1', '2', '3', '4', '5', '6'].map(id => ({ id, mutation: 'Brute', stage: 1, colour: '#d08a4f', gains: ['Pummel', 'Brace'], fallback: '' }));
+    const frame = { ...spellFrame({ contact: [] }), cue: null, reveal: { round: 1, inset, captions, markers } };
+    await page.evaluate(() => { window.artScene.onCrestCovers = ({ boxes }) => { window.crestBoxes = boxes; }; });
+    await presentSpell(page, frame, 'decision', true); await page.clock.runFor(400);
+    const crests = await page.evaluate(() => [...window.artScene.mutationReveal.crests].map(([id, crest]) => {
+      // The plate is centred on the container, the pointer 6 px under it: the container's height counts both.
+      const figure = window.artScene.figures.get(id), plate = (crest.height - 6) / 2, scale = crest.scaleX;
+      return { id, left: crest.x - crest.width / 2 * scale, top: crest.y - plate * scale, right: crest.x + crest.width / 2 * scale, bottom: crest.y + (plate + 6) * scale, scale,
+        head: figure.image.y - (figure.art.ground[1] - figure.art.bounds[1]) * figure.scale };
+    }));
+    expect(crests).toHaveLength(6);
+    // The box the scene reports to the page (data-crest, the name it hides) is the one it draws.
+    const reported = await page.evaluate(() => window.crestBoxes);
+    for (const crest of crests) for (const side of ['left', 'top', 'right', 'bottom'])
+      expect(reported[crest.id][side], `${width} by ${height}, creature ${crest.id}, ${side}`).toBeCloseTo(crest[side], 1);
+    // Neighbours in a row keep 4 px between them.
+    for (const crest of crests) for (const other of crests) if (other.id !== crest.id && Math.abs(other.bottom - crest.bottom) < 1 && other.left > crest.left)
+      expect(other.left - crest.right, `${width} by ${height}, creatures ${crest.id} and ${other.id}`).toBeGreaterThanOrEqual(4 - .5);
+    for (const crest of crests) {
+      const where = `${width} by ${height}, creature ${crest.id}`;
+      expect(crest.left, where).toBeGreaterThanOrEqual(0); expect(crest.right, where).toBeLessThanOrEqual(width);
+      expect(crest.top, where).toBeGreaterThanOrEqual(inset); expect(crest.scale, where).toBeGreaterThanOrEqual(.1);
+      // Over its own name, unless the receipt leaves it no room at a size that reads (CREST_FLOOR); on no other's caption.
+      if (crest.top > inset + 2.5) expect(crest.bottom, where).toBeLessThanOrEqual(captions[crest.id][0].top - 2 + .5);
+      for (const [id, caption] of Object.entries(captions).flatMap(([other, parts]) => parts.map(part => [other, part]))) if (id !== crest.id) {
+        const across = Math.min(crest.right, caption.right) - Math.max(crest.left, caption.left), down = Math.min(crest.bottom, caption.bottom) - Math.max(crest.top, caption.top);
+        expect(across > 0 && down > 0, `${where} over creature ${id}'s caption`).toBe(false);
+      }
+      // Its tip never stands higher than 4 px over the head: it comes down from there, never up into the row behind.
+      expect(crest.bottom, where).toBeGreaterThanOrEqual(crest.head - 4 - 1);
+    }
+    await page.screenshot({ path: info.outputPath(`crests-${width}x${height}.png`) });
   }
 });
 test('Crit! is drawn under its caster while the caster is away from home, and over the field once it is back', async ({ page }, info) => {
@@ -169,6 +220,45 @@ test('a round\'s end plaques stand just over their own creature\'s head', async 
     expect(heads[id] - box.bottom, `creature ${id}'s plaque over its head`).toBeLessThanOrEqual(12);
   }
   await page.screenshot({ path: info.outputPath('plaques-on-heads.jpg'), type: 'jpeg', quality: 85 });
+  expect(h.errors).toEqual([]);
+});
+// #1366: on a short screen the row above hangs its captions where the front row's heads end, and a front-row plaque lay
+// on them (390 by 520, 320 by 480). It comes down onto its own creature's head instead. A docked sheet opens only once
+// the round's end is read: no plaque is left over its shortened field.
+// Two boxes nearer than `margin` px: the plaques keep 2 px off a caption (plaqueClearance), half a pixel left to rounding.
+const read = (a, b, margin = 0) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > -margin && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -margin;
+for (const [width, height] of [[390, 520], [320, 480], [844, 390], [320, 568], [390, 844]]) test(`a round's end plaque covers no other creature's caption at ${width} by ${height}, and none stays over a docked sheet's field`, async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the sizes are set one by one');
+  test.setTimeout(60000);
+  await page.setViewportSize({ width, height });
+  const h = await mount(page);
+  await page.locator('#settings').click(); await page.selectOption('#playback-preference', 'step'); await page.getByRole('button', { name: 'Close settings' }).click();
+  const ended = { effect: { kind: 'DefenseBuff', amount: 2 } };
+  const cleanup = { sequence: 11, event: { kind: 'ConditionsExpired', roundId: 2, expired: Object.fromEntries([1, 2, 3, 4, 5, 6].map(id => [id, [ended]])) } };
+  await h.publish([entry(10, { actor: 4, targets: [1] }), cleanup], { board: { ...h.state.view.board, roundNumber: 3, phase: 'Planning', subPhase: 'Evolution', timeline: [] },
+    waitingFor: 'Evolution', waitingAsked: 6, options: { evolution: { remaining: 2, choices: [] } } });
+  await expect(page.locator('#battle')).toHaveAttribute('data-sequence', '10');
+  await stages(page, [WINDUP_MS, IMPACT_MS]);
+  await page.locator('#playback-next').click();
+  await expect(page.locator('#round-phase .round-short')).toHaveText('END');
+  await expect(page.locator('.creature-effect:not([hidden]) .effect-chip')).toHaveCount(6); await page.clock.runFor(400);
+  const creatures = await page.locator('#actor-layer .creature').evaluateAll(nodes => nodes.map(node => ({ id: node.dataset.creature,
+    chips: [...node.querySelectorAll(':scope > .creature-effect .effect-chip')].map(chip => chip.getBoundingClientRect().toJSON()),
+    // What each part of a caption draws, not its block: a name's block is as wide as the creature's column.
+    parts: [...node.querySelectorAll('.caption > :not(.unseen)')].map(part => {
+      if (part.matches('.health-track')) return part.getBoundingClientRect().toJSON();
+      const range = document.createRange(); range.selectNodeContents(part); return range.getBoundingClientRect().toJSON(); })
+      .filter(box => box.width && box.height) })));
+  const covered = creatures.flatMap(one => one.chips.flatMap(chip => creatures.filter(other => other.id !== one.id)
+    .filter(other => other.parts.some(part => read(chip, part, 1.5))).map(other => `${one.id} over ${other.id}'s caption`)));
+  expect(covered).toEqual([]);
+  // Nor on its own caption: the plaque stands over its own name.
+  for (const one of creatures) for (const chip of one.chips) expect(one.parts.filter(part => read(chip, part, 1.5)), `creature ${one.id}`).toEqual([]);
+  await page.screenshot({ path: info.outputPath(`round-end-plaques-${width}x${height}.jpg`), type: 'jpeg', quality: 85 });
+  // The round's end read, the mutation sheet docks under the field: its plaques are gone with the reading.
+  await page.locator('#playback-next').click(); await page.clock.runFor(400);
+  await expect(page.locator('#battle')).toHaveAttribute('data-docked', 'true');
+  await expect(page.locator('.creature-effect:not([hidden]) .effect-chip')).toHaveCount(0);
   expect(h.errors).toEqual([]);
 });
 test('with less motion Crit! is there on the frame after the action, with the number alone over the target, and leaves with the result', async ({ page }, info) => {

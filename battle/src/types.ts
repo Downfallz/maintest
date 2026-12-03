@@ -15,6 +15,7 @@ export interface LabState {
 }
 // `head` is the y of the figure's visible top at rest, read from its picture by the scene: the layout gives the slot,
 // which on a wide field stands far above a figure scaled to fit its width (#1323).
+export interface CaptionBox { left: number; top: number; right: number; bottom: number; }
 export interface Placement { x: number; y: number; size: number; hitWidth: number; lift?: number; caption?: number; head?: number; }
 // `staging` is the card's own list of beats, as the host serves it (ADR 0196); `table/battle-staging.js` reads it.
 export interface SpellVisual { family: string; motif: string; delivery: string; staging?: unknown; }
@@ -36,7 +37,9 @@ export interface SceneFrame {
   focus?: readonly string[];
   // The caster whose critical lands now: the field says `Crit!` beside it, and draws no die (ADR 0208).
   crit?: { id: string; key: string } | null;
-  reveal?: { round: number; inset?: number; markers: MutationRevealMarker[] };
+  // `captions`: what each part of each creature's caption draws, in the field's own pixels, read by the page (#1375).
+  // `names`: the box of each creature's name alone, which a crest standing on it hides.
+  reveal?: { round: number; inset?: number; captions?: Record<string, CaptionBox[]>; names?: Record<string, CaptionBox>; markers: MutationRevealMarker[] };
   upkeep?: { markers: UpkeepMarker[]; recorded: boolean; round: number };
   stage: Stage; target: string | null; actor: string | null; targets: readonly string[]; selected?: readonly string[];
   cue?: { kind: string; struck: string[]; effects: { creature: string; text: string; tone: string; wound: boolean }[];
