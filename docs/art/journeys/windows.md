@@ -472,8 +472,12 @@ None.
 - **F3, at 320 by 568** the band is 64 px under 600 px tall and grows with its line: Choose Brute must stay in the
   detail's first screen (the rule above). The critique reads it at 320.
 - **M7, read**: the line over the pick is met at both widths, in the band on the title's scrim; 125 words at both.
-  At 320 it wraps before `· 2 picks left`. At 390 it wraps inside the count (`· 2` / `picks left`): not met. Each part
-  of the line should wrap whole, the number with its noun (#1374). The line over a painting: every text of the
+  At 320 it wraps before `· 2 picks left`. At 390 it wrapped inside the count (`· 2` / `picks left`). Built in M7
+  (#1374): the line is written as parts that wrap whole, the ` ·` kept at the end of the part before, each number held
+  to its noun by a no-break space. At 390 it reads `Mutation round every 2 rounds ·` / `2 picks left`; at 700 one
+  line. At 320 the first part is wider than the band, so it wraps inside itself between words, each count whole and the
+  `·` held to `rounds` by a no-break space: three lines, Choose Brute still in the first screen.
+  The line over a painting: every text of the
   band reads on its scrim at 320, yet the measure still counts 2 under the floor (lowest 1.01; none at 390, 700 or
   1280 px). The measure should name the texts it counts (#1379). Choose Brute at 320: met, whole in the detail's first screen.
 
@@ -1355,7 +1359,11 @@ The family's form (the opening). The portrait's zoom opens and closes at once, a
   from it because it is the path a player taps on a phone.
 - **M7, read at 700 by 900**: two words break inside themselves. The Initiative tile reads `INITIATIV` / `E`, and
   Pummel's name in Known spells reads `Pumm` / `el` beside its two chips. A name is written whole (the spellbook's
-  rule); the tile's label and the card's head should make room (#1377). 320 and 390 do not break.
+  rule); the tile's label and the card's head should make room (#1377). 320 and 390 do not break. Built in M7: the
+  body is a container, and under 720 px of it the stat tiles go two a row; a tile's label and a known spell's name
+  never break inside a word, the name's chips wrapping under it, as on the spell choice. Filmed at 700: `INITIATIVE`
+  and `Pummel` whole, the tiles two rows (Known spells starts about 70 px lower, in the body's scroll); 153 words, as
+  before.
 
 ## The journal (`history`)
 

@@ -8,6 +8,22 @@ import { mutationForm, spellPortrait } from './spell-portrait';
 import { spellCard } from './spell-card';
 import type { Catalogue, Package } from './planning';
 
+/**
+ * A line of parts joined by ` · `, as spans that wrap whole, the separator kept at the end of the part before it, and
+ * each number held to the word after it (#1374).
+ */
+export function lineParts(line: string): Node[] {
+  const parts = line ? line.split(' · ') : [];
+  return parts.flatMap((part, index) => {
+    const span = document.createElement('span'); span.className = 'line-part';
+    // A part wider than the line still wraps inside itself, never between a number and its noun.
+    const whole = part.replace(/(\d) /g, '$1\u00a0');
+    // The separator holds to the word before it: a part wider than the line left it alone on a line at 320 px.
+    span.textContent = index < parts.length - 1 ? `${whole}\u00a0·` : whole;
+    return index ? [document.createTextNode(' '), span] : [span];
+  });
+}
+
 export type AtlasPack = Package & { status: string };
 export interface AtlasView {
   title: string;
@@ -124,7 +140,8 @@ export function atlasControls(onVisibility: () => void) {
     const palette = talentPalette(catalogue, cardsById(catalogue));
     el('atlas-eyebrow').textContent = view.eyebrow ?? 'MUTATION TREE';
     el('atlas-title').textContent = view.title;
-    el('atlas-progress').textContent = view.progress ?? ''; el('atlas-progress').hidden = !view.progress;
+    // Each part of the line wraps whole, the number with its noun (#1374): `· 2` / `picks left` read as two counts.
+    el('atlas-progress').replaceChildren(...lineParts(view.progress ?? '')); el('atlas-progress').hidden = !view.progress;
     const select = el<HTMLSelectElement>('atlas-creature');
     select.hidden = !view.roster?.length;
     select.replaceChildren(...(view.roster ?? []).map(one => { const option = node('option', one.name) as HTMLOptionElement; option.value = one.id; return option; }));

@@ -79,10 +79,11 @@ export function orderControls(reveal: ReturnType<typeof createBattleOrderReveal>
     if (card.left < row.left - 1 || card.right > row.right + 1) centre();
   }
   let width = 0;
-  // Only where the row has its arrows (a mouse, from 620 px), whose room is what cut the actor beside a docked sheet.
+  // At every width (#1380): a docked sheet or the arrows narrow the row, and the actor it cut is centred again. The
+  // access walk reads a card scrolled out of the row as clipped by it (M7), so this no longer meets Order.
   new ResizeObserver(() => {
     if (strip.clientWidth !== width) {
-      if (strip.clientWidth > 0 && getComputedStyle(forward).display !== 'none') keepWhole();
+      if (strip.clientWidth > 0) keepWhole();
       width = strip.clientWidth;
     }
     steps();

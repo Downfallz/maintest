@@ -5,7 +5,7 @@
 
 import { GAME_ORIGIN } from '../../table/site-origins.js';
 import { END_WORD, answer, asked, choose, latest, chooseRecordedSpell, lessons, playLesson, playUntil, readUntilAsked, roundEndRead, takeSeat } from './play.mjs';
-import { DESKTOP, VIEWPORTS, neverAskedInPage } from './set.mjs';
+import { DESKTOP, SIDEWAYS, VIEWPORTS, neverAskedInPage } from './set.mjs';
 
 export const WALKER = 'Walker', FRIEND = 'Rook', LEARNER = 'Learner';
 const FIRST_LESSON = 'sc-repo-tutorial-your-first-combat';
@@ -541,6 +541,19 @@ const match = {
     // One exchange read across the field and the frame (UX11): the opponent's next action played from its OK, the
     // blow and the target's health on one beat, then the next actor. Film it with `--frames 24 --interval 120`.
     exchange: { at: 'result-read', act: ({ page }) => page.locator('#playback-next').click() },
+    // A phone held sideways, signed in (#1371): the bell is in the site menu, its count on the menu's button (M5). A
+    // friend's request gives the count before the first frame; the walker opens the menu.
+    'site-menu': {
+      at: 'second-round', viewports: SIDEWAYS,
+      before: async walk => {
+        const friend = await walk.person();
+        await account(walk, friend, FRIEND);
+        const asked = await friend.request.post(`${walk.set.game}/api/friends/requests`, { data: { username: WALKER }, headers: { Origin: walk.set.game } });
+        if (!asked.ok()) throw new Error(`The host refused the friend's request: ${asked.status()}`);
+        await walk.page.locator('#menu-inbox-badge:not([hidden])').waitFor({ timeout: 30000 });
+      },
+      act: ({ page }) => page.locator('#home-menu-toggle').click(),
+    },
   },
   async walk(walk) {
     const { page, set } = walk;

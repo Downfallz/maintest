@@ -5,7 +5,9 @@
 .table-return { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 44px; padding: 12px 20px; border-radius: var(--radius-sharp); text-decoration: none; font-size: 12px; }
 #no-timeline { color: var(--muted); font-size: 11px; }
 /* Detailed order lives in a bounded reference; the compact strip keeps the battlefield visible. */
-#battle .timeline-wrap { gap: 6px; min-width: 0; }
+/* The order row starts at its left at every width: centred, Order moved as the row emptied at the round's end, 184 px
+   at 700 (#999 on a phone, #1378). */
+#battle .timeline-wrap { gap: 6px; min-width: 0; min-height: 44px; justify-content: flex-start; }
 #order-open { flex: none; font-size: 11px; min-height: 44px; padding: 6px; }
 /* The turn order names every creature in full: the strip scrolls sideways when the names outgrow it, and the
    creature acting is brought into view. */
@@ -343,9 +345,6 @@
 
 /* Help uses a native modal, with the close control outside its scrollable explanation. */
 #help-open { flex: none; font-size: 12px; padding: 4px 10px; }
-#battle .timeline-wrap { min-height: 44px; }
-/* On a phone the order row starts at its left: centred, Order moved as the row emptied at the round's end (#999). */
-@media (max-width: 619px) { #battle .timeline-wrap { justify-content: flex-start; } }
 #help-dialog { padding: 0; width: min(680px,calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: hidden; background: #101e24; border: 1px solid #75867a; flex-direction: column; }
 #help-dialog[open] { display: flex; }
 .help-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 18px; border-bottom: 1px solid #52695e; }
@@ -628,6 +627,16 @@
 @media (max-height: 650px) and (max-width: 619px) {
   #battle[data-combat="targets"] { grid-template-rows: 44px 44px minmax(0,1fr) 200px; }
 }
+/* From 620 px the estimate stands beside the heading (M4), a column of about 320 px at 700: its head, two effects, its
+   line and its two lines of note need 200 px of dock, a phone's, which a tall window has to spare from the field
+   (#1376: cut at 118). A back row's figure is drawn small there, and its tag keeps the room of its words:
+   `+ Select tar…` was cut. */
+@media (min-width: 620px) and (max-width: 900px) and (min-height: 521px) {
+  #battle[data-combat="targets"] { grid-template-rows: 60px 48px minmax(0,1fr) 200px; }
+}
+@media (min-width: 620px) {
+  #battle[data-combat="targets"] .creature-tag { max-width: max(calc(100% + 12px), 11em); }
+}
 @media (max-height: 520px) and (min-width: 620px) {
   #battle[data-combat="targets"] { grid-template-rows: 46px 44px minmax(0,1fr) 108px; }
   #battle[data-combat="targets"] .command-dock { padding-top: 6px; padding-bottom: 6px; }
@@ -651,7 +660,7 @@
 .inspect-header h2 { margin: 2px 0 4px; font: 30px/1.1 var(--font-display); color: var(--gold); overflow-wrap: anywhere; }
 .inspect-header p { margin: 0; }
 #inspect-context { font-size: 12px; color: #c0cec3; }
-#inspect-body { flex: 1; overflow: auto; min-height: 0; padding: 16px 20px 20px; overscroll-behavior: contain; overflow-wrap: anywhere; }
+#inspect-body { flex: 1; overflow: auto; min-height: 0; padding: 16px 20px 20px; overscroll-behavior: contain; overflow-wrap: anywhere; container: inspect / inline-size; }
 #inspect-body > p { line-height: 1.6; font-size: 13px; }
 #inspect-body .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .inspect-section { margin-top: 22px; }
@@ -667,7 +676,7 @@
 .inspect-tile[data-stat="energy"] .cue-icon { color: #8edcf0; }
 .inspect-tile[data-stat="defense"] .cue-icon { color: #8fc3ef; }
 .inspect-tile[data-stat="initiative"] .cue-icon { color: #d2b6f2; }
-.inspect-tile-label { color: #9fb3aa; font: 700 9px/1.2 system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+.inspect-tile-label { color: #9fb3aa; font: 700 9px/1.2 system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; overflow-wrap: normal; }
 .inspect-tile-value { font: 22px/1.1 var(--font-display); color: #f4ecd8; }
 .inspect-tile-bar { grid-column: 1 / -1; height: 5px; margin-top: 8px; overflow: hidden; border-radius: var(--radius-sharp); background: #0b1519; }
 .inspect-tile-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #c4523f, #ef7a6c); }
@@ -703,6 +712,9 @@
 #inspect-spells { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .inspect-spell { --spell-accent: #a7b6af; display: flex; flex-direction: column; border: 1px solid #3f554d; border-top: 3px solid var(--spell-accent); border-radius: var(--radius-soft); background: #172a30; }
 .inspect-spell > .spell-card { flex: 1; margin: 0; padding: 10px 12px; border: 0; background: transparent; }
+/* A name is written whole (#1377): its chips wrap under it, as on the spell choice's faces. */
+.inspect-spell .spell-card-head { flex-wrap: wrap; align-items: flex-start; row-gap: 4px; }
+.inspect-spell .spell-card-name { flex: 1 1 8ch; min-width: 0; overflow-wrap: normal; }
 .inspect-spell-source { margin: 0; padding: 7px 12px 9px; border-top: 1px solid #ffffff12; color: var(--muted); font-size: 12px; }
 .inspect-last #inspect-last-action { margin: 0 0 8px; padding: 10px 12px; border: 1px solid #3f554d; border-radius: var(--radius-soft); background: #132429; font-size: 13px; line-height: 1.5; }
 #inspect-growth, #inspect-history { min-height: 44px; }
@@ -769,6 +781,10 @@
   #inspect-body { padding: 10px 14px 12px; }
   .inspect-section { margin-top: 14px; }
 }
+/* Four tiles a row need about 720 px of the body: INITIATIVE, its icon and its padding in a narrow column. Narrower,
+   two a row, at every height, so a label is never broken inside itself (#1377: `INITIATIV` / `E` at 700 px). It wins
+   over the four a row of a short window above: at 568 by 320 four would break INITIATIVE too, and the body scrolls. */
+@container inspect (max-width: 719px) { .inspect-sheet { grid-template-columns: 1fr 1fr; } }
 /* The status tag clears the whole caption, whatever its badge rows: the page measures it per figure. Like the caption
    (battle-lab.css, #999), it hangs from the button's top by a translation of its height (`--hit-height`), not from its
    bottom. When the button grows as the field eases out of a docked sheet, it moves by a transform alone, so the page
@@ -912,11 +928,16 @@ body:has(#upkeep-dialog[open]) #battle { background: var(--paper); }
 #battle[data-reduced-motion="true"] .reading-dots i { animation: none; opacity: .7; }
 .reading-text { flex: 1; min-width: 0; display: block; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .reading-text > span { display: block; }
-/* Long multi-target results stay in two lines; the card opens the full result. */
-#reading-detail { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* One display for every form of the line (#1364, #1378): it changed from a team-wide result's flex to a sentence's
+   clamp, and the browser counted the box it made again as moved from the page's corner into the dock, the most of
+   a round end's shift at 700 and 1280 px. The sentence is clamped inside it: long results stay in two lines, and the
+   card opens the full result. Hidden is hidden: the display outweighed the attribute. */
+#reading-detail { display: flex; flex-wrap: wrap; align-items: center; overflow: hidden; }
+#reading-detail[hidden] { display: none; }
+#reading-detail > .reading-line { flex: 1 1 100%; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 /* A team-wide result reads one line a target: three lines show whole (one per creature of a team); a result on every
    creature scrolls inside the card rather than cutting its last target off. */
-#reading-detail:has(.reading-group) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; max-height: 104px; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 2px; }
+#reading-detail:has(.reading-group) { gap: 6px 12px; max-height: 104px; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 2px; }
 .reading-group { display: inline-flex; align-items: center; gap: 4px; }
 .reading-group .effect-chip { animation: none; font-size: 12px; padding: 2px 8px 2px 5px; box-shadow: none; }
 .reading-target { color: #c4d0c7; font-size: 12px; }
@@ -925,6 +946,9 @@ body:has(#upkeep-dialog[open]) #battle { background: var(--paper); }
 #reading-title { margin-top: 3px; color: #f2eee2; font: 400 19px/1.25 var(--font-display); overflow-wrap: anywhere; }
 #reading-detail { margin-top: 3px; color: #c4d0c7; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
 .reading-buttons { flex: none; display: flex; align-items: center; gap: 10px; }
+/* The column holds the room of the widest single button, so a waiting card's Last result (86 px) and the OK after it
+   (112 px) start at one place (#1378). */
+@media (min-width: 620px) { .reading-buttons { min-width: 112px; justify-content: flex-end; } }
 #playback-next, #order-continue { min-width: 112px; min-height: 48px; padding: 8px 22px; border: 1px solid #d8b878; border-radius: var(--radius-soft);
   background: linear-gradient(#e6c88c, #c9a463); color: #1a1d1a; font: 700 15px/1 system-ui, sans-serif; letter-spacing: .04em; }
 #playback-next[aria-disabled="true"] { opacity: .45; cursor: default; }
@@ -940,9 +964,9 @@ body:has(#upkeep-dialog[open]) #battle { background: var(--paper); }
   #playback-next, #order-continue { flex: none; min-width: 88px; min-height: 46px; padding: 6px 14px; }
 }
 /* A tall phone's dock has room for a third line beside the buttons, which the words lost to their side (#999). */
-@media (max-width: 619px) and (min-height: 651px) { #reading-detail:not(:has(.reading-group)) { -webkit-line-clamp: 3; line-clamp: 3; } }
+@media (max-width: 619px) and (min-height: 651px) { #reading-detail > .reading-line { -webkit-line-clamp: 3; line-clamp: 3; } }
 /* The turn order's card says a tie first and keeps four lines on a phone (docs/art/journeys/match.md, order-of-play). */
-@media (max-width: 619px) { #playback-pacing[data-kind="order"] #reading-detail { -webkit-line-clamp: 4; line-clamp: 4; } }
+@media (max-width: 619px) { #playback-pacing[data-kind="order"] #reading-detail > .reading-line { -webkit-line-clamp: 4; line-clamp: 4; } }
 /* A result read target by target needs the card's height for its lines: on a phone its OK (and Skip) stand at
    its side, stacked, instead of under it, so three targets fit in the dock's fixed row. At 320 px a wide sans
    (DejaVu, Ubuntu's default) breaks each target's name onto a second line: the cap leaves room for three of
@@ -1154,6 +1178,8 @@ body:has(dialog:modal:not(.docked-sheet, #order-dialog)) #round-toast { animatio
 .atlas-header .eyebrow { margin: 0 0 4px; }
 #atlas-title { margin: 0; font: 24px/1.2 var(--font-display); }
 #atlas-progress { margin: 4px 0 0; color: #c9b88f; font-size: 12px; }
+/* A part wraps whole, onto the next line, unless it is wider than the line itself (#1374). */
+#atlas-progress .line-part { display: inline-block; }
 #atlas-creature[hidden] { display: none; }
 #atlas-creature { display: block; max-width: 42%; margin: 8px 18px 10px auto; min-height: 44px; padding: 8px 10px; background: #192b30; color: #edf0e8; border: 1px solid #7d9689; border-radius: var(--radius-soft); }
 #atlas-close { min-height: 44px; }
@@ -1471,8 +1497,9 @@ body:has(#combat-dialog[open]) #battle :is(.command-dock, #playback-pacing, foot
 
 /* A sheet docked under a phone's field (a mutation, the tempos, a spell) leaves it short. The captions go compact so
    the art stays in view: the name on one line, then initiative, defense, conditions, health and energy on one row,
-   with a thin health bar under them. The numbers are unchanged; their full words stay in titles and labels. */
-@media (max-width: 619px) and (orientation: portrait) {
+   with a thin health bar under them. The numbers are unchanged; their full words stay in titles and labels. A tablet
+   held upright docks the same sheet over a field as short (#1376: `Creature` / `3` and `MUTATION` / `TREE` at 700). */
+@media (max-width: 759px) and (orientation: portrait) {
   #battle[data-docked="true"] .caption { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 2px; row-gap: 1px; left: -6px; right: -6px; }
   #battle[data-docked="true"] .creature-name { flex-basis: 100%; overflow: hidden; font-size: 12px; line-height: 1.15; white-space: nowrap; text-overflow: ellipsis; }
   #battle[data-docked="true"] .creature-badges, #battle[data-docked="true"] .creature-stats { display: contents; }
@@ -1483,6 +1510,8 @@ body:has(#combat-dialog[open]) #battle :is(.command-dock, #playback-pacing, foot
   #battle[data-docked="true"] .creature-conditions .cue-icon { width: 8px; height: 8px; }
   #battle[data-docked="true"] .health-track { order: 9; flex-basis: 78%; height: 3px; margin: 2px auto 0; }
   #battle[data-docked="true"] .creature-tag { font-size: 8px; letter-spacing: .04em; }
+  /* One line, centred on its figure: a small figure's button was narrower than MUTATION TREE (#1376). */
+  #battle[data-docked="true"]:not([data-combat="targets"]) .creature-tag { left: 50%; right: auto; width: max-content; translate: -50% 0; white-space: nowrap; }
   /* "Your team" crowded the lower row; the opponent's label stays, the only place its name shows on a phone. */
   #battle[data-docked="true"] .team-label.ally { display: none; }
   /* The others step back so the one the sheet is about reads first. */
@@ -2304,6 +2333,9 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
    104 px for the menu and the account, and the bell beside them lay on Help and Settings at 1280 by 480 (#1324). */
 @media (max-width: 419px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) and (max-width: 1306px) {
   .battle-page[data-home="member"] .home-header .inbox-button { display: none; }
+  /* First in the menu's markup (navigation.js), where the count on its button sends the eye, for the keyboard too:
+     last, it lay under the fold of a menu 70% of a phone held sideways tall, after Rules and Settings (#1371, 568 by
+     320). */
   .battle-page[data-home="member"] .home-header .home-navigation .menu-inbox:not([hidden]) { display: flex; align-items: center; gap: 8px; }
   .battle-page[data-home="member"] .home-menu-toggle { position: relative; }
   .battle-page[data-home="member"] .home-menu-toggle .menu-inbox-badge:not([hidden]) {

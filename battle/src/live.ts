@@ -824,7 +824,12 @@ function readingDetail(reading: { detail: string; groups?: { target: string; chi
   const detail = $('reading-detail'), key = JSON.stringify(reading ? [reading.detail, reading.groups] : null);
   if (detail.dataset.key === key) return;
   detail.dataset.key = key;
-  if (!reading?.groups?.length) { detail.textContent = reading?.detail ?? ''; return; }
+  // A sentence is a line clamped inside the detail, whose display stays that of a team-wide result (battle.css, #1364).
+  if (!reading?.groups?.length) {
+    const line = document.createElement('span'); line.className = 'reading-line'; line.textContent = reading?.detail ?? '';
+    detail.replaceChildren(...(reading?.detail ? [line] : []));
+    return;
+  }
   const unseen = document.createElement('span'); unseen.className = 'unseen'; unseen.textContent = reading.detail;
   detail.replaceChildren(unseen, ...reading.groups.map(group => {
     const row = document.createElement('span'); row.className = 'reading-group'; row.setAttribute('aria-hidden', 'true');
