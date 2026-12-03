@@ -3,7 +3,7 @@ import { httpTransport, replayTransport } from './transport.js';
 import { activeSeat, holdsOn, isAsked, needsPass } from './seats.js';
 import { activateSeats, forget, heldSeats, isOperator, keeps, operatorToken, playPath, replayOf, resumeTokens, savedSeats, seatsFromLocation, selectTableSeats, tableFromLocation } from './session.js';
 import { addressAfter, battleAddress, invitationPlan, invitationText, spentLink } from './invitation.js';
-import { keyBytes, noticeButton, pushSupported, reachProblem, sameKey, testForgot, testReading, showOwnNotice, TAG } from './push.js';
+import { keyBytes, letGo, noticeButton, pushSupported, reachProblem, sameKey, testForgot, testReading, showOwnNotice, TAG } from './push.js';
 import { answeredWith, ownMessage, reach, reachLine, readText } from './reach.js';
 import { cardCost, cardHead, cardDetails, cardStats, cardTitle, loadCatalogue, referenceLines } from './card.js';
 import { badges, chipSource, chipText, conditionDock, healthShare, healthText, laneOf, statPairs, turnOrder, liveChoice } from './board.js';
@@ -1219,8 +1219,7 @@ async function testNotices(state) {
     if (testForgot({ status: answer.status, error: answer.body?.error, message: answer.body?.message })) {
       // The host forgot it, and the browser still holds it: let go of here too, or the next tap would get the same
       // subscription back from the browser and the host's refusal of it.
-      const held = await state.push.registration?.pushManager.getSubscription();
-      await held?.unsubscribe();
+      await letGo(state.push.registration);
       state.push.subscribed = false;
       renderNotices(state);
     }

@@ -2494,6 +2494,19 @@ test('a test notice on a push service the host does not send to lets the browser
   assert.match(p.nodes['notices-problem'].textContent, /not one the game can send to/);
 });
 
+test('a test notice whose local unsubscribe fails keeps the game\'s answer, not a browser refusal (#1355)', async () => {
+  const p = page();
+  const held = { unsubscribe: async () => { throw new DOMException('Could not unsubscribe.', 'InvalidStateError'); } };
+  p.state.push = { subscribed: true, supported: true, keyed: true, registration: { pushManager: { getSubscription: async () => held } } };
+  p.state.seats = [{ seat: 'player1', transport: { pushTest: async () => ({ status: 400, ok: false, body: { error: 'Lobby.UnknownPushService', message: 'This browser\'s notification service is not one the game can send to. Try another browser.' } }) } }];
+
+  await p.context.testNotices(p.state);
+
+  assert.match(p.nodes['notices-problem'].textContent, /not one the game can send to/);
+  assert.doesNotMatch(p.nodes['notices-problem'].textContent, /could not turn notifications on/);
+  assert.equal(p.state.push.subscribed, false);
+});
+
 test('a test notice is two: the page shows one itself through a worker brought up to date, then asks the host for its push', async () => {
   const p = page();
   const shown = [];

@@ -105,6 +105,19 @@ export function testForgot({ status, error, message } = {}) {
   return (status === 502 && /gone/.test(message ?? '')) || (status === 400 && /\.UnknownPushService$/.test(error ?? ''));
 }
 
+/**
+ * Lets go of the subscription the browser holds for this site, once the game has forgotten it (testForgot), so the
+ * next tap makes a fresh one. The browser may refuse with a DOMException: the page already shows the game's answer,
+ * which a browser's refusal to let go must not replace (#1355), and the next tap subscribes again whatever it held.
+ */
+export async function letGo(registration) {
+  try {
+    await (await registration?.pushManager?.getSubscription())?.unsubscribe();
+  } catch {
+    // The browser keeps it; the game does not, and the switch reads off as the game sees it.
+  }
+}
+
 export async function showOwnNotice(registration, scope = globalThis) {
   if (!registration?.showNotification) return 'no worker';
   try {
