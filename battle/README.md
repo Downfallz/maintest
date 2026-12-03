@@ -1147,8 +1147,7 @@ its width and height over its own scale, its alpha and whether it is tinted, and
 (`window.battleBench.motion()`).
 
 The script serves `table/` itself and opens the bench in Chromium at phone size (390 by 844), or at `--viewport`'s
-(under 1000 px wide with touch, as the browser suite's phones; wider, as its desktop). `--field` gives the field a
-height of its own, the bench's controls pushed under it: at 390 by 568 the bench's own field is too short to show the
+(under 1000 px wide with touch, as the browser suite's phones; wider, as its desktop). `--field <px>` sets the field's height in pixels and pushes the bench's controls out of the picture: at 390 by 568 the bench's own field is too short to show the
 figures, and the live page's is 336 px tall (#1362). The bench's film
 clock (`window.battleBench.film`) makes two runs agree. `start` stops the game's loop and hands `Date.now` to
 the film, because Phaser's tweens read it. It also seeds `Math.random`, which the camera shake and the

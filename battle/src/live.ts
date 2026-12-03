@@ -739,16 +739,7 @@ function render() {
   // The receipt as it settles, with its arrival rise taken out (crestInset, #1091).
   const receiptNode = $('growth-receipt'), receiptBox = receiptNode.getBoundingClientRect(), stageBox = document.querySelector('#phaser-mount canvas')?.getBoundingClientRect();
   const inset = unlocks ? crestInset(receiptBox, stageBox, getComputedStyle(receiptNode).translate) : 0;
-  // The crests stand off every creature's caption (#1375): what each draws, in the field's pixels.
-  const inField = (box: { left: number; top: number; right: number; bottom: number }) => ({ left: box.left - stageBox!.left,
-    top: box.top - stageBox!.top, right: box.right - stageBox!.left, bottom: box.bottom - stageBox!.top });
-  const captions = unlocks && stageBox ? Object.fromEntries([...nodes].map(([id, node]) => [id, captionParts(node).map(inField)])) : undefined;
-  // A name is read even while a crest hides it: its box is its words' (captionParts), the same whether it shows.
-  const names = unlocks && stageBox ? Object.fromEntries([...nodes].flatMap(([id, node]) => {
-    const name = node.querySelector<HTMLElement>('.caption > .creature-name');
-    return name ? captionParts(name.parentElement as HTMLElement).slice(0, 1).map(box => [id, inField(box)]) : [];
-  })) : undefined;
-  if (unlocks) frame = { ...frame, reveal: { round: unlocks.round, inset, captions, names, markers: unlocks.rows.map((row: GrowthRow) => ({
+  if (unlocks) frame = { ...frame, reveal: { round: unlocks.round, inset, markers: unlocks.rows.map((row: GrowthRow) => ({
     id: String(row.creature), mutation: row.mutation, stage: row.stage, colour: row.colour, gains: row.spells,
     fallback: row.passives.length ? 'New passive' : row.initiative ? `${row.initiative > 0 ? '+' : ''}${row.initiative} initiative` : 'No new spell' })) } };
   const crit = critCaster === null ? null : { id: critCaster, key: `crit:${playbackState.sequence}` };
@@ -859,7 +850,10 @@ function effectChips(node: HTMLElement, chips: EffectChip[]) {
 // around the whole caption would claim its empty corners; what only a reader hears (`.unseen`) draws nothing.
 function captionParts(node: HTMLElement) {
   const range = document.createRange();
-  return [...node.querySelectorAll<HTMLElement>('.caption > :not(.unseen)')].map(part => { range.selectNodeContents(part); return range.getBoundingClientRect(); })
+  // A health track draws its bar, not words: its own box.
+  return [...node.querySelectorAll<HTMLElement>('.caption > :not(.unseen)')].map(part => {
+    if (part.matches('.health-track')) return part.getBoundingClientRect();
+    range.selectNodeContents(part); return range.getBoundingClientRect(); })
     .filter(box => box.width && box.height).map(box => ({ left: box.left, top: box.top, right: box.right, bottom: box.bottom }));
 }
 
@@ -1078,7 +1072,31 @@ async function discover(autoResume = true) {
 
 // The creatures are placed here, so what the pop-ups offer covers is read here too (#1206).
 // A crest standing on its own creature's name hides that name while it stands; a reader still hears it (#1375).
-scene.onCrestCovers = ids => { for (const [id, node] of nodes) node.toggleAttribute('data-under-crest', ids.includes(id)); };
+// What the crests stand off (#1375), in the field's pixels, read once the scene has placed the captions (onLayout).
+scene.readCaptions = () => {
+  const field = document.querySelector('#phaser-mount canvas')?.getBoundingClientRect();
+  if (!field) return {};
+  const inField = (box: { left: number; top: number; right: number; bottom: number }) => ({ left: box.left - field.left,
+    top: box.top - field.top, right: box.right - field.left, bottom: box.bottom - field.top });
+  const captions = Object.fromEntries([...nodes].map(([id, node]) => [id, captionParts(node).map(inField)]));
+  // A name is read even while a crest hides it (opacity keeps its box): its words' box, the same whether it shows.
+  const range = document.createRange();
+  const names = Object.fromEntries([...nodes].flatMap(([id, node]) => {
+    const name = node.querySelector<HTMLElement>('.caption > .creature-name');
+    if (!name) return [];
+    range.selectNodeContents(name); const box = range.getBoundingClientRect();
+    return box.width && box.height ? [[id, inField(box)]] : [];
+  }));
+  return { captions, names };
+};
+// A name its crest stands on is hidden while the crest stands; where each crest stands is written for tests and tools.
+scene.onCrestCovers = ({ covering, boxes }) => {
+  for (const [id, node] of nodes) {
+    node.toggleAttribute('data-under-crest', covering.includes(id));
+    const box = boxes[id];
+    if (box) node.dataset.crest = [box.left, box.top, box.right, box.bottom].map(n => Math.round(n)).join(' '); else delete node.dataset.crest;
+  }
+};
 scene.onLayout = positions => { placeHitTargets(creatures.map(one => nodes.get(one.id)!), positions); keepPlaquesInside(); orderUI.place(); laidOut = true; pushOffer?.cover(); };
 scene.onCrit = id => { if (id) $('battle').dataset.crit = id; else delete $('battle').dataset.crit; };
 scene.onHalo = id => { if (id) $('battle').dataset.halo = id; else delete $('battle').dataset.halo; };

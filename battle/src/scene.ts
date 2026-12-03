@@ -13,7 +13,7 @@ import { ViewShake } from './view-shake';
 import { REST_TINT, lightOf, paintingLayout } from '../../table/battle-ground.js';
 import type { SceneFrame, Placement } from './types';
 import { UpkeepMarkers } from './upkeep-markers';
-import { MutationReveal } from './mutation-reveal';
+import { MutationReveal, type CrestCovers } from './mutation-reveal';
 import { MutationCues } from './mutation-cues';
 import { CapstoneEffects } from './capstone-effects';
 import { EVOLUTION_REGISTRY } from '../../table/battle-evolution-art.js';
@@ -71,8 +71,13 @@ export class BattleScene extends Phaser.Scene implements Restful {
   private roster = '';
   private drawnAt = '';
   onLayout: (positions: Placement[]) => void = () => {};
-  /** The creatures whose mutation's crest stands on their own name, for the page to hide that name (#1375). */
-  onCrestCovers: (ids: string[]) => void = () => {};
+  /** The creatures whose mutation's crest stands on their own name, for the page to hide that name, and where each crest stands (#1375). */
+  onCrestCovers: (crests: CrestCovers) => void = () => {};
+  /**
+   * The captions as the page draws them once `onLayout` has placed them, for the crests to stand off (#1375). Read here
+   * and not in the frame: the page's hit targets move after `render()` (battle/AGENTS.md, #1206).
+   */
+  readCaptions: () => Pick<NonNullable<SceneFrame['reveal']>, 'captions' | 'names'> = () => ({});
   onReady: () => void = () => {};
   /** Called once per real change of the field's size: `onResizeDuringPlayback` while an action plays, `onResizeAtRest` when none does. */
   onResizeDuringPlayback: () => void = () => {};
@@ -411,8 +416,10 @@ export class BattleScene extends Phaser.Scene implements Restful {
     });
     const homes = new Map(this.state.creatures.map((one, i) => [one.id, placed[i]]));
     this.upkeepMarkers.present(this.state.upkeep, homes, this.reduced);
-    this.onCrestCovers(this.mutationReveal.present(this.state.upkeep ? undefined : this.state.reveal, homes, this.reduced));
     this.onLayout(placed);
+    // The crests after the page has placed its captions, so they stand off where the captions are now.
+    const reveal = this.state.upkeep ? undefined : this.state.reveal;
+    this.onCrestCovers(this.mutationReveal.present(reveal && { ...reveal, ...this.readCaptions() }, homes, this.reduced));
   }
 
   private followCues(figure: Figure) {

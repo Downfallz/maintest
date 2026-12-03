@@ -230,6 +230,27 @@ test('a crest that stands on its own creature\'s name hides that name until the 
   await expect(page.locator('#growth-receipt')).toBeVisible(); await page.clock.runFor(400);
   const hidden = page.locator('#actor-layer .creature[data-under-crest]');
   await expect(hidden).toHaveCount(1); await expect(hidden).toHaveAttribute('data-creature', '3');
+  // The page's own wiring (#1375): each crest, where the scene says it stands, covers no other creature's caption as
+  // the page draws it, each part the box of its words, a health track its bar.
+  const overlaps = await page.evaluate(() => {
+    const field = document.querySelector('#phaser-mount canvas').getBoundingClientRect(), range = document.createRange();
+    const creatures = [...document.querySelectorAll('#actor-layer .creature')];
+    const parts = node => [...node.querySelectorAll('.caption > :not(.unseen)')].map(part => {
+      if (part.matches('.health-track')) return part.getBoundingClientRect();
+      range.selectNodeContents(part); return range.getBoundingClientRect();
+    }).filter(box => box.width && box.height);
+    const found = [], crests = creatures.filter(node => node.dataset.crest);
+    for (const node of crests) {
+      const [left, top, right, bottom] = node.dataset.crest.split(' ').map(Number);
+      for (const other of creatures) if (other !== node) for (const box of parts(other)) {
+        const across = Math.min(right, box.right - field.left) - Math.max(left, box.left - field.left);
+        const down = Math.min(bottom, box.bottom - field.top) - Math.max(top, box.top - field.top);
+        if (across > 1 && down > 1) found.push(`${node.dataset.creature} over ${other.dataset.creature}`);
+      }
+    }
+    return { crests: crests.length, found };
+  });
+  expect(overlaps).toEqual({ crests: 2, found: [] });
   await expect(hidden.locator('.creature-name')).toHaveCSS('opacity', '0'); await expect(hidden.locator('.creature-name')).toHaveText('Rival');
   // Only the name: the badges and the health stay in sight, and the team's names, clear of their crests, stay.
   await expect(hidden.locator('.creature-badges')).toHaveCSS('opacity', '1');

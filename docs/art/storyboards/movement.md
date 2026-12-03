@@ -571,8 +571,8 @@ The draft of #1361 filmed by this storyboard's writer on the same commands (the 
 - b1 at 320: the plate at the field's left edge, x about 4 to 46, at the top limit, on b1's head's side, clear of its
   rim.
 - b1 at 390: the plate at x about 96 to 132, right of b1's centre, over its back: at the top limit b1's spiked head
-  reaches the plate's height on the head's side, so the nearest clear x is on the other. Where it stood before the
-  change.
+  reaches the plate's height on the head's side, so the nearest clear x is on the other. It stood there before the
+  change too.
 - b3 at 320: the plate at x about 200 to 239, left of b3's centre, over its head's side.
 - b3 at 390: the plate at x about 232 to 276, left of b3, a third of it over b3's column (260 to 388), the rest in the
   gap before b2; clear of both rims.
@@ -597,9 +597,11 @@ The numbers:
   at 1440 by 1000 the figures are past 154 px, so 20 px, against a 16 px name. The text is drawn at twice its size
   and drawn again only when the size changes.
 - Place, above: across, as `calloutSpot` places it (`home.x + facing × home.size × .42`, kept whole inside the
-  field). `facing` is the way the figure looks: 1 for a figure drawn as its picture is, an ally, facing right; −1 for
+  field).
+- `facing` is the way the figure looks: 1 for a figure drawn as its picture is, an ally, facing right; −1 for
   one drawn flipped (`image.flipX`), an opponent, facing left. The open side is the head's side, the one it faces
-  (#1361): a word over the hind end reads as the creature's back, not its cry. Up: the plate's bottom edge stands 6 px (*house*) above the outer rim's top at rest, which is
+  (#1361): a word over the hind end reads as the creature's back, not its cry.
+- Up: the plate's bottom edge stands 6 px (*house*) above the outer rim's top at rest, which is
   the figure's height above its feet at its own scale (`image.displayHeight × image.originY`, from `figureGeometry`'s
   scale, never the breathed or stretched one) × 1.13. This is the word's place whenever that place is under the
   field's top limit (`calloutSpot`: the plate's centre at least `size × .7` from the field's top).
@@ -701,7 +703,7 @@ The times are in ms from the start of the action at 1×:
   the field, and at least a quarter of its width is over the caster's column.
   - b1 at 320: on the head's side, the plate's centre left of b1's centre, against the field's left edge (x 4 or more).
   - b1 at 390: beside. Its head's side is covered at the top limit, so the plate stands at the nearest clear x, which
-    the draft's film puts right of b1's centre, over its back (about x 96 to 132). Read it as a check of the rule, not
+    the film puts right of b1's centre, over its back (about x 96 to 132). Read it as a check of the rule, not
     of the place: a plate left of b1's centre and clear would be better, a plate on b1's rim is wrong.
   - b3 at 320 and 390: on the head's side, the plate's centre left of b3's centre; at 390 part of it may stand past
     b3's column's left edge, in the gap before b2, a quarter at least still over the column; never on b2's rim.
@@ -737,7 +739,7 @@ A picture cannot show the ease or the feel at full speed; the critique compares 
   pages' question.
 - Settled by the owner on 2026-12-01, and staged above: beside the head when the word cannot stand above it
   (question 1), and drawn under its caster while the caster is away from home (question 2).
-- Settled by #1361, drafted and filmed on the session's tree, not yet merged: the open side is the side the figure
+- Settled by #1361: the open side is the side the figure
   faces (`facing`, from `image.flipX`), so an opponent's word stands on its left, over its head, no longer over its
   hind end. On a short stage the tie in the sideways search goes to the side the word stands on, the head's.
 - Where the head's side is covered at the top limit and the other side is nearer (b1 at 390 by 336), the word stands
@@ -911,12 +913,12 @@ A sheet cannot show when the place was set within a frame; the spec reads the ch
   chooses it on a short stage only: the row above's health is a number the turnover may just have changed, and a
   plaque over its own creature's head is still read as its own. A person may prefer the plaque narrowed, or on one
   line with the name, instead.
-- On a tie the plaque goes down, not aside: down keeps it centred over its creature. *House*, as are the 2 px and the
-  quarter.
+- On a tie the plaque goes down, not aside: down keeps it centred over its creature. *House*, as are the
+  2 px margin off a caption and the quarter.
 - The three plaques of one row overlap each other at 320 (by 480, 568 and 740: `Defense Buff ends` is wider than a
   column), on `main` before this pass and after it: `plaqueClearance` reads the captions, not the other plaques. No
   line above asks it, and none can until the words are shorter or the plaques of a row are laid out together. An
-  issue to open: the pages' words to shorten, or the field's to stagger.
+  issue is to be opened: shorten the pages' words, or stagger the field's plaques.
 - The 4 px margin inside the field is *house*; the plaque could take the field's 8 px gutter instead.
 - Where the plaques stand over their creature at 1280 px is built (M3, #1323): 2 to 12 px over the head.
 - A shift that brings a plaque over the next creature's column is possible only for a plaque wider than its creature
@@ -993,7 +995,7 @@ The numbers (`crestSpot`, called by `battle/src/mutation-reveal.ts` for each cre
   two. It never shrinks under three quarters of its full size (*house*: the mutation's name at 12 px, the gain at 9
   px, against 16 and 12 at full size), or under `scale` where the width already sets it smaller (as at 320), nor grows
   past `scale` (`max(min(scale, .75), fits)`, capped at `scale`); where three quarters does not fit, it stands at three
-  quarters under the receipt and lies on its own name. The draft's floor, half of `scale`, is refused: the words at 5
+  quarters under the receipt and lies on its own name. A floor at half of `scale` is refused: the words at 5
   and 6 px say nothing.
 - Its own name under it: the caption is the page's, drawn over the canvas, so a crest on its own name is struck through
   by the name's letters (the film at 320 by 568: `Creature 4` across `+ Pummel + Brace`), and neither reads. Where a
@@ -1067,7 +1069,7 @@ The walk photographs the screen settled, after the crests' entry; a sheet cannot
 - Settled by the owner on 2026-12-03, and built: a crest that stands on its own creature's name hides that name
   until the reveal ends (`#battle .creature[data-under-crest] .creature-name { opacity: 0 }`, the words kept for a
   reader; `battle-growth.spec.js`, "a crest that stands on its own creature's name hides that name until the reveal
-  ends"). The floor at three quarters stays, over the draft's half size: a word read and a name hidden for the
+  ends"). The floor stays at three quarters, not half: a word read and a name hidden for the
   reveal's time, rather than a name read and a word not. Filmed at 320 by 568: `Brute` over creature 4 and `Warped`
   over creature 6 read whole, their names not drawn, creature 5's drawn.
 - Not taken, and still possible: under a short field's receipt, the crest on one line (the mutation's name and Stage,

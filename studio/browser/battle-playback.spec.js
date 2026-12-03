@@ -87,6 +87,9 @@ test('Crit! stands clear of every figure\'s rim, above its caster\'s head or bes
       // The column the scene searched with is its caster's (rimColumn, tested in table/battle-layout.test.js).
       const { figure } = word, column = rimColumn(figure.x, figure.art, figure.scale, figure.flipped, 1.13);
       expect(word.placed).toEqual(column);
+      // #1361: above the head on a tall field, the word leans to the side the figure faces, unless an edge pushed it.
+      if (height >= 740 && word.left > .5 && word.right < word.field[0] - .5)
+        expect(Math.sign((word.left + word.right) / 2 - figure.x), `${width} by ${height}, caster ${caster} faces`).toBe(figure.flipped ? -1 : 1);
       const over = Math.min(word.right, column.right) - Math.max(word.left, column.left);
       expect(over).toBeGreaterThanOrEqual((word.right - word.left) / 4 - .5);
     }
@@ -217,7 +220,8 @@ test('a round\'s end plaques stand just over their own creature\'s head', async 
 // #1366: on a short screen the row above hangs its captions where the front row's heads end, and a front-row plaque lay
 // on them (390 by 520, 320 by 480). It comes down onto its own creature's head instead. A docked sheet opens only once
 // the round's end is read: no plaque is left over its shortened field.
-const read = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0;
+// Two boxes nearer than `margin` px: the plaques keep 2 px off a caption (plaqueClearance), half a pixel left to rounding.
+const read = (a, b, margin = 0) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > -margin && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -margin;
 for (const [width, height] of [[390, 520], [320, 480], [844, 390], [320, 568], [390, 844]]) test(`a round's end plaque covers no other creature's caption at ${width} by ${height}, and none stays over a docked sheet's field`, async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the sizes are set one by one');
   test.setTimeout(60000);
@@ -236,13 +240,15 @@ for (const [width, height] of [[390, 520], [320, 480], [844, 390], [320, 568], [
   const creatures = await page.locator('#actor-layer .creature').evaluateAll(nodes => nodes.map(node => ({ id: node.dataset.creature,
     chips: [...node.querySelectorAll(':scope > .creature-effect .effect-chip')].map(chip => chip.getBoundingClientRect().toJSON()),
     // What each part of a caption draws, not its block: a name's block is as wide as the creature's column.
-    parts: [...node.querySelectorAll('.caption > :not(.unseen)')].map(part => { const range = document.createRange(); range.selectNodeContents(part); return range.getBoundingClientRect().toJSON(); })
+    parts: [...node.querySelectorAll('.caption > :not(.unseen)')].map(part => {
+      if (part.matches('.health-track')) return part.getBoundingClientRect().toJSON();
+      const range = document.createRange(); range.selectNodeContents(part); return range.getBoundingClientRect().toJSON(); })
       .filter(box => box.width && box.height) })));
   const covered = creatures.flatMap(one => one.chips.flatMap(chip => creatures.filter(other => other.id !== one.id)
-    .filter(other => other.parts.some(part => read(chip, part))).map(other => `${one.id} over ${other.id}'s caption`)));
+    .filter(other => other.parts.some(part => read(chip, part, 1.5))).map(other => `${one.id} over ${other.id}'s caption`)));
   expect(covered).toEqual([]);
   // Nor on its own caption: the plaque stands over its own name.
-  for (const one of creatures) for (const chip of one.chips) expect(one.parts.filter(part => read(chip, part)), `creature ${one.id}`).toEqual([]);
+  for (const one of creatures) for (const chip of one.chips) expect(one.parts.filter(part => read(chip, part, 1.5)), `creature ${one.id}`).toEqual([]);
   await page.screenshot({ path: info.outputPath(`round-end-plaques-${width}x${height}.jpg`), type: 'jpeg', quality: 85 });
   // The round's end read, the mutation sheet docks under the field: its plaques are gone with the reading.
   await page.locator('#playback-next').click(); await page.clock.runFor(400);

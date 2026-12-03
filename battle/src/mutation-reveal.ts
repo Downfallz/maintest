@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { crestSpot } from '../../table/battle-layout.js';
-import type { MutationRevealMarker, Placement, SceneFrame } from './types';
+import type { CaptionBox, MutationRevealMarker, Placement, SceneFrame } from './types';
+
+export type CrestCovers = { covering: string[]; boxes: Record<string, CaptionBox> };
 
 const INK = '#ece9dc';
 const GOLD = '#eac88e';
@@ -47,10 +49,11 @@ export class MutationReveal {
 
   /**
    * Place the crests, and say which of them stand on their own creature's name: the page hides that name while they
-   * stand (docs/art/storyboards/movement.md, "A mutation's crest"; the owner, 2026-12-03).
+   * stand (docs/art/storyboards/movement.md, "A mutation's crest"; the owner, 2026-12-03). With them, where each crest
+   * stands in the field's pixels, its pointer included.
    */
-  present(cue: SceneFrame['reveal'], homes: Map<string, Placement>, reduced: boolean): string[] {
-    const covering: string[] = [];
+  present(cue: SceneFrame['reveal'], homes: Map<string, Placement>, reduced: boolean): CrestCovers {
+    const covering: string[] = [], boxes: Record<string, CaptionBox> = {};
     const key = JSON.stringify([cue?.round, cue?.markers]);  // the inset moves crests, it never rebuilds them
     const fresh: Phaser.GameObjects.Container[] = [];
     if (key !== this.key) {
@@ -82,12 +85,15 @@ export class MutationReveal {
       crest.setScale(scale).setAlpha(1);
       // The container's centre is its plate's: the pointer hangs 6 px under it, inside its height.
       crest.setVisible(true).setPosition(spot.x, spot.y - 3 * scale);
-      const name = cue?.names?.[id], half = crest.width * scale / 2, tall = crest.height * scale / 2;
-      if (name && Math.min(spot.x + half, name.right) > Math.max(spot.x - half, name.left) && Math.min(spot.y + tall, name.bottom) > Math.max(spot.y - tall, name.top)) covering.push(id);
+      const half = crest.width * scale / 2, tall = crest.height * scale / 2;
+      boxes[id] = { left: spot.x - half, top: spot.y - 3 * scale - tall, right: spot.x + half, bottom: spot.y - 3 * scale + tall };
+      const name = cue?.names?.[id];
+      const box = boxes[id];
+      if (name && Math.min(box.right, name.right) > Math.max(box.left, name.left) && Math.min(box.bottom, name.bottom) > Math.max(box.top, name.top)) covering.push(id);
       if (!reduced && fresh.includes(crest)) {
         this.scene.tweens.add({ targets: crest, alpha: { from: 0, to: 1 }, scale: { from: scale * .82, to: scale }, duration: 260, ease: 'Back.Out' });
       }
     }
-    return covering;
+    return { covering, boxes };
   }
 }

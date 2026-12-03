@@ -818,7 +818,7 @@ bake the drawing to a texture first, or filter a container.
   canvas's, but keep the same rule for the field's edges: whole inside it, shifted sideways
   ([a turnover's plaques](storyboards/movement.md#a-turnovers-plaques)). On a short stage, where a plaque would lie on
   another creature's caption, it comes down onto its own creature's head or slides aside a little: the one place a
-  label covers a silhouette, its own creature's, and only rather than another's words (#1366). A mutation's crest
+  label covers a silhouette, its own creature's, and only where it would otherwise cover another creature's words (#1366). A mutation's crest
   keeps the same rule ([a mutation's crest](storyboards/movement.md#a-mutations-crest), #1375). M2 of
   `docs/art/match-frame-follow-ups-plan.md` builds both. M3 stands them 4 px over the creature's head as the scene draws
   it (`figureHead` in `table/battle-art.js`, given with each place the scene lays out). Where the stage is too short to

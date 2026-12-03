@@ -238,7 +238,8 @@ function refuseConflicts(options, film) {
   if (film.at && (film.interval !== undefined || film.frames !== undefined)) throw new Error('--at names every frame: it goes with no --interval and no --frames.');
   if (film.speed !== undefined && ![0.5, 1, 2].includes(film.speed)) throw new Error('--speed is 0.5, 1 or 2, as the page offers.');
   if (film.interval !== undefined && film.interval % FILM_TICK_MS !== 0) throw new Error(`--interval is a multiple of ${FILM_TICK_MS} ms.`);
-  if (options.field && options.field > options.viewport.height) throw new Error('--field is no taller than the viewport.');
+  // The bench's header takes 56 px above the field (setFieldHeight): a taller field would run off the picture.
+  if (options.field && options.field > options.viewport.height - 56) throw new Error('--field is no taller than the viewport less the bench\'s 56 px header.');
   if (options.out?.endsWith('.png') && (options.all || options.spells.length > 1)) throw new Error('--out names a folder when several effects are filmed.');
 }
 
