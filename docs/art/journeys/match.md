@@ -400,7 +400,8 @@ added, and one sentence is taken away (`targets`, below). The docked sheets keep
   the bar beside a sheet also loses its tools. On `mutation-tree` and `tempo-sheet` it ends at Help and Settings is
   pushed under the sheet. On `spell-choice` it ends at `History · 12 new`. This is read on the sheet: the measures count
   no control that is out of view. **Decision: held sideways, the round's bar keeps the whole width, and a side sheet
-  docks under it**, from the bar's foot to the screen's. The menu and the account stay in the 104 px the bar keeps
+  docks under it**, from the bar's foot to the screen's. Settled by the owner on 2026-12-03, over the menu hidden
+  behind the sheet. The menu and the account stay in the 104 px the bar keeps
   at its right end. They are never over a sheet, and while a sheet is docked they and their count are one tap away.
   The order row keeps its width beside the sheet, as today. This option was chosen over the menu hidden behind the
   sheet, as under 1200 px on a taller screen (F5), for three reasons: the bar's tools no longer move when a sheet docks
@@ -413,18 +414,21 @@ added, and one sentence is taken away (`targets`, below). The docked sheets keep
   change (the bar, the order row, the field, the sheet). The menu and the account are reached by the keyboard while a
   sheet is docked, and open above it (z-index 13, as today). Each is still 44 px. **Cost**: the side sheet is 46 px
   shorter: 344 px at 844 by 390 and 274 px at 568 by 320. On the pick at 568 the tree's paintings, already cut at the
-  sheet's foot, move below the fold, and the tree scrolls. Close and Confirm choice stay at the sheet's foot
+  sheet's foot, move below the fold, and the tree scrolls. The film after the build shows the same at 844: only the
+  paintings' tops are in view, and `Brute`, `Warped` and `Predator` are below the fold. Close and Confirm choice stay at the sheet's foot
   ([The turn's end always in view](../ux-craft.md#the-turns-end-always-in-view)).
 - **The docked captions wrap (#1390).** Today, at 844, the tag reads `MUTATION` / `TREE` and `CHOOSING` / `TEMPO`, and
   its second line lies on Creature 1's figure. At 568, `CHOOSING` / `TEMPO` lies on Creature 4's health in the row
   above. `MUTATION TREE` is one line there, but it starts at the field's left edge and not over its figure. Undocked at
   568, the names wrap (`Creature` / `2`, `Creature` / `4`) on `upkeep`, `order-of-play` and `round-end`. Read in the
   code: the phone's compact captions, with the name on one line and the tag on one line centred on its figure, are
-  written for portrait under 760 px only. **Decision: a window held sideways takes the phone's compact captions**, as
-  M7 gave them to a tablet held upright. A name is on one line. A tag is on one line, on the creature in hand alone,
-  centred on its figure. A docked caption shows the name, the health, and the defense when it is above zero. Where
-  centring would take the tag across the field's edge (Creature 1, in the left column at 568), the tag stays inside
-  the field, off-centre by the amount it would cross (see **Left**). **Measure**: on `mutation-tree`, `tempo-sheet` and
+  written for portrait under 760 px only. **Decision, as built: held sideways, a docked tag takes the phone's rule
+  alone**: one line, on the creature in hand, centred on its figure. Where centring would take it across the field's
+  edge (Creature 1, in the left column at 568), the tag stays inside the field, off-centre by the amount it would
+  cross (`keepTagsInside` in `battle/src/live.ts`, see **Left**). The names keep their normal caption. The brief first
+  asked for the whole compact caption sideways, as M7 gave it to a tablet held upright; built, it cut every name at
+  844 to `Creatur…`, so it was not kept. The cost of that choice is that names still break over two lines at 568
+  (below, "Built, and read against the film"). **Measure**: on `mutation-tree`, `tempo-sheet` and
   `second-round`, at 844 and 568, the tag reads on one line and lies on no caption. No name breaks over two lines at
   568. The smallest text stays 11 px, with 0 words under it, as today
   ([Readable text](../ux-craft.md#readable-text)). **Less motion**: none to reduce. **Accessibility**: the tag is
@@ -470,17 +474,53 @@ added, and one sentence is taken away (`targets`, below). The docked sheets keep
   lines, so its height does not change and the shift stays 0.01 and 0.02. **Less motion**: none to reduce.
   **Accessibility**: the reading button says the same words, in the same order. **Cost**: none.
 
+**Built, and read against the film.** What the pass built: held sideways and signed in, the docked side sheets
+(spell, mutation, tempo) start at the bar's foot (top 46 px), and the bar keeps its whole width with the menu and the
+account in its last 104 px. The docked tag is one line, centred, held inside the field. Under 620 px wide held
+sideways, the frame takes the short landscape rows (46, 44, the field, 86; 108 on `targets`), the targets dock in two
+columns, Skip all stands beside Next, and a target's pill holds 11em. The estimate's prompt to pick is marked
+(`data-asks`) and not drawn held sideways. The opponent's label gives way to the upkeep's chips held sideways. The
+eyebrow's count is written with no-break spaces (`· N more`). Filmed again on the same machine and session, at 844,
+568 and 320. What the film proves, against the measures above:
+
+- `blocked` is empty at 568 (it was 5 presses by script). axe finds nothing on `second-round` at 568.
+- Overlaps: `mutation-tree` 2 to 0 at both widths. `tempo-sheet` 1 to 1 at 844 and 2 to 1 at 568: the 1 left is the
+  sheet's own, as at 320, and not the menu's; the brief's 0 was wrong. `spell-choice` 4 to 2, its faces' (i) buttons,
+  as at 320. `targets` at 568 3 to 0.
+- Words on `targets`: 131 to 123 at 844, 130 to 122 at 568, 8 fewer each, as the brief said.
+- The menu and the account are never over a sheet; `Pass remaining picks` and the spell sheet's × read whole; at 568
+  the bar shows Help and Settings on every docked screen.
+- The eyebrow at 320 reads `OPPONENT'S ACTION ·` / `1 MORE` and `ROUND SUMMARY ·` / `1 MORE`; at 844 and 568 it is
+  one line on `round-end`.
+- The shift is not under 0.1: 0.05, 0.08 by `second-round` and 0.16 by `round-end` at 844 (was 0.13 and 0.30);
+  0.02, 0.17 and 0.48 at 568 (was 0.20 and 0.57); 320 unchanged at 0.02. Most of it arrives between `second-round`
+  and `round-end`. As written above, it joins #1363; its sources are not yet named.
+- Still wrong on the film (the critique's changes): the Mutation Tree's title lies under `Full Mutation Tree` at 844
+  and 568 (it did before the pass too; the overlaps do not count text under a button). The estimate on `targets` is
+  cut at its foot again, now on its caveat (`Estimate before caps and stacking. A critical…`), at both widths. At 568
+  on `targets`, Creature 3's pill lies under the order row and Creature 3's and 6's names are cut at the field's top;
+  Creature 2's and 1's pills lie on their names. On `second-round` at 568 the tag `CHOOSING TEMPO` lies on Creature
+  4's health, and at both widths Creature 1's defense, on its own row, pushes its name up under the tag. At 568 names
+  still break (`Creature` / `2`) and a creature's button is 43.99 px wide on `order-of-play`, `result-read` and
+  `round-end`; tempo badges and `Defense Buff ends` lie on names there. On `upkeep` at 568 the field is still about 88
+  px under the upkeep's card, with the `+2` chips on the names; at 844 Creature 2's `+2` lies on `YOUR TEAM`.
+- Not the same screen: at 568 the walk after the build reached `order-of-play` with two turns already played, and its
+  `result-read` is Creature 4's Pummel with `OK`, not Creature 5's Strike with `Next`. The eyebrow and the card on
+  `result-read` at 568 are not compared until the walk is filmed again.
+
 Left, for the owner, from this pass:
 
-- **The bar over the whole width** costs the side sheet 46 px held sideways: at 568 by 320 the Mutation Tree's
-  paintings move below the fold. The other way is the menu and the account hidden behind a docked sheet, as under
-  1200 px on a taller screen, until Close or confirm brings them back. With it, the sheet keeps the full height, the
-  bar's tools move at each dock (shift), and at 568 Help and Settings need their own room beside the sheet.
+- **The bar over the whole width**: settled by the owner on 2026-12-03. It costs the side sheet 46 px held sideways:
+  on the Mutation Tree's pick the paintings move below the fold, at 568 and, the film shows, at 844 too.
 - **A tag held inside the field**, off-centre by what it would cross, chosen here where M7 left it open. The other way
   is a tag always centred, which crosses the edge on a left column.
 - **The estimate's prompt not drawn held sideways.** A player loses `Select a legal target to preview its effects.`
   there and reads the heading's count and the pills.
-- **The shift past 0.1**, if it is: #1363's, as at 1280, a decision on captions that keep their width.
+- **The shift past 0.1**: it is, 0.16 at 844 and 0.48 at 568 by `round-end`. It joins #1363, as at 1280, a decision
+  on captions that keep their width; the walk's layout-shift entries between `second-round` and `round-end` name its
+  sources first.
+- **Names held sideways at 568**: the compact caption cut every name at 844, so names keep their normal caption and
+  break over two lines at 568. A name on one line, centred on its figure as the tag is, is the next thing to try.
 - **Not seen**: a beat at full speed, a screen reader, a real phone in a hand. A window 501 to 520 px tall is also not
   seen. Read in the code, a side sheet docks there and the header is not the short one; the walk films neither. The
   1 target under 44 px in Help and the 3 in Settings are known at every width, and are not this pass's.

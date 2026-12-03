@@ -2457,6 +2457,17 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
   .battle-page[data-home="member"]:has(#combat-dialog[open], #planning-dialog:is([data-kind="Evolution"],[data-kind="Speed"],[data-kind="TieOrder"])[open]) #battle .hud-top {
     margin-right: 0; padding-right: 104px;
   }
+  /* A name on one line, centred on its figure, its box wider than the button on both sides: at 568 px `Creature` /
+     `2` stood two lines tall and lay on the chips and pills of the row above (#1391). */
+  #battle .creature-name { margin-inline: -40px; white-space: nowrap; }
+  /* YOUR TEAM gives way to the upkeep's chips too, as the opponent's label does: a `+2` lay on it at 844. */
+  #battle:has(.creature-effect:not([hidden])) .team-label.ally { visibility: hidden; }
+  /* The upkeep's card on one row: its title and line, then Continue, Details and History beside them, so the field
+     above keeps its room (#1391: about 88 px at 568). */
+  #upkeep-dialog[open] { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  #upkeep-dialog .upkeep-header { flex: 1 1 0; min-width: 0; padding-bottom: 6px; }
+  #upkeep-dialog .upkeep-tools { flex: none; padding: 6px 16px 0 0; }
+  #upkeep-dialog .upkeep-scroll { flex-basis: 100%; }
   /* The estimate's prompt to pick is not drawn in this room: the heading's count and each target's pill say it. */
   .target-preview .target-note[data-asks="true"] { display: none; }
 }
