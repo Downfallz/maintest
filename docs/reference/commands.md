@@ -1304,8 +1304,9 @@ the words shown, the filled actions, the pictures (`<img>`, CSS backgrounds, the
 twice the size they are drawn), the smallest text and the words under 11 px, the targets under 44 and under
 24 px (each under 44 px named in `targets.named` by its tag, id, name and size, rounded down), the controls that overlap, what still animates at rest, the layout's shift, and the WCAG 2.2 AA rules
 axe finds failing. On a screen that lays words on a scene's head or ground, the line also has `contrast`: the boxes
-of text in view (cut to every box that scrolls or clips them, less those another layer covers, #1387), the lowest ratio against the lightest pixel under them once the words are hidden, and how many
-fall under 4.5:1, each named in `contrast.named` by its text and its ratio (`scripts/ux/contrast.mjs`). Neither
+of text in view (each cut to the ancestors that scroll or clip it, the part another layer covers left out, #1387),
+the lowest ratio against the lightest pixel under them once the words are hidden, and how many fall under 4.5:1,
+each named in `contrast.named` by its text and its ratio (`scripts/ux/contrast.mjs`). Neither
 `named` is written when nothing is under. A box under 4.5:1 is counted, as a target under 44 px is; it does
 not stop the walk. Two walks of one journey give the same lines (`studio/browser/table.journey.js`), the shift aside: it
 moves by a hundredth with the order a page's parts arrive in, and is read on the slow phone by `--paint`. A picture

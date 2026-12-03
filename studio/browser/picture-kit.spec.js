@@ -257,7 +257,7 @@ test('a lazy ground out of view is not waited for, and lays no words on the scre
 });
 
 // #1387: the measure reads only words a player sees. A scene's words scrolled out of a box that clips them, or under
-// another layer, are not on the screen: read against the pixels of what covers them, they count as under the floor.
+// another layer, are not on the screen, and were read all the same: under a layer, against the pixels that cover them.
 test('words scrolled out of a box that clips them are not read', async ({ page }) => {
   const { measureContrast } = await import('../../scripts/ux/contrast.mjs');
   await open(page);
@@ -300,4 +300,26 @@ test('words under another layer are not read against the pixels of what covers t
     Object.assign(card.style, { top: `${title.top - 2}px`, height: `${title.height + 4}px` });
   });
   expect((await measureContrast(page)).named.map(one => one.text)).toEqual(['Friends']);
+});
+
+test('a line partly under another layer is read only where it shows', async ({ page }) => {
+  const { measureContrast } = await import('../../scripts/ux/contrast.mjs');
+  await open(page);
+  await addScene(page, 'head');
+  expect((await measureContrast(page)).under).toBe(0);
+  const cover = rect => page.evaluate(([left, top, width, height]) => {
+    const card = document.getElementById('kit-card') ?? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'kit-card' }));
+    card.style.cssText = `position: fixed; left: ${left}px; top: ${top}px; width: ${width}px; height: ${height}px; background: #fff; z-index: 5;`;
+  }, rect);
+  const words = await page.evaluate(() => {
+    const one = document.querySelector('#kit-scene > .scene-words').getBoundingClientRect(), title = document.querySelector('#kit-scene h2').getBoundingClientRect();
+    return { left: one.left, top: one.top, width: one.width, height: one.height, title: { top: title.top, height: title.height } };
+  });
+  // Over the left part of every line, and over the top of the title alone: what shows of each line is on its scrim.
+  await cover([words.left, words.top, words.width * 0.4, words.height]);
+  expect((await measureContrast(page)).under, 'the left of each line covered').toBe(0);
+  await cover([0, words.title.top, 2000, words.title.height * 0.4]);
+  const topCovered = await measureContrast(page);
+  expect(topCovered.under, 'the top of the title covered').toBe(0);
+  expect(topCovered.texts, 'the eyebrow is still read').toBeGreaterThanOrEqual(1);
 });

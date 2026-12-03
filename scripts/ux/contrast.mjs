@@ -98,24 +98,37 @@ export function clippedInPage(node, room) {
 }
 
 /**
- * Runs in the page: whether any of five points along the middle of a box shows its scene, or another layer covers
- * them all (#1387). A point shows the scene when the topmost element there is the scene, inside it or holds it. A
- * layer that lets the pointer through (`pointer-events: none`, a veil or a vignette) is not seen as covering it.
+ * Runs in the page: the parts of a box that show its scene, as rectangles (#1387). The box is cut in eight slices
+ * across; a slice is kept when each of nine points on it (its two edges and its middle, at a quarter, half and three
+ * quarters of the line's height, inside its leading) shows the scene, and kept slices side by side are one part. A point shows the scene when
+ * the topmost element there is the scene, inside it or holds it. A layer that lets the pointer through
+ * (`pointer-events: none`, a veil or a vignette) is not seen as covering it. An empty list: the box is covered.
  */
-export function shownInPage(box, scene) {
-  const y = box.top + box.height / 2;
-  return [0.1, 0.3, 0.5, 0.7, 0.9].some(share => {
-    const hit = document.elementFromPoint(box.left + box.width * share, y);
+export function shownPartsInPage(box, scene) {
+  const SLICES = 8, inset = 0.5;
+  const shows = (x, y) => {
+    const hit = document.elementFromPoint(x, y);
     return !hit || scene.contains(hit) || hit.contains(scene);
-  });
+  };
+  const rows = [0.25, 0.5, 0.75].map(share => box.top + box.height * share);
+  const parts = [];
+  for (let slice = 0; slice < SLICES; slice++) {
+    const left = box.left + (box.width * slice) / SLICES, right = box.left + (box.width * (slice + 1)) / SLICES;
+    const seen = [left + inset, (left + right) / 2, right - inset].every(x => rows.every(y => shows(x, y)));
+    if (!seen) continue;
+    const last = parts.at(-1);
+    if (last && Math.abs(last.left + last.width - left) < 0.01) last.width = right - last.left;
+    else parts.push({ left, top: box.top, width: right - left, height: box.height });
+  }
+  return parts;
 }
 
 /**
  * Runs in the page: the boxes of the shown text in one scene's words, cut to the scene's room and to every ancestor
- * of the text that clips it, less those another layer covers. Overflow does not clip a range's rectangles: the part
+ * of the text that clips it, each with the parts of it no other layer covers; a box wholly covered is left out. Overflow does not clip a range's rectangles: the part
  * outside its scene is not on the painting, nor the part scrolled out of a board (#1387).
  */
-export function wordBoxesInPage(words, inside, { cutBox, colourBytesInPage, clippedInPage, shownInPage }) {
+export function wordBoxesInPage(words, inside, { cutBox, colourBytesInPage, clippedInPage, shownPartsInPage }) {
   const boxes = [];
   const scene = words.parentElement;
   const walker = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
@@ -127,8 +140,8 @@ export function wordBoxesInPage(words, inside, { cutBox, colourBytesInPage, clip
     const room = clippedInPage(node.parentElement, inside);
     const range = document.createRange();
     range.selectNodeContents(node);
-    boxes.push(...[...range.getClientRects()].map(rect => ({ ...cutBox(rect, room), colour, text }))
-      .filter(box => box.width > 1 && box.height > 1 && shownInPage(box, scene)));
+    boxes.push(...[...range.getClientRects()].map(rect => cutBox(rect, room)).filter(box => box.width > 1 && box.height > 1)
+      .map(box => ({ ...box, parts: shownPartsInPage(box, scene), colour, text })).filter(box => box.parts.length));
   }
   return boxes;
 }
@@ -154,7 +167,7 @@ export async function sceneTextInPage(kit) {
 }
 
 /** The expression that runs sceneTextInPage in a page with its helpers: page.evaluate sends one function's text. */
-export const SCENE_TEXT = `(${sceneTextInPage})({ cutBox: ${cutBox}, colourBytesInPage: ${colourBytesInPage}, wordBoxesInPage: ${wordBoxesInPage}, clippedInPage: ${clippedInPage}, shownInPage: ${shownInPage} })`;
+export const SCENE_TEXT = `(${sceneTextInPage})({ cutBox: ${cutBox}, colourBytesInPage: ${colourBytesInPage}, wordBoxesInPage: ${wordBoxesInPage}, clippedInPage: ${clippedInPage}, shownPartsInPage: ${shownPartsInPage} })`;
 
 const HIDDEN = 'ux-contrast-hidden';
 
@@ -181,18 +194,19 @@ export function hideSceneWordsInPage({ hide, id }) {
   document.head.append(style);
 }
 
-/** Runs in the page: the pixels of each box of a screenshot (base64 PNG), at the screen's density. */
+/** Runs in the page: the pixels of each box of a screenshot (base64 PNG), at the screen's density: of its parts when it has them. */
 export async function boxPixelsInPage({ png, boxes }) {
   const bytes = Uint8Array.from(atob(png), char => char.codePointAt(0));
   const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
   const canvas = new OffscreenCanvas(bitmap.width, bitmap.height), pen = canvas.getContext('2d', { willReadFrequently: true });
   pen.drawImage(bitmap, 0, 0);
   const scale = bitmap.width / document.documentElement.clientWidth;
-  return boxes.map(box => {
-    const x = Math.floor(box.left * scale), y = Math.floor(box.top * scale);
-    const w = Math.max(1, Math.min(bitmap.width - x, Math.ceil(box.width * scale))), h = Math.max(1, Math.min(bitmap.height - y, Math.ceil(box.height * scale)));
+  const read = part => {
+    const x = Math.floor(part.left * scale), y = Math.floor(part.top * scale);
+    const w = Math.max(1, Math.min(bitmap.width - x, Math.ceil(part.width * scale))), h = Math.max(1, Math.min(bitmap.height - y, Math.ceil(part.height * scale)));
     return Array.from(pen.getImageData(x, y, w, h).data);
-  });
+  };
+  return boxes.map(box => (box.parts ?? [box]).flatMap(read));
 }
 
 /** The contrast of a screen's words on its paintings, or null when it lays none. `page` is a Playwright page. */
