@@ -874,8 +874,8 @@ the store cannot open or keep is 503 `Lobby.Unavailable`. A relay that is out is
 | `GET /api/sessions/<id>/export`, `POST /api/sessions/export` | operator | Sessions as a zip `train-clone` reads. |
 | `GET /api/tables/<id>/diagnosis`, `POST .../diagnosis/replay`, `.../diagnosis/hidden`, `.../diagnosis/turn` | operator | A table's diagnosis (scenarios plan, S5b). |
 | `POST /api/tables/<id>/void` | operator | Voids a match with a reason (ADR 0176). |
-| `GET /api/admin/overview` | operator | The numbers at a glance. |
-| `GET /api/admin/players?q&sort&page`, `GET /api/admin/players/<id>`, `POST .../sign-out`, `POST .../rename`, `DELETE .../<id>`, `POST`/`DELETE .../<id>/suspension` | operator | Players (ADR 0174, ADR 0178). |
+| `GET /api/admin/overview` | operator | The numbers at a glance; `players.unread` counts the accounts whose document cannot be read. |
+| `GET /api/admin/players?q&sort&page`, `GET /api/admin/players/<id>`, `POST .../sign-out`, `POST .../rename`, `DELETE .../<id>`, `POST`/`DELETE .../<id>/suspension` | operator | Players (ADR 0174, ADR 0178). The list answers `unread`; a store out of service answers 503 `Players.Unavailable` on a read, `Players.StoreFailed` on a change (#1346). |
 | `GET /api/admin/jobs/tend?page`, `GET /api/admin/jobs/tend/<id>`, `POST /api/admin/jobs/tend` | operator | Tending runs, and a pass now (ADR 0162). |
 | `GET /api/admin/jobs/turns`, `POST /api/admin/jobs/turns/requeue`, `POST .../drop` | operator | Bot turns' queues and dead letters. |
 | `GET /api/admin/jobs/notices` | operator | The notices' queues, and what the worker sent, had refused and found gone, for each kind, today and over 7 days (N6). |

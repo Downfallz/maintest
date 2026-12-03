@@ -104,8 +104,9 @@ public sealed class DiscordSignInTests : IDisposable
 
     /// <summary>
     /// The revocation runs on its own patience, not the sign-in's (#1335): half the patience passes before it is asked,
-    /// and the rest while it waits, so the sign-in's has run out and the revocation's has not. Handed the sign-in's, it
-    /// would be cancelled there, which the sign-in swallows, so only what Discord saw tells the two apart.
+    /// and the rest while it waits, so the sign-in's has run out and the revocation's has not, and Discord still answers
+    /// it. Handed the sign-in's, it is cancelled there and the sign-in fails; the test above sees that too, when both
+    /// patiences run out at once, but not a revocation that waits on a patience it did not start.
     /// </summary>
     [Fact]
     public async Task The_revocation_is_not_cut_short_when_the_sign_ins_own_patience_runs_out()

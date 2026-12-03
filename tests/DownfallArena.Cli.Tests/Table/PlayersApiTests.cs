@@ -138,6 +138,7 @@ public sealed class PlayersApiTests : IDisposable
         var store = Substitute.For<IAccountStore>();
         store.ListIdsAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyList<AccountId>>(_ => throw new IOException("The disk at D:\\secret is gone."));
         var said = new List<string>();
+        // The sheet reads its account from the working store, then the directory's listing, which is the call that fails.
         var players = new PlayersApi(new PlayerDirectory(store, accounts.Activity!, _results, _clock), accounts, _results) { Said = said.Add };
 
         var list = await players.HandleAsync("GET", PlayersApi.Prefix, "", null, "op");
@@ -147,7 +148,31 @@ public sealed class PlayersApiTests : IDisposable
         Json(list).GetProperty("error").GetString().ShouldBe("Players.Unavailable");
         Json(sheet).GetProperty("error").GetString().ShouldBe("Players.Unavailable");
         Json(list).GetProperty("message").GetString()!.ShouldNotContain("secret");
+        said.Count.ShouldBe(2);
         said.ShouldAllBe(line => line.StartsWith("  The players could not be read: ", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A write the store fails is not called a failed read: it may be partly done, so the operator is told to open the
+    /// player again, and the console names the route and the operator (#1346).
+    /// </summary>
+    [Fact]
+    public async Task A_store_out_of_service_during_a_change_says_it_may_be_partly_done_and_names_the_route()
+    {
+        var store = Substitute.For<IAccountStore>();
+        store.FindAsync(Arg.Any<AccountId>(), Arg.Any<CancellationToken>()).Returns<Account?>(_ => throw new IOException("The disk is gone."));
+        var accounts = new AccountApi(new AccountRegistry(store, _clock), new AccountSessions(await _store.SessionKeyAsync(Cancel), _clock), AccountsMode.Development)
+        {
+            Activity = new AccountActivityLog(_activity, _clock),
+        };
+        var said = new List<string>();
+        var id = AccountId.New();
+
+        var answer = await Players(accounts, said.Add).HandleAsync("POST", $"{PlayersApi.Prefix}/{id.Value}/sign-out", "", null, "op");
+
+        answer.Status.ShouldBe(503);
+        Json(answer).GetProperty("error").GetString().ShouldBe("Players.StoreFailed");
+        said.ShouldHaveSingleItem().ShouldStartWith($"  Players: POST {PlayersApi.Prefix}/{id.Value}/sign-out by op: the store failed, so it may be partly done: ");
     }
 
     [Fact]

@@ -80,10 +80,16 @@ internal sealed class PlayersApi
         {
             return Problem(400, "Players.BadRequest", "The request is not valid JSON.");
         }
-        catch (Exception failure) when (TableRegistry.StoreFails(failure))
+        catch (Exception failure) when (TableRegistry.StoreFails(failure) && method == "GET")
         {
             Said($"  The players could not be read: {Hosting.HttpHost.OneLine(failure)}");
             return Problem(503, "Players.Unavailable", "The players could not be read just now. Try again in a moment.");
+        }
+        catch (Exception failure) when (TableRegistry.StoreFails(failure))
+        {
+            // A change the store failed may be partly done: never called a failed read, and the line names what was asked.
+            Said($"  Players: {method} {path} by {operatorName}: the store failed, so it may be partly done: {Hosting.HttpHost.OneLine(failure)}");
+            return Problem(503, "Players.StoreFailed", "The store did not answer, so the change may be partly done. Open the player again before you try again.");
         }
     }
 
