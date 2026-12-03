@@ -319,28 +319,28 @@ internal sealed class TableServer : IDisposable
         if (AccountApi.Names(path))
         {
             return _accounts is null
-                ? StudioResponse.OfProblem(404, "Account.Off", "Players do not sign in to this game (--accounts off).")
+                ? StudioResponse.OfProblem(404, AccountsOff, "Players do not sign in to this game (--accounts off).")
                 : await _accounts.HandleAsync(method, path, body, account);
         }
 
         if (FriendsApi.Names(path))
         {
             return _friends is null
-                ? StudioResponse.OfProblem(404, "Account.Off", "Players do not sign in to this game (--accounts off), so nobody has friends here.")
+                ? StudioResponse.OfProblem(404, AccountsOff, "Players do not sign in to this game (--accounts off), so nobody has friends here.")
                 : await _friends.HandleAsync(method, path, body, account);
         }
 
         if (LeaderboardApi.Names(path))
         {
             return _leaderboard is null
-                ? StudioResponse.OfProblem(404, "Account.Off", "The game keeps no ladder: players do not sign in here (--accounts off).")
+                ? StudioResponse.OfProblem(404, AccountsOff, "The game keeps no ladder: players do not sign in here (--accounts off).")
                 : await _leaderboard.HandleAsync(method, account);
         }
 
         if (StatsApi.Names(path))
         {
             return _stats is null
-                ? StudioResponse.OfProblem(404, "Account.Off", "The game keeps no statistics: players do not sign in here (--accounts off).")
+                ? StudioResponse.OfProblem(404, AccountsOff, "The game keeps no statistics: players do not sign in here (--accounts off).")
                 : await _stats.HandleAsync(method, account);
         }
 
@@ -465,6 +465,9 @@ internal sealed class TableServer : IDisposable
     private static bool NamedBeforeTheTables(string path) =>
         AccountApi.Names(path) || FriendsApi.Names(path) || LeaderboardApi.Names(path) || StatsApi.Names(path)
         || ScenariosApi.Names(path) || FeedbackApi.Names(path) || AdminApi.Names(path) || path.StartsWith(LobbyApi.Prefix, StringComparison.Ordinal);
+
+    /// <summary>The code of a route that needs accounts on a host where players do not sign in.</summary>
+    private const string AccountsOff = "Account.Off";
 
     /// <summary>
     /// A session page's refusal, as one line of text: the page is opened by navigation and its words are read in the tab,
