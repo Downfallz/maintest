@@ -19,9 +19,10 @@ test('the targets under 44 px are named with their size, and a screen with none 
   expect(targets.under).toBe(3);
   expect(targets.named).toEqual(['button "Next round" 120x30', 'button "Close the window" 32x32', 'a#rules-link 120x20']);
 
-  // A size a hair under is written as it was read, not rounded up to the floor it misses.
-  await page.evaluate(() => { document.querySelector('button').style.height = '43.75px'; });
-  expect((await read()).targets.named[0]).toBe('button "Play" 120x43.75');
+  // A size a hair under is written rounded down, never up to the floor it misses: #1370's rising window read a 44 px
+  // button at 43.99997 px. A layout rounds a CSS height to 1/64 px, so the hair is drawn by a transform.
+  await page.evaluate(() => { Object.assign(document.querySelector('button').style, { height: '44px', transform: 'scaleY(0.9999993)' }); });
+  expect((await read()).targets.named[0]).toBe('button "Play" 120x43.99');
 
   await page.setContent('<button style="width: 48px; height: 48px">Go</button>');
   expect((await read()).targets).toEqual({ all: 1, under: 0, tiny: 0 });

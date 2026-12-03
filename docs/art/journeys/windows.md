@@ -476,10 +476,10 @@ None.
   of the line should wrap whole, the number with its noun (#1374). The line over a painting: every text of the
   band reads on its scrim at 320, yet the measure still counts 2 under the floor (lowest 1.01; none at 390, 700 or
   1280 px). The measure now names the texts it counts (#1379). The walk of 2026-12-03 names them at 320: `Brute`
-  (2.82) and `Not started` (1.01), the words of the Brute column's head in the board under the band, not the band's.
-  On the film that head is out of sight, under the card of the offered mutation: the measure cuts a box to its scene
-  and to the screen, not to what scrolls it or covers it, so it reads two words a player does not see. The page is
-  not wrong; the measure counts too much. Choose Brute at 320: met, whole in the detail's first screen.
+  (2.82) and `Not started` (1.01), the words of the Brute column's head in the board under the band, not words of the band.
+  On the film that head is out of sight, under the card of the offered mutation. The measure cuts a box to its
+  scene and to the screen. It does not cut it to what scrolls or covers it. So it reads two words a player does not
+  see. The page is not wrong; the measure counts too much (#1387). Choose Brute at 320: met, whole in the detail's first screen.
 
 ## A mutation followed back onto the field (`mutation-followed`)
 

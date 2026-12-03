@@ -57,8 +57,9 @@ export function measureInPage({ floor, target, minimum }) {
     .filter(node => shown(node) && !node.disabled && node.getAttribute('aria-disabled') !== 'true' && !node.closest('[inert]'));
   const boxes = new Map(controls.map(node => [node, node.getBoundingClientRect()]));
   // A control is named as a person finds it: its tag and id, the name it is read by, and its size as read, so a
-  // count under the floor says which control it is (#1352). A size a hair under is not rounded up to the floor.
-  const size = value => String(Math.round(value * 100) / 100);
+  // count under the floor says which control it is (#1352). A size is rounded down, so one a hair under is never
+  // written at the floor it misses: a rising window read a 44 px button at 43.99997 px (#1370).
+  const size = value => String(Math.floor(value * 100) / 100);
   const nameOf = (node, box) => {
     const words = (node.getAttribute('aria-label') ?? node.innerText ?? node.textContent ?? '').replaceAll(/\s+/g, ' ').trim();
     const said = words.length > 40 ? `${words.slice(0, 39)}…` : words;

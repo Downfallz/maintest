@@ -45,7 +45,8 @@ const floored = ratio => Math.floor(ratio * 100) / 100;
 
 /**
  * A screen's measure from the ratio of each box: how many, the lowest (rounded down), how many under 4.5:1, and,
- * given the text of each box, the texts under it with their ratio, so a reading can say which they are (#1379).
+ * given the text of each box, the texts under it with their ratio, so a reading can say which they are (#1379). A
+ * box is a line: a text on two lines under the floor is named twice, as it is counted twice.
  */
 export function contrastMeasure(ratios, texts = []) {
   if (!ratios.length) return null;

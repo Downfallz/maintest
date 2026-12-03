@@ -1,0 +1,1 @@
+- A size label "not rounded up to the floor" built with `Math.round(v*100)/100` prints 43.99997 as 44, the exact value of the issue it answers; the test probed 43.75 only. Probe the issue's own number, floor like the sibling measure (#1352, measures.mjs `size`, 2616ba1).
