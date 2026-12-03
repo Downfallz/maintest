@@ -1,0 +1,2 @@
+# code-reviewer lessons (branch fix/1399-return-line-account)
+- Before raising "the host may act for another account than the one that started a round trip", read the route: adding or removing a way to sign in posts `recent`, and `AccountApi.RecentlySignedIn` refuses it unless that proof is for the cookie's account, so a cookie changed in another tab meanwhile gets a 403, not a silent link (dismissed on e4953ed, #1399).

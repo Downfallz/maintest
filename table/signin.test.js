@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { finishCodeFlow, lobbyPath, notAdded, returnProblem } from './signin.js';
+import { takeWaysNote } from './ways.js';
 
 function page() {
   const made = new Map();
@@ -135,6 +136,43 @@ test('a player who says no at Discord while adding it goes back with Settings to
   assert.equal(outcome, 'cancelled');
   assert.equal(win.replaced, '/lobby');
   assert.equal(storage.store.get('downfall.waysNote'), 'Discord was not added.');
+});
+
+// #1399: the return page's line is for the account that started the link, not whoever signs in on the tab next.
+test('a line the return page hands over for an added way is not said to another account that signs in on the tab, and goes', async () => {
+  const storage = tab({ ...kept, next: null, purpose: 'link', account: 'a1' });
+  storage.setItem('downfall.recentSignIn', JSON.stringify({ value: 'R', at: Date.now() }));
+
+  assert.equal(await finishCodeFlow({ win: windowAt('?code=abc&state=st'), doc: page(), storage, request: async () => ({}) }), 'linked');
+
+  assert.equal(takeWaysNote(storage, 'b2'), null);
+  assert.equal(takeWaysNote(storage, 'a1'), null);
+});
+
+test('a line the return page hands over for an added way is said to the account that added it', async () => {
+  const storage = tab({ ...kept, next: null, purpose: 'link', account: 'a1' });
+  storage.setItem('downfall.recentSignIn', JSON.stringify({ value: 'R', at: Date.now() }));
+
+  await finishCodeFlow({ win: windowAt('?code=abc&state=st'), doc: page(), storage, request: async () => ({}) });
+
+  assert.equal(takeWaysNote(storage, 'a1'), 'Discord added. You can sign in with it now.');
+});
+
+test('a line the return page hands over for a way not added is not said to another account that signs in on the tab, and goes', async () => {
+  const storage = tab({ ...kept, next: null, purpose: 'link', account: 'a1' });
+
+  assert.equal(await finishCodeFlow({ win: windowAt('?error=access_denied&state=st'), doc: page(), storage, request: async () => ({}) }), 'cancelled');
+
+  assert.equal(takeWaysNote(storage, 'b2'), null);
+  assert.equal(takeWaysNote(storage, 'a1'), null);
+});
+
+test('a line the return page hands over for a way not added is said to the account that tried to add it', async () => {
+  const storage = tab({ ...kept, next: null, purpose: 'link', account: 'a1' });
+
+  await finishCodeFlow({ win: windowAt('?error=access_denied&state=st'), doc: page(), storage, request: async () => ({}) });
+
+  assert.equal(takeWaysNote(storage, 'a1'), 'Discord was not added.');
 });
 
 test('Microsoft\'s return posts its code to Microsoft\'s route with Microsoft\'s redirect', async () => {

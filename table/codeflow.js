@@ -75,14 +75,15 @@ export function authorizeUrl(provider, { clientId, redirect, state, challenge })
 
 /**
  * Leaves for the provider: keeps the state, the verifier, `next` and the purpose in the tab, then goes. The purpose is
- * `signin`, or `link` when a signed-in player adds the provider from Settings (sign-in methods plan, P4). A tab without
- * storage cannot come back signed in, so it says so rather than leaving.
+ * `signin`, or `link` when a signed-in player adds the provider from Settings (sign-in methods plan, P4); a link keeps
+ * `account`, the id of the account adding it, so the line the return page hands Settings is said to it alone (#1399).
+ * A tab without storage cannot come back signed in, so it says so rather than leaving.
  */
-export async function startCodeFlow({ provider, clientId, origin, next = null, purpose = 'signin', storage, cryptoImpl = globalThis.crypto, now = Date.now(), go }) {
+export async function startCodeFlow({ provider, clientId, origin, next = null, purpose = 'signin', account = null, storage, cryptoImpl = globalThis.crypto, now = Date.now(), go }) {
   const { verifier, challenge } = await pkcePair(cryptoImpl);
   const state = base64Url(cryptoImpl.getRandomValues(new Uint8Array(16)));
   try {
-    storage.setItem(keptKey(provider), JSON.stringify({ state, verifier, next, purpose, at: now }));
+    storage.setItem(keptKey(provider), JSON.stringify({ state, verifier, next, purpose, account, at: now }));
   } catch {
     throw new Error(`This browser keeps nothing for the page, so ${flowLabel(provider)} cannot bring you back signed in. Try another browser.`);
   }
@@ -104,20 +105,21 @@ export function takeKept(storage, provider) {
  * What a provider's return says, against what the tab kept: the code and its verifier to post, or why not. `cancelled`
  * is the player saying no at the provider; `failed` any other error it returned with; `lapsed` a return this tab did
  * not start, or started too long ago; `mismatch` a return whose state is not the one this tab sent, which is somebody
- * else's code and is never posted.
+ * else's code and is never posted. `account` is the account a link was started for, null when none was kept.
  */
 export function codeReturn(search, kept, now = Date.now()) {
   const query = new URLSearchParams(search ?? '');
   const next = typeof kept?.next === 'string' ? kept.next : null;
   // Whether the tab left to add the provider from Settings (P4), so the return page speaks of adding, not signing in.
   const link = kept?.purpose === 'link';
+  const account = typeof kept?.account === 'string' && kept.account ? kept.account : null;
   // The player saying no goes straight back; any other error (a misconfigured app, the provider failing) is said.
-  if (query.get('error') === 'access_denied') return { problem: 'cancelled', next, link };
-  if (query.get('error')) return { problem: 'failed', next, link };
-  if (!kept || typeof kept.state !== 'string' || typeof kept.verifier !== 'string' || typeof kept.at !== 'number' || now - kept.at >= KEPT_FOR_MS) return { problem: 'lapsed', next: null, link };
+  if (query.get('error') === 'access_denied') return { problem: 'cancelled', next, link, account };
+  if (query.get('error')) return { problem: 'failed', next, link, account };
+  if (!kept || typeof kept.state !== 'string' || typeof kept.verifier !== 'string' || typeof kept.at !== 'number' || now - kept.at >= KEPT_FOR_MS) return { problem: 'lapsed', next: null, link, account };
   const code = query.get('code');
-  if (!code || query.get('state') !== kept.state) return { problem: 'mismatch', next: null, link };
-  return { code, verifier: kept.verifier, next, link };
+  if (!code || query.get('state') !== kept.state) return { problem: 'mismatch', next: null, link, account };
+  return { code, verifier: kept.verifier, next, link, account };
 }
 
 /** Hands a name to choose to the lobby, in this tab only. */

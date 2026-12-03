@@ -64,10 +64,10 @@ export async function finishCodeFlow({ win = globalThis, doc = globalThis.docume
     }
   };
   // Added from Settings (sign-in methods plan, P4): the code adds the provider to the account signed in, and Settings
-  // opens again on the lobby with a line saying so, whether it was added or not.
+  // opens again on the lobby with a line saying so, whether it was added or not, for the account that added it (#1399).
   doc.getElementById('signin-heading').textContent = answer.link ? `Adding ${label}` : `Signing in with ${label}`;
   if (answer.problem === 'cancelled') {
-    if (answer.link) keepWaysNote(storage, `${label} was not added.`);
+    if (answer.link) keepWaysNote(storage, `${label} was not added.`, answer.account);
     win.location.replace(back);
     return 'cancelled';
   }
@@ -75,7 +75,7 @@ export async function finishCodeFlow({ win = globalThis, doc = globalThis.docume
   if (answer.link) {
     try {
       await post(`${WAYS_ROUTE}/${provider}`, { ...proof, recent: recentSignIn(storage) ?? '' });
-      keepWaysNote(storage, `${label} added. You can sign in with it now.`);
+      keepWaysNote(storage, `${label} added. You can sign in with it now.`, answer.account);
       win.location.replace(back);
       return 'linked';
     } catch (error) {
