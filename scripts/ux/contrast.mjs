@@ -71,27 +71,71 @@ export function colourBytesInPage(colour) {
 }
 
 /**
- * Runs in the page: the boxes of the shown text in one scene's words, cut to the scene's room. Overflow does not
- * clip a range's rectangles: the part outside its scene is not on the painting.
+ * Runs in the page: a room cut to every ancestor of a node, on its containing-block chain, that scrolls or clips it
+ * (as measureInPage's `seen` cuts a control, #1276). A box placed `fixed` escapes every ancestor but one that
+ * transforms, filters or contains it; one placed `absolute`, every ancestor up to its positioned one; a modal window
+ * or an open popover sits in the top layer, cut by none. A room wholly clipped has a width or a height under 0.
  */
-export function wordBoxesInPage(words, inside, { cutBox, colourBytesInPage }) {
+export function clippedInPage(node, room) {
+  const cut = { left: room.left, top: room.top, right: room.right, bottom: room.bottom };
+  const establishes = style => style.transform !== 'none' || style.filter !== 'none' || /paint|layout|strict|content/.test(style.contain);
+  const own = getComputedStyle(node).position;
+  let escaping = own === 'absolute' || own === 'fixed' ? own : null;
+  for (let child = node, parent = node.parentElement; parent && parent !== document.documentElement && !child.matches(':modal, :popover-open'); child = parent, parent = parent.parentElement) {
+    const style = getComputedStyle(parent);
+    const contained = escaping === 'fixed' ? establishes(style) : style.position !== 'static' || establishes(style);
+    const left = escaping && !contained ? escaping : null;
+    if (!left) {
+      const clip = parent.getBoundingClientRect();
+      if (style.overflowX !== 'visible') { cut.left = Math.max(cut.left, clip.left); cut.right = Math.min(cut.right, clip.right); }
+      if (style.overflowY !== 'visible') { cut.top = Math.max(cut.top, clip.top); cut.bottom = Math.min(cut.bottom, clip.bottom); }
+    }
+    if (style.position === 'fixed') escaping = 'fixed';
+    else if (style.position === 'absolute' && left !== 'fixed') escaping = 'absolute';
+    else escaping = left;
+  }
+  return cut;
+}
+
+/**
+ * Runs in the page: whether any of five points along the middle of a box shows its scene, or another layer covers
+ * them all (#1387). A point shows the scene when the topmost element there is the scene, inside it or holds it. A
+ * layer that lets the pointer through (`pointer-events: none`, a veil or a vignette) is not seen as covering it.
+ */
+export function shownInPage(box, scene) {
+  const y = box.top + box.height / 2;
+  return [0.1, 0.3, 0.5, 0.7, 0.9].some(share => {
+    const hit = document.elementFromPoint(box.left + box.width * share, y);
+    return !hit || scene.contains(hit) || hit.contains(scene);
+  });
+}
+
+/**
+ * Runs in the page: the boxes of the shown text in one scene's words, cut to the scene's room and to every ancestor
+ * of the text that clips it, less those another layer covers. Overflow does not clip a range's rectangles: the part
+ * outside its scene is not on the painting, nor the part scrolled out of a board (#1387).
+ */
+export function wordBoxesInPage(words, inside, { cutBox, colourBytesInPage, clippedInPage, shownInPage }) {
   const boxes = [];
+  const scene = words.parentElement;
   const walker = document.createTreeWalker(words, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (!node.textContent.trim() || !node.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const colour = colourBytesInPage(getComputedStyle(node.parentElement).color);
     const words = node.textContent.replaceAll(/\s+/g, ' ').trim();
     const text = words.length > 40 ? `${words.slice(0, 39)}…` : words;
+    const room = clippedInPage(node.parentElement, inside);
     const range = document.createRange();
     range.selectNodeContents(node);
-    boxes.push(...[...range.getClientRects()].map(rect => ({ ...cutBox(rect, inside), colour, text })).filter(box => box.width > 1 && box.height > 1));
+    boxes.push(...[...range.getClientRects()].map(rect => ({ ...cutBox(rect, room), colour, text }))
+      .filter(box => box.width > 1 && box.height > 1 && shownInPage(box, scene)));
   }
   return boxes;
 }
 
 /**
  * Runs in the page, given this module's helpers: the boxes of text on a painting in view, in CSS pixels, each cut
- * to its scene and to the screen, with its text's colour. A ground not drawn under less data has no painting, and
+ * to its scene, to the screen and to what clips it, with its text's colour; a box another layer covers is left out. A ground not drawn under less data has no painting, and
  * is the card's own slate. A scene out of view is left out before its painting is waited for: a lazy image out of
  * view never decodes.
  */
@@ -99,7 +143,7 @@ export async function sceneTextInPage(kit) {
   const scope = [...document.querySelectorAll('dialog:modal')].at(-1) ?? document.body;
   const screen = { left: 0, top: 0, right: document.documentElement.clientWidth, bottom: document.documentElement.clientHeight };
   const rooms = [...scope.querySelectorAll('.scene-head, .scene-ground:not([data-saved])')]
-    .map(scene => ({ scene, room: kit.cutBox(scene.getBoundingClientRect(), screen) }))
+    .map(scene => ({ scene, room: kit.cutBox(scene.getBoundingClientRect(), kit.clippedInPage(scene, screen)) }))
     .filter(({ room }) => room.width > 1 && room.height > 1);
   const waited = image => Promise.race([image.decode().catch(() => {}), new Promise(done => setTimeout(done, 3000))]);
   await Promise.all(rooms.flatMap(({ scene }) => [...scene.querySelectorAll(':scope > img')]).map(waited));
@@ -110,7 +154,7 @@ export async function sceneTextInPage(kit) {
 }
 
 /** The expression that runs sceneTextInPage in a page with its helpers: page.evaluate sends one function's text. */
-export const SCENE_TEXT = `(${sceneTextInPage})({ cutBox: ${cutBox}, colourBytesInPage: ${colourBytesInPage}, wordBoxesInPage: ${wordBoxesInPage} })`;
+export const SCENE_TEXT = `(${sceneTextInPage})({ cutBox: ${cutBox}, colourBytesInPage: ${colourBytesInPage}, wordBoxesInPage: ${wordBoxesInPage}, clippedInPage: ${clippedInPage}, shownInPage: ${shownInPage} })`;
 
 const HIDDEN = 'ux-contrast-hidden';
 

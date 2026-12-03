@@ -255,3 +255,49 @@ test('a lazy ground out of view is not waited for, and lays no words on the scre
   expect(await measureContrast(page)).toBeNull();
   expect(Date.now() - started).toBeLessThan(2000);
 });
+
+// #1387: the measure reads only words a player sees. A scene's words scrolled out of a box that clips them, or under
+// another layer, are not on the screen: read against the pixels of what covers them, they count as under the floor.
+test('words scrolled out of a box that clips them are not read', async ({ page }) => {
+  const { measureContrast } = await import('../../scripts/ux/contrast.mjs');
+  await open(page);
+  await addScene(page, 'head', { scrim: false });
+  await page.evaluate(() => {
+    const board = Object.assign(document.createElement('div'), { id: 'kit-board' });
+    board.style.cssText = 'height: 200px; overflow: auto; background: #fff;';
+    const filler = Object.assign(document.createElement('div'), { style: 'height: 250px;' });
+    board.append(filler, document.getElementById('kit-scene'));
+    document.body.replaceChildren(board);
+  });
+  // Below the board's bottom, and still on the screen: only the board hides it.
+  expect(await page.evaluate(() => document.getElementById('kit-scene').getBoundingClientRect().top)).toBeLessThan(400);
+  expect(await measureContrast(page), 'the scene is out of its board: nothing of it is on the screen').toBeNull();
+  // Scrolled half out, only the line still in the board is read.
+  await page.evaluate(() => {
+    const board = document.getElementById('kit-board');
+    board.firstElementChild.remove();
+    board.style.height = `${Math.round(document.querySelector('#kit-scene .eyebrow').getBoundingClientRect().bottom) + 2}px`;
+  });
+  const half = await measureContrast(page);
+  expect(half.named.map(one => one.text)).toEqual(['Friends']);
+});
+
+test('words under another layer are not read against the pixels of what covers them', async ({ page }) => {
+  const { measureContrast } = await import('../../scripts/ux/contrast.mjs');
+  await open(page);
+  await addScene(page, 'head', { scrim: false });
+  expect((await measureContrast(page)).under).toBe(2);
+  await page.evaluate(() => {
+    const box = document.getElementById('kit-scene').getBoundingClientRect();
+    const card = Object.assign(document.createElement('div'), { id: 'kit-card' });
+    card.style.cssText = `position: fixed; left: 0; top: 0; width: ${box.right}px; height: ${box.bottom}px; background: #fff; z-index: 5;`;
+    document.body.append(card);
+  });
+  expect(await measureContrast(page), 'a card covers the whole scene').toBeNull();
+  // A card over the title alone leaves the eyebrow read.
+  await page.evaluate(() => {
+    const title = document.querySelector('#kit-scene h2').getBoundingClientRect(), card = document.getElementById('kit-card');
+    Object.assign(card.style, { top: `${title.top - 2}px`, height: `${title.height + 4}px` });
+  });
+  expect((await measureContrast(page)).named.map(one => one.text)).toEqual(['Friends']);
+});
