@@ -331,6 +331,16 @@ test('a line partly under another layer is read only where it shows', async ({ p
   });
   await cover([0, line.top, 2000, line.height * 0.2]);
   expect((await measureContrast(page)).under, 'the top fifth of a line covered').toBe(0);
+  // A band whose edge falls between two sampled rows: the line is read below the edge, not from a row guessed above it.
+  for (const share of [0.3, 0.45, 0.62]) {
+    await cover([0, line.top, 2000, line.height * share]);
+    expect((await measureContrast(page)).under, `the top ${share} of a line covered`).toBe(0);
+  }
+  // A band across the middle of the line: what shows above and below it is still read.
+  await cover([0, line.top + line.height * 0.4, 2000, line.height * 0.2]);
+  const middle = await measureContrast(page);
+  expect(middle.texts, `the title is still read: ${JSON.stringify(middle)}`).toBe(2);
+  expect(middle.under).toBe(0);
 });
 
 test('a title cut by its own overflow is read only up to its edge', async ({ page }) => {
