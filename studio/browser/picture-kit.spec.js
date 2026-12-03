@@ -172,6 +172,10 @@ test('the measure finds words on a painting with no scrim, and says nothing of a
   const contrast = await measureContrast(page);
   expect(contrast.under).toBe(2);
   expect(contrast.lowest).toBeLessThan(2);
+  // Each text it counts under the floor is named, with its own lowest ratio, so a reading can tell which (#1379).
+  expect(contrast.named.map(one => one.text)).toEqual(['Friends', 'Invite a friend']);
+  for (const one of contrast.named) expect(one.ratio).toBeLessThan(4.5);
+  expect(Math.min(...contrast.named.map(one => one.ratio))).toBe(contrast.lowest);
 });
 
 test('the measure leaves the page\'s motion as it found it: an ambience paused behind a window stays paused (#1052)', async ({ page }) => {

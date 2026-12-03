@@ -838,7 +838,10 @@ None: there is no beat of the frame's to reduce.
 - **Names**: the round button speaks "Round 03 End, where you are"; the card says "2 conditions ended".
 - **Announced**: the reading's summary, once, in `#playback-announcement`.
 - **Targets**: 44 px (0 under, of 22 at 320 and 23 at 390, on 2026-11-28). In M1's five walks one target is
-  under 44 px at both widths (1 of 22, 1 of 23), every time. At 1280 none of 25 is under. The measures count it but do not say which control it is.
+  under 44 px at both widths (1 of 22, 1 of 23), every time. At 1280 none of 25 is under. The measures now name what
+  they count (#1352): it was the round's button, `03` over `END`, 30.8 px wide under 420 px, where the signed-in bar
+  sets `ROUND` out of sight (#1276). It keeps 44 px each way since; the walk of 2026-12-03 reads 0 under at 320 and
+  390, and `battle-density.spec.js` holds it at a round's end.
 
 ### Cost
 
@@ -871,5 +874,5 @@ None: there is no beat of the frame's to reduce.
   screen's left edge (M2, since shifted inside). At 1280 both plaques sat over the back row, about 150 px above Creature 1, the creature
   whose conditions ended. M3 stands them on Creature 1's head. The session's walk at 1280 after M3 (not committed) shows
   them just over Creature 1.
-- The one target under 44 px at 320 and 390 (**Accessibility** above) is new since 2026-11-28; the measures count it
-  but do not say which control it is: #1352.
+- The one target under 44 px at 320 and 390 (**Accessibility** above), new since 2026-11-28, was the round's button:
+  named and brought to 44 px (#1352).

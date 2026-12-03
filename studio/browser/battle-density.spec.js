@@ -125,6 +125,18 @@ test('the match frame is written at 11 px at least and no two of its controls sh
   if (narrow) { await page.locator('#inbox-open-menu').click(); await expect(page.locator('#inbox-dialog')).toBeVisible(); }
 });
 
+// Under 420 px a signed-in bar sets the round's word out of sight (#1276): at a round's end the button holds its
+// number over END alone, which was 31 px wide at 320 (#1352). It keeps 44 px each way, whatever its words.
+test('at a round\'s end the round\'s button keeps 44 px each way on a phone', async ({ page }, info) => {
+  test.skip(!['small-phone', 'phone'].includes(info.project.name), 'The word steps out of sight under 420 px.');
+  await signedInSeat(page, { ...acting, waitingFor: null, board: { ...acting.board, phase: 'EndOfRound', subPhase: null } });
+  await expect(page.locator('#round-phase .round-short')).toHaveText(/^END/);
+  await expect(page.locator('#battle .round-word')).toHaveCSS('position', 'absolute');
+  const round = await page.locator('#recap-open').boundingBox();
+  expect(Math.min(round.width, round.height)).toBeGreaterThanOrEqual(44);
+  await fitsViewport(page, '#recap-open, #opponent-open, #order-open, #history-open, #help-open, #settings, .home-menu-toggle, .inbox-button, .account-chip');
+});
+
 // The match on a wide screen (F5 of docs/tabletop/first-playtest-plan.md). The round's bar is read from 620 to
 // 1440 px, at rest and with the spell choice docked at the field's side, which leaves the bar 768 px of a 1280 px
 // screen and 470 of an 800 px one. At its longest word and against a person (the reactions in the bar), nothing lies

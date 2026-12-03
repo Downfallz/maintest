@@ -92,8 +92,8 @@ test('the contrast measure plays the picture kit\'s spec, the rulebook\'s and th
   assert.deepEqual(plan(['scripts/ux/contrast.mjs'], specs), { ...nothing, journeys: 'picture-kit.spec.js rules.spec.js', realEngine: true });
 });
 
-test('the screen\'s measures play the rulebook\'s spec, which holds the page to them, and the real-engine journey', () => {
-  assert.deepEqual(plan(['scripts/ux/measures.mjs'], specs), { ...nothing, journeys: 'rules.spec.js', realEngine: true });
+test('the screen\'s measures play the rulebook\'s spec, which holds the page to them, their own spec and the real-engine journey', () => {
+  assert.deepEqual(plan(['scripts/ux/measures.mjs'], specs), { ...nothing, journeys: 'rules.spec.js ux-measures.spec.js', realEngine: true });
 });
 
 test("the pages' own tests play no journey", () => {
