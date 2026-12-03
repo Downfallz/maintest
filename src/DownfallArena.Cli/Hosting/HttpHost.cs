@@ -193,12 +193,12 @@ internal sealed class HttpHost : IDisposable
             && !string.Equals(secFetchSite, "same-origin", StringComparison.Ordinal)
             && !string.Equals(secFetchSite, "none", StringComparison.Ordinal))
         {
-            return StudioResponse.OfPlainText(403, $"The {what} answers its own page only; this request came from {secFetchSite}.");
+            return StudioResponse.OfProblem(403, "Host.CrossSite", $"The {what} answers its own page only; this request came from {secFetchSite}.");
         }
 
         return !string.Equals(method, "GET", StringComparison.Ordinal)
             && contentType?.StartsWith("application/json", StringComparison.OrdinalIgnoreCase) != true
-            ? StudioResponse.OfPlainText(415, $"The {what} takes 'Content-Type: application/json' on a write.")
+            ? StudioResponse.OfProblem(415, "Host.NotJson", $"The {what} takes 'Content-Type: application/json' on a write.")
             : null;
     }
 
@@ -324,5 +324,5 @@ internal sealed class HttpHost : IDisposable
     }
 
     private static StudioResponse Problem(int status, string code, string message) =>
-        StudioResponse.OfJson(new { error = code, message }, JsonSerializerOptions.Web, status);
+        StudioResponse.OfProblem(status, code, message);
 }

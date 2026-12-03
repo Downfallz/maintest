@@ -42,7 +42,7 @@ internal sealed partial class FeedbackApi(SendFeedback desk, AskFeedbackMuted as
 
         if (method != "POST")
         {
-            return StudioResponse.OfPlainText(404, $"No such route: {method} {Route}");
+            return StudioResponse.OfProblem(404, "Feedback.NoRoute", $"No such route: {method} {Route}");
         }
 
         FeedbackBody? posted;

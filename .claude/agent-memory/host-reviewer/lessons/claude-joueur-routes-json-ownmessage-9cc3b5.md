@@ -1,0 +1,2 @@
+- Once pages read refusals as JSON only (#1357), a plain-text refusal outside `src/DownfallArena.Cli/Table` still reaches player pages: `HttpHost.CrossSite` (403/415) answers text for every table route; a scan of `Table/` alone misses it (#1357).
+- Refusal codes: the host's convention is `<Area>.NoRoute` (Scenario.NoRoute, Feedback.NoRoute, Stats.NoRoute); check a new catch-all code against it before approving (#1357).

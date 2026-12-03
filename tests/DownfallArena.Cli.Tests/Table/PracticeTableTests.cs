@@ -243,7 +243,7 @@ public sealed class PracticeTableTests : IDisposable
         var (answer, said) = await PreparedOnAsync("{ not a schema");
 
         answer.Status.ShouldBe(409);
-        Encoding.UTF8.GetString(answer.Body).ShouldBe(PrepareRefused);
+        Refusal.Of(answer).ShouldBe(new Refusal("Practice.Refused", PrepareRefused));
         said.ShouldHaveSingleItem().ShouldStartWith("  The scenario could not be prepared: ");
     }
 
@@ -254,7 +254,7 @@ public sealed class PracticeTableTests : IDisposable
         var (answer, said) = await PreparedOnAsync(schema: null);
 
         answer.Status.ShouldBe(409);
-        Encoding.UTF8.GetString(answer.Body).ShouldBe(PrepareRefused);
+        Refusal.Of(answer).ShouldBe(new Refusal("Practice.Refused", PrepareRefused));
         said.ShouldHaveSingleItem().ShouldStartWith("  The scenario could not be prepared: FileNotFoundException");
     }
 
@@ -270,7 +270,7 @@ public sealed class PracticeTableTests : IDisposable
         var (answer, said) = await PreparedOnAsync(schema);
 
         answer.Status.ShouldBe(409);
-        Encoding.UTF8.GetString(answer.Body).ShouldBe(PrepareRefused);
+        Refusal.Of(answer).ShouldBe(new Refusal("Practice.Refused", PrepareRefused));
         said.ShouldHaveSingleItem().ShouldContain("InvalidGameContentException");
     }
 

@@ -81,7 +81,7 @@ public sealed class ScenarioTableTests
         var (answer, said) = await RestartedAfterAsync(schema => File.WriteAllTextAsync(schema, "{ not a schema", TestContext.Current.CancellationToken));
 
         answer.Status.ShouldBe(409);
-        Encoding.UTF8.GetString(answer.Body).ShouldBe(RestartRefused);
+        Refusal.Of(answer).ShouldBe(new Refusal("Practice.Refused", RestartRefused));
         said.ShouldHaveSingleItem().ShouldStartWith("  The scenario could not be started again: ");
     }
 
@@ -96,7 +96,7 @@ public sealed class ScenarioTableTests
         });
 
         answer.Status.ShouldBe(409);
-        Encoding.UTF8.GetString(answer.Body).ShouldBe(RestartRefused);
+        Refusal.Of(answer).ShouldBe(new Refusal("Practice.Refused", RestartRefused));
         said.ShouldHaveSingleItem().ShouldStartWith("  The scenario could not be started again: ");
     }
 
@@ -107,7 +107,7 @@ public sealed class ScenarioTableTests
         var (answer, said) = await RestartedAfterAsync(schema => File.WriteAllTextAsync(schema, """{"schemaVersion":999}""", TestContext.Current.CancellationToken));
 
         answer.Status.ShouldBe(409);
-        Encoding.UTF8.GetString(answer.Body).ShouldBe(RestartRefused);
+        Refusal.Of(answer).ShouldBe(new Refusal("Practice.Refused", RestartRefused));
         said.ShouldHaveSingleItem().ShouldContain("InvalidGameContentException");
     }
 

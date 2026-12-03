@@ -138,7 +138,7 @@ internal sealed class TableServer : IDisposable
             }
 
             return await RefusedStoredAsync(id) is { } refusal
-                ? StudioResponse.OfPlainText(409, refusal)
+                ? PageRefused(409, refusal)
                 : await StoredSessionPageAsync(id);
         }
 
@@ -148,26 +148,26 @@ internal sealed class TableServer : IDisposable
 
         if (table.Run is not { } run)
         {
-            return StudioResponse.OfPlainText(404, "This table is not recording a session.");
+            return PageRefused(404, "This table is not recording a session.");
         }
 
         if (!table.Api.IsDecided)
         {
-            return StudioResponse.OfPlainText(409, "The session is still being played. Its trace carries both seats' boards, so it is served once the match has an outcome.");
+            return PageRefused(409, "The session is still being played. Its trace carries both seats' boards, so it is served once the match has an outcome.");
         }
 
         // Decided is not the same as written down. The host closes the dataset after the outcome, and a page
         // served in that window would show a run whose manifest still says it played nothing.
         if (!run.IsClosed)
         {
-            return StudioResponse.OfPlainText(409, "The session has just ended and is still being written. Ask again in a moment.");
+            return PageRefused(409, "The session has just ended and is still being written. Ask again in a moment.");
         }
 
         try
         {
             var artifacts = await run.ArtifactsAsync();
             return artifacts.Count == 0
-                ? StudioResponse.OfPlainText(404, $"Session '{id}' has no artifact to show.")
+                ? PageRefused(404, $"Session '{id}' has no artifact to show.")
                 : StudioResponse.OfText(200, StudioResponse.Html, ViewerPage.Render(StudioHost.ViewerDirectory, id, artifacts));
         }
         catch (Exception exception) when (exception is ArgumentException or DirectoryNotFoundException or FileNotFoundException or InvalidDataException)
@@ -215,14 +215,14 @@ internal sealed class TableServer : IDisposable
     {
         if (_stored is not { } stored || id.Length == 0 || id.Contains('/', StringComparison.Ordinal) || id.Contains('\\', StringComparison.Ordinal) || id == "." || id == "..")
         {
-            return StudioResponse.OfPlainText(404, $"No session '{id}' is recorded.");
+            return PageRefused(404, $"No session '{id}' is recorded.");
         }
 
         try
         {
             var artifacts = await stored.ArtifactsAsync(id);
             return artifacts.Count == 0
-                ? StudioResponse.OfPlainText(404, $"No session '{id}' is recorded.")
+                ? PageRefused(404, $"No session '{id}' is recorded.")
                 : StudioResponse.OfText(200, StudioResponse.Html, ViewerPage.Render(StudioHost.ViewerDirectory, id, artifacts));
         }
         catch (Exception exception) when (exception is ArgumentException or DirectoryNotFoundException or FileNotFoundException or InvalidDataException)
@@ -238,7 +238,7 @@ internal sealed class TableServer : IDisposable
     private static StudioResponse Unread(string id, Exception exception, string said)
     {
         Console.WriteLine($"  Session {id}: its page could not be read: {HttpHost.OneLine(exception)}");
-        return StudioResponse.OfPlainText(404, said);
+        return PageRefused(404, said);
     }
 
     private async Task<StudioResponse> AnswerAsync(HttpListenerRequest request, string body)
@@ -319,35 +319,35 @@ internal sealed class TableServer : IDisposable
         if (AccountApi.Names(path))
         {
             return _accounts is null
-                ? StudioResponse.OfPlainText(404, "Players do not sign in to this game (--accounts off).")
+                ? StudioResponse.OfProblem(404, "Account.Off", "Players do not sign in to this game (--accounts off).")
                 : await _accounts.HandleAsync(method, path, body, account);
         }
 
         if (FriendsApi.Names(path))
         {
             return _friends is null
-                ? StudioResponse.OfPlainText(404, "Players do not sign in to this game (--accounts off), so nobody has friends here.")
+                ? StudioResponse.OfProblem(404, "Account.Off", "Players do not sign in to this game (--accounts off), so nobody has friends here.")
                 : await _friends.HandleAsync(method, path, body, account);
         }
 
         if (LeaderboardApi.Names(path))
         {
             return _leaderboard is null
-                ? StudioResponse.OfPlainText(404, "The game keeps no ladder: players do not sign in here (--accounts off).")
+                ? StudioResponse.OfProblem(404, "Account.Off", "The game keeps no ladder: players do not sign in here (--accounts off).")
                 : await _leaderboard.HandleAsync(method, account);
         }
 
         if (StatsApi.Names(path))
         {
             return _stats is null
-                ? StudioResponse.OfPlainText(404, "The game keeps no statistics: players do not sign in here (--accounts off).")
+                ? StudioResponse.OfProblem(404, "Account.Off", "The game keeps no statistics: players do not sign in here (--accounts off).")
                 : await _stats.HandleAsync(method, account);
         }
 
         if (ScenariosApi.Names(path))
         {
             return Scenarios is null
-                ? StudioResponse.OfPlainText(404, "The game keeps no scenarios to practise: it records nothing, or players do not sign in here.")
+                ? StudioResponse.OfProblem(404, "Scenarios.Off", "The game keeps no scenarios to practise: it records nothing, or players do not sign in here.")
                 : await Scenarios.HandleAsync(method, path, account);
         }
 
@@ -355,7 +355,7 @@ internal sealed class TableServer : IDisposable
         {
             if (Feedback is null)
             {
-                return StudioResponse.OfPlainText(404, "The game keeps no feedback: it records nothing.");
+                return StudioResponse.OfProblem(404, "Feedback.Off", "The game keeps no feedback: it records nothing.");
             }
 
             // A seat whose table is still being rebuilt would read as no seat at all. Asking whether one is muted reads
@@ -383,7 +383,7 @@ internal sealed class TableServer : IDisposable
         {
             return _accounts is not null && (await _accounts.WhoAsync(account))?.Account.Id.ToString() == practice.Account
                 ? await practice.Play.Api.HandleAsync(method, path, body, token, request.Headers["If-None-Match"], request.Url?.Query)
-                : StudioResponse.OfPlainText(403, "This practice is another account's.");
+                : StudioResponse.OfProblem(403, "Practice.NotYours", "This practice is another account's.");
         }
 
         // The token says which table, and the table's own API says the rest. A token no table holds is
@@ -402,7 +402,7 @@ internal sealed class TableServer : IDisposable
                 return StudioResponse.OfJson(new { error = "Table.Void", message = voided }, ArtifactJson.LineOptions, status: 410);
             }
 
-            return StudioResponse.OfPlainText(403, $"Every request carries the seat's own '{TableApi.TokenHeader}'.");
+            return StudioResponse.OfProblem(403, "Seat.TokenRequired", $"Every request carries the seat's own '{TableApi.TokenHeader}'.");
         }
 
         if (await SeatRefusalAsync(table, token, account) is { } refused)
@@ -466,8 +466,14 @@ internal sealed class TableServer : IDisposable
         AccountApi.Names(path) || FriendsApi.Names(path) || LeaderboardApi.Names(path) || StatsApi.Names(path)
         || ScenariosApi.Names(path) || FeedbackApi.Names(path) || AdminApi.Names(path) || path.StartsWith(LobbyApi.Prefix, StringComparison.Ordinal);
 
+    /// <summary>
+    /// A session page's refusal, as one line of text: the page is opened by navigation and its words are read in the tab,
+    /// never by a script. A route a page's script calls refuses with <see cref="StudioResponse.OfProblem" /> (#1357).
+    /// </summary>
+    private static StudioResponse PageRefused(int status, string text) => StudioResponse.OfPlainText(status, text);
+
     private static StudioResponse StartingUp() =>
-        StudioResponse.OfPlainText(503, "The game is starting: its tables are being rebuilt. Try again in a moment.") with
+        StudioResponse.OfProblem(503, "Host.Starting", "The game is starting: its tables are being rebuilt. Try again in a moment.") with
         {
             Headers = [new KeyValuePair<string, string>("Retry-After", "5")],
         };
@@ -487,7 +493,7 @@ internal sealed class TableServer : IDisposable
 
         if (await _accounts.WhoAsync(account) is not { } player)
         {
-            return StudioResponse.OfPlainText(401, "Sign in to play this seat: open the home page and continue with Google.");
+            return StudioResponse.OfProblem(401, "Account.SignInRequired", "Sign in to play this seat: open the home page and continue with Google.");
         }
 
         // A finished table is only read now, and a seat nobody owned stays nobody's.
@@ -496,7 +502,7 @@ internal sealed class TableServer : IDisposable
             return null;
         }
 
-        return seat.Account == player.Account.Id ? null : StudioResponse.OfPlainText(403, "This seat belongs to another player.");
+        return seat.Account == player.Account.Id ? null : StudioResponse.OfProblem(403, "Seat.AnotherAccount", "This seat belongs to another player.");
     }
 
     /// <summary>

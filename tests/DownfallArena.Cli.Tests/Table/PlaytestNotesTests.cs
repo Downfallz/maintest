@@ -490,7 +490,7 @@ public sealed class PlaytestNotesTests : IDisposable
         var answer = await table.Api.HandleAsync("POST", "/api/notes", """{"text":""", table.Token);
 
         answer.Status.ShouldBe(400);
-        Text(answer).ShouldBe("The request body is not the JSON this route reads.");
+        Refusal.Of(answer).ShouldBe(new Refusal("Request.NotJson", "The request body is not the JSON this route reads."));
     }
 
     /// <summary>A recording table's unreadable body is said with the session's id, the one every other line and the panel use (#847).</summary>

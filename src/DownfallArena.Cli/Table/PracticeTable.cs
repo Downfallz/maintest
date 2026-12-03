@@ -24,19 +24,19 @@ internal sealed class PracticeTable(CliOptions options, string token) : IPractic
             {
                 if (!FixedTime.Same(supplied, token))
                 {
-                    return StudioResponse.OfPlainText(403, "Open the practice link printed by the host.");
+                    return StudioResponse.OfProblem(403, "Practice.TokenRequired", "Open the practice link printed by the host.");
                 }
                 return method switch
                 {
                     "GET" => State(),
                     "POST" => await StartAsync(body),
-                    _ => StudioResponse.OfPlainText(404, "No such practice route."),
+                    _ => StudioResponse.OfProblem(404, "Practice.NoRoute", "No such practice route."),
                 };
             }
 
             return _run is { } run
                 ? await run.Api.HandleAsync(method, path, body, supplied, ifNoneMatch, query)
-                : StudioResponse.OfPlainText(409, "Choose a practice scenario first.");
+                : StudioResponse.OfProblem(409, "Practice.NotChosen", "Choose a practice scenario first.");
         }
         finally
         {
@@ -64,13 +64,13 @@ internal sealed class PracticeTable(CliOptions options, string token) : IPractic
         }
         catch (JsonException)
         {
-            return StudioResponse.OfPlainText(400, "Choose a scenario from the practice list.");
+            return StudioResponse.OfProblem(400, "Practice.Invalid", "Choose a scenario from the practice list.");
         }
 
         var scenario = PracticeScenario.All.FirstOrDefault(one => one.Id == id);
         if (scenario is null)
         {
-            return StudioResponse.OfPlainText(400, "Unknown practice scenario.");
+            return StudioResponse.OfProblem(400, "Practice.Unknown", "Unknown practice scenario.");
         }
         PracticeRun next;
         try
@@ -103,11 +103,11 @@ internal sealed class PracticeTable(CliOptions options, string token) : IPractic
     {
         if (PracticeRefusal.Said(exception) is { } said)
         {
-            return StudioResponse.OfPlainText(409, $"The scenario could not be {what}: {said}");
+            return StudioResponse.OfProblem(409, "Practice.Refused", $"The scenario could not be {what}: {said}");
         }
 
         (sink ?? Console.WriteLine)($"  The scenario could not be {what}: {HttpHost.OneLine(exception)}");
-        return StudioResponse.OfPlainText(409, $"The scenario could not be {what}. The host's console says why.");
+        return StudioResponse.OfProblem(409, "Practice.Refused", $"The scenario could not be {what}. The host's console says why.");
     }
 
     public async ValueTask DisposeAsync()

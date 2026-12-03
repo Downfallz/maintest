@@ -817,8 +817,13 @@ test (`.claude/rules/host.md`).
 
 Every table route reads a body of at most 64 KB (the studio's host allows 4 MB): a longer one is answered 413 `Host.BodyTooLarge` before it reaches the
 route. A route that throws is answered 500 `Host.Unexpected`, and the exception goes to the console only.
-A failure a route expects is answered with a code or a fixed sentence, never the exception's text (#786). A table
+A failure a route expects is answered with a code and a fixed sentence, never the exception's text (#786). A table
 the store cannot open or keep is 503 `Lobby.Unavailable`. A relay that is out is 503 `Relay.Unavailable`.
+A route a player's page calls refuses as JSON, `{ "error": "<code>", "message": "<sentence>" }`
+(`StudioResponse.OfProblem`, #1357), the guards that run before every route (`403 Host.CrossSite`, `415 Host.NotJson`,
+`503 Host.Starting`) included, and the page shows only that `message` as the game's own (`ownMessage` in
+`reach.js`). Any other body, a proxy's page or a line of text, is said by its status ("The game answered 502. Try
+again."). Only a page opened in a tab (`/session/<id>`, a missing file) and the operator's routes still answer text.
 
 | Route | Who | What |
 | --- | --- | --- |

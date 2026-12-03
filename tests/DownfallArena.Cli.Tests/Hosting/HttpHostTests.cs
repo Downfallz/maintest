@@ -59,7 +59,7 @@ public sealed class HttpHostTests
     {
         var refused = HttpHost.CrossSite("cross-site", "GET", contentType: null, "table");
 
-        System.Text.Encoding.UTF8.GetString(refused!.Body).ShouldContain("The table answers its own page only");
+        DownfallArena.Cli.Tests.Table.Refusal.Of(refused!).ShouldBe(new DownfallArena.Cli.Tests.Table.Refusal("Host.CrossSite", "The table answers its own page only; this request came from cross-site."));
     }
 
     [Theory]
