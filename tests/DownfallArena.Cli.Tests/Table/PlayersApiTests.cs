@@ -2,11 +2,13 @@ using System.Text;
 using System.Text.Json;
 using DownfallArena.Application.Accounts;
 using DownfallArena.Application.Accounts.Players;
+using DownfallArena.Application.Accounts.Ports;
 using DownfallArena.Application.Admin;
 using DownfallArena.Cli.Studio;
 using DownfallArena.Cli.Table;
 using DownfallArena.Infrastructure.Accounts;
 using DownfallArena.SharedKernel.Identifiers;
+using NSubstitute;
 
 namespace DownfallArena.Cli.Tests.Table;
 
@@ -107,7 +109,70 @@ public sealed class PlayersApiTests : IDisposable
 
         answer.Status.ShouldBe(200);
         Json(answer).GetProperty("total").GetInt32().ShouldBe(2);
+        Json(answer).GetProperty("unread").GetInt32().ShouldBe(1);
         said.ShouldHaveSingleItem().ShouldStartWith($"  Account {broken}: its document could not be read");
+    }
+
+    [Fact]
+    public async Task An_account_document_that_cannot_be_read_is_named_once_however_often_the_list_is_read()
+    {
+        var accounts = await AccountsAsync();
+        await SignInAsync(accounts, "Mark");
+        var broken = AccountId.New();
+        await File.WriteAllTextAsync(Path.Combine(_root, "accounts", $"{broken.Value}.json"), "{ not an account", Cancel);
+        var said = new List<string>();
+        var players = Players(accounts, said.Add);
+
+        await players.HandleAsync("GET", PlayersApi.Prefix, "", null, "op");
+        var again = await players.HandleAsync("GET", PlayersApi.Prefix, "", "sort=name&q=ma", "op");
+
+        Json(again).GetProperty("unread").GetInt32().ShouldBe(1);
+        said.ShouldHaveSingleItem().ShouldStartWith($"  Account {broken}: its document could not be read");
+    }
+
+    [Fact]
+    public async Task A_store_out_of_service_answers_the_list_and_a_sheet_unavailable_with_a_fixed_message()
+    {
+        var accounts = await AccountsAsync();
+        var mark = await SignInAsync(accounts, "Mark");
+        var store = Substitute.For<IAccountStore>();
+        store.ListIdsAsync(Arg.Any<CancellationToken>()).Returns<IReadOnlyList<AccountId>>(_ => throw new IOException("The disk at D:\\secret is gone."));
+        var said = new List<string>();
+        // The sheet reads its account from the working store, then the directory's listing, which is the call that fails.
+        var players = new PlayersApi(new PlayerDirectory(store, accounts.Activity!, _results, _clock), accounts, _results) { Said = said.Add };
+
+        var list = await players.HandleAsync("GET", PlayersApi.Prefix, "", null, "op");
+        var sheet = await players.HandleAsync("GET", $"{PlayersApi.Prefix}/{mark.Id}", "", null, "op");
+
+        (list.Status, sheet.Status).ShouldBe((503, 503));
+        Json(list).GetProperty("error").GetString().ShouldBe("Players.Unavailable");
+        Json(sheet).GetProperty("error").GetString().ShouldBe("Players.Unavailable");
+        Json(list).GetProperty("message").GetString()!.ShouldNotContain("secret");
+        said.Count.ShouldBe(2);
+        said.ShouldAllBe(line => line.StartsWith("  The players could not be read: ", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A write the store fails is not called a failed read: it may be partly done, so the operator is told to open the
+    /// player again, and the console names the route and the operator (#1346).
+    /// </summary>
+    [Fact]
+    public async Task A_store_out_of_service_during_a_change_says_it_may_be_partly_done_and_names_the_route()
+    {
+        var store = Substitute.For<IAccountStore>();
+        store.FindAsync(Arg.Any<AccountId>(), Arg.Any<CancellationToken>()).Returns<Account?>(_ => throw new IOException("The disk is gone."));
+        var accounts = new AccountApi(new AccountRegistry(store, _clock), new AccountSessions(await _store.SessionKeyAsync(Cancel), _clock), AccountsMode.Development)
+        {
+            Activity = new AccountActivityLog(_activity, _clock),
+        };
+        var said = new List<string>();
+        var id = AccountId.New();
+
+        var answer = await Players(accounts, said.Add).HandleAsync("POST", $"{PlayersApi.Prefix}/{id.Value}/sign-out", "", null, "op");
+
+        answer.Status.ShouldBe(503);
+        Json(answer).GetProperty("error").GetString().ShouldBe("Players.StoreFailed");
+        said.ShouldHaveSingleItem().ShouldStartWith($"  Players: POST {PlayersApi.Prefix}/{id.Value}/sign-out by op: the store failed, so it may be partly done: ");
     }
 
     [Fact]

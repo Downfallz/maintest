@@ -28,6 +28,9 @@ internal sealed class PlayersApi
     private readonly AccountApi _accounts;
     private readonly IMatchResults? _results;
 
+    // The unreadable accounts already named, so the list says each once per process, not on every page (#1346).
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<AccountId, bool> _named = new();
+
     public PlayersApi(PlayerDirectory directory, AccountApi accounts, IMatchResults? results = null)
     {
         ArgumentNullException.ThrowIfNull(directory);
@@ -77,6 +80,17 @@ internal sealed class PlayersApi
         {
             return Problem(400, "Players.BadRequest", "The request is not valid JSON.");
         }
+        catch (Exception failure) when (TableRegistry.StoreFails(failure) && method == "GET")
+        {
+            Said($"  The players could not be read: {Hosting.HttpHost.OneLine(failure)}");
+            return Problem(503, "Players.Unavailable", "The players could not be read just now. Try again in a moment.");
+        }
+        catch (Exception failure) when (TableRegistry.StoreFails(failure))
+        {
+            // A change the store failed may be partly done: never called a failed read, and the line names what was asked.
+            Said($"  Players: {method} {path} by {operatorName}: the store failed, so it may be partly done: {Hosting.HttpHost.OneLine(failure)}");
+            return Problem(503, "Players.StoreFailed", "The store did not answer, so the change may be partly done. Open the player again before you try again.");
+        }
     }
 
     /// <summary>The words a page sorts by, and what each one means.</summary>
@@ -106,9 +120,10 @@ internal sealed class PlayersApi
         var sort = SortOf(asked["sort"]);
         var page = int.TryParse(asked["page"], out var number) ? number : 1;
         var listing = await _directory.ReadAsync();
-        foreach (var id in listing.Unread)
+        foreach (var id in listing.Unread.Where(id => _named.TryAdd(id, true)))
         {
-            // Named so the operator knows which document to look at; the list answers without it (#1333).
+            // Named so the operator knows which document to look at, once per process (#1346); the list answers
+            // without it, and says how many it leaves out (#1333).
             Said($"  Account {id}: its document could not be read, so the list of players leaves it out.");
         }
 
@@ -117,6 +132,7 @@ internal sealed class PlayersApi
         {
             players = shown.Players.Select(Row).ToArray(),
             total = shown.Total,
+            unread = listing.Unread.Count,
             matching = shown.Matching,
             page = shown.Page,
             pages = shown.Pages,

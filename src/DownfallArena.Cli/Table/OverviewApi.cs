@@ -53,7 +53,7 @@ internal sealed class OverviewApi(TableRegistry registry, TableComposer composer
         return StudioResponse.OfJson(
             new
             {
-                players = Players is { } players ? await TryAsync(async () => PlayerCounts.Of(await players.ListAsync(), now)) : null,
+                players = Players is { } players ? await TryAsync(async () => PlayerCounts.Of(await players.ReadAsync(), now)) : null,
                 games = new
                 {
                     inProgress = tables?.InProgress ?? Unavailable,

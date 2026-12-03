@@ -28,7 +28,7 @@ internal static class AccountsOneByOne
             try
             {
                 var account = await accounts.FindAsync(id);
-                SayUnread(said, refused);
+                SayRefused(said, refused);
                 refused = null;
                 if (account is not null)
                 {
@@ -47,13 +47,13 @@ internal static class AccountsOneByOne
             }
             catch (Exception failure) when (Unreadable(failure))
             {
-                SayUnread(said, refused);
+                SayRefused(said, refused);
                 refused = null;
-                SayUnread(said, (id, failure));
+                said($"  Account {id}: its document could not be read, so it is left as it is: {HttpHost.OneLine(failure)}");
             }
         }
 
-        SayUnread(said, refused);
+        SayRefused(said, refused);
         return read;
     }
 
@@ -61,11 +61,15 @@ internal static class AccountsOneByOne
     public static bool Unreadable(Exception failure) =>
         TableRegistry.StoreFails(failure) || failure is System.Text.Json.JsonException or InvalidDataException or FormatException or ArgumentException;
 
-    private static void SayUnread(Action<string> said, (AccountId Id, Exception Failure)? unread)
+    /// <summary>
+    /// One store refusal, between reads that went through: the store's trouble with that account, not its document, so
+    /// the operator is not sent to inspect a document that is fine (#1347).
+    /// </summary>
+    private static void SayRefused(Action<string> said, (AccountId Id, Exception Failure)? refused)
     {
-        if (unread is { } one)
+        if (refused is { } one)
         {
-            said($"  Account {one.Id}: its document could not be read, so it is left as it is: {HttpHost.OneLine(one.Failure)}");
+            said($"  Account {one.Id}: the store refused to read it, so it is left as it is: {HttpHost.OneLine(one.Failure)}");
         }
     }
 }

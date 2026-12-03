@@ -51,3 +51,12 @@ test('feedback waiting is a card, in the warning colour while a bug report is ne
   const full = overviewCards({ feedback: { new: 0, newBugs: 0, lastDay: 100, full: true } }, NOW)[0];
   assert.deepEqual([full.detail, full.warn], ['The host takes no more feedback today.', true]);
 });
+
+// Shaped as the host answers (OverviewApiTests.Accounts_whose_document_cannot_be_read_are_counted_apart_from_the_players, #1346).
+test('accounts whose document does not read are said on the players card, as the count leaves them out', () => {
+  const cards = overviewCards({ ...full, players: { ...full.players, unread: 2 } }, NOW);
+
+  assert.equal(cards[0].number, '42');
+  assert.equal(cards[0].detail, '17 seen this week · 3 new · 1 suspended · 2 unreadable');
+  assert.equal(overviewCards({ ...full, players: { ...full.players, unread: 0 } }, NOW)[0].detail, '17 seen this week · 3 new · 1 suspended');
+});

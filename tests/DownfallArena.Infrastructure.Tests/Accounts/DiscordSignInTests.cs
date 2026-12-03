@@ -102,6 +102,30 @@ public sealed class DiscordSignInTests : IDisposable
         (await signing.WaitAsync(Soon, Cancel)).ShouldBe(new ExternalIdentity("discord", UserId));
     }
 
+    /// <summary>
+    /// The revocation runs on its own patience, not the sign-in's (#1335): half the patience passes before it is asked,
+    /// and the rest while it waits, so the sign-in's has run out and the revocation's has not, and Discord still answers
+    /// it. Handed the sign-in's, it is cancelled there and the sign-in fails; the test above sees that too, when both
+    /// patiences run out at once, but not a revocation that waits on a patience it did not start.
+    /// </summary>
+    [Fact]
+    public async Task The_revocation_is_not_cut_short_when_the_sign_ins_own_patience_runs_out()
+    {
+        _discord.Held = new TaskCompletionSource();
+        _discord.RevokeHeld = new TaskCompletionSource();
+        var signing = Discord(patience: Hour).SignInAsync(Proof(), Cancel);
+        await _discord.Asked.Task.WaitAsync(Cancel);
+        _clock.Advance(Hour / 2);
+        _discord.Held.SetResult();
+        await _discord.RevokeAsked.Task.WaitAsync(Cancel);
+
+        _clock.Advance(Hour / 2);
+        _discord.RevokeHeld.SetResult();
+
+        (await signing.WaitAsync(Soon, Cancel)).ShouldBe(new ExternalIdentity("discord", UserId));
+        _discord.RevokeAnswered.ShouldBeTrue("the revocation was still asked once the sign-in's patience had run out");
+    }
+
     [Fact]
     public async Task A_token_discord_will_not_take_back_still_signs_the_player_in()
     {
@@ -350,6 +374,9 @@ public sealed class DiscordSignInTests : IDisposable
         /// <summary>Holds the revocation's answer until it is set, or for as long as the host waits.</summary>
         public TaskCompletionSource? RevokeHeld { get; set; }
 
+        /// <summary>Whether the revocation was answered, not cancelled while it was held.</summary>
+        public bool RevokeAnswered { get; private set; }
+
         /// <summary>Set once the revocation is asked.</summary>
         public TaskCompletionSource RevokeAsked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -404,6 +431,7 @@ public sealed class DiscordSignInTests : IDisposable
                 await held.Task.WaitAsync(cancellationToken);
             }
 
+            RevokeAnswered = true;
             return new HttpResponseMessage(RevokeStatus);
         }
 

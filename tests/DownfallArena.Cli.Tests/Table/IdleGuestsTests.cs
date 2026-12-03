@@ -336,7 +336,7 @@ public sealed class IdleGuestsTests : IDisposable
         removed.ShouldBe(1);
         (await _accounts.FindAsync(guest.Id, Cancel)).ShouldBeNull();
         (await _accounts.FindAsync(kept.Id, Cancel)).ShouldNotBeNull();
-        said.ShouldHaveSingleItem().ShouldStartWith($"  Account {kept.Id}: its document could not be read");
+        said.ShouldHaveSingleItem().ShouldStartWith($"  Account {kept.Id}: the store refused to read it, so it is left as it is: ");
     }
 
     [Fact]

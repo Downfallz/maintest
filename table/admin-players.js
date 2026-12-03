@@ -84,12 +84,18 @@ export function suspensionLine(suspension, now = Date.now()) {
     : `${said} Its seats are offered to other players in ${inTime(due, now)}, unless it is restored first.`;
 }
 
-/** What the pager under the list says: how many players, how many of them the search kept, and which page. */
+/**
+ * What the pager under the list says: how many players, how many of them the search kept, which page, and how many
+ * accounts the list leaves out because their document does not read (#1346).
+ */
 export function playersLine(answer) {
   const total = answer?.total ?? 0;
   const matching = answer?.matching ?? total;
   const counted = matching === total ? `${total}` : `${matching} of ${total}`;
-  return `${counted} player${total === 1 ? '' : 's'} · page ${answer?.page ?? 1} of ${answer?.pages ?? 1}`;
+  const line = `${counted} player${total === 1 ? '' : 's'} · page ${answer?.page ?? 1} of ${answer?.pages ?? 1}`;
+  const unread = answer?.unread ?? 0;
+  if (unread <= 0) return line;
+  return `${line} · ${unread} account${unread === 1 ? '' : 's'} unreadable, left out`;
 }
 
 /** Whether the name typed confirms deleting this account: the account's name, whatever its case. */

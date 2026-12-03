@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using DownfallArena.Application.Accounts;
+using DownfallArena.Application.Accounts.Players;
 using DownfallArena.Application.Accounts.Ports;
 using DownfallArena.Application.FeedbackBox;
 using DownfallArena.Application.FeedbackBox.Ports;
@@ -9,6 +10,7 @@ using DownfallArena.Cli.Studio;
 using DownfallArena.Cli.Table;
 using DownfallArena.Infrastructure.Accounts;
 using DownfallArena.Infrastructure.FeedbackBox;
+using DownfallArena.SharedKernel.Identifiers;
 
 namespace DownfallArena.Cli.Tests.Table;
 
@@ -102,6 +104,21 @@ public sealed class OverviewApiTests : IDisposable
         var games = (await OverviewAsync(admin)).GetProperty("games").GetProperty("inProgress");
 
         games.GetProperty("againstBots").GetInt32().ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Accounts_whose_document_cannot_be_read_are_counted_apart_from_the_players()
+    {
+        var store = new FileAccountStore(_root);
+        var registry = new AccountRegistry(store, TimeProvider.System);
+        (await registry.MakeGuestAsync(TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
+        await File.WriteAllTextAsync(Path.Combine(_root, "accounts", $"{AccountId.New().Value}.json"), "{ not an account", TestContext.Current.CancellationToken);
+        var directory = new PlayerDirectory(store, new AccountActivityLog(new FileActivityStore(_root), TimeProvider.System), null, TimeProvider.System);
+        var admin = Admin(new OverviewApi(_registry, _hosted.Composer, TimeProvider.System) { Players = directory });
+
+        var players = (await OverviewAsync(admin)).GetProperty("players");
+
+        (players.GetProperty("total").GetInt32(), players.GetProperty("unread").GetInt32()).ShouldBe((1, 1));
     }
 
     [Fact]
