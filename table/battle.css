@@ -5,7 +5,9 @@
 .table-return { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 44px; padding: 12px 20px; border-radius: var(--radius-sharp); text-decoration: none; font-size: 12px; }
 #no-timeline { color: var(--muted); font-size: 11px; }
 /* Detailed order lives in a bounded reference; the compact strip keeps the battlefield visible. */
-#battle .timeline-wrap { gap: 6px; min-width: 0; }
+/* The order row starts at its left at every width: centred, Order moved as the row emptied at the round's end, 184 px
+   at 700 (#999 on a phone, #1378). */
+#battle .timeline-wrap { gap: 6px; min-width: 0; min-height: 44px; justify-content: flex-start; }
 #order-open { flex: none; font-size: 11px; min-height: 44px; padding: 6px; }
 /* The turn order names every creature in full: the strip scrolls sideways when the names outgrow it, and the
    creature acting is brought into view. */
@@ -343,9 +345,6 @@
 
 /* Help uses a native modal, with the close control outside its scrollable explanation. */
 #help-open { flex: none; font-size: 12px; padding: 4px 10px; }
-/* The order row starts at its left at every width: centred, Order moved as the row emptied at the round's end, 184 px
-   at 700 (#999 on a phone, #1378). */
-#battle .timeline-wrap { min-height: 44px; justify-content: flex-start; }
 #help-dialog { padding: 0; width: min(680px,calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: hidden; background: #101e24; border: 1px solid #75867a; flex-direction: column; }
 #help-dialog[open] { display: flex; }
 .help-header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 18px; border-bottom: 1px solid #52695e; }
