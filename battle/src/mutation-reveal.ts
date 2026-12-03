@@ -86,7 +86,8 @@ export class MutationReveal {
       // The container's centre is its plate's: the pointer hangs 6 px under it, inside its height.
       crest.setVisible(true).setPosition(spot.x, spot.y - 3 * scale);
       const half = crest.width * scale / 2, tall = crest.height * scale / 2;
-      boxes[id] = { left: spot.x - half, top: spot.y - 3 * scale - tall, right: spot.x + half, bottom: spot.y - 3 * scale + tall };
+      // Drawn from the plate's top to the pointer's tip: the container, raised 3 × scale, spans spot.y ± tall.
+      boxes[id] = { left: spot.x - half, top: spot.y - tall, right: spot.x + half, bottom: spot.y + tall };
       const name = cue?.names?.[id];
       const box = boxes[id];
       if (name && Math.min(box.right, name.right) > Math.max(box.left, name.left) && Math.min(box.bottom, name.bottom) > Math.max(box.top, name.top)) covering.push(id);

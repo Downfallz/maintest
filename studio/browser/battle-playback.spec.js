@@ -111,6 +111,7 @@ test('a mutation\'s crest stands over its creature\'s head, under the receipt, a
       { left: home.x - home.hitWidth * .4, top: home.y + 20, right: home.x + home.hitWidth * .4, bottom: home.y + 40 }]]));
     const markers = ['1', '2', '3', '4', '5', '6'].map(id => ({ id, mutation: 'Brute', stage: 1, colour: '#d08a4f', gains: ['Pummel', 'Brace'], fallback: '' }));
     const frame = { ...spellFrame({ contact: [] }), cue: null, reveal: { round: 1, inset, captions, markers } };
+    await page.evaluate(() => { window.artScene.onCrestCovers = ({ boxes }) => { window.crestBoxes = boxes; }; });
     await presentSpell(page, frame, 'decision', true); await page.clock.runFor(400);
     const crests = await page.evaluate(() => [...window.artScene.mutationReveal.crests].map(([id, crest]) => {
       // The plate is centred on the container, the pointer 6 px under it: the container's height counts both.
@@ -119,6 +120,10 @@ test('a mutation\'s crest stands over its creature\'s head, under the receipt, a
         head: figure.image.y - (figure.art.ground[1] - figure.art.bounds[1]) * figure.scale };
     }));
     expect(crests).toHaveLength(6);
+    // The box the scene reports to the page (data-crest, the name it hides) is the one it draws.
+    const reported = await page.evaluate(() => window.crestBoxes);
+    for (const crest of crests) for (const side of ['left', 'top', 'right', 'bottom'])
+      expect(reported[crest.id][side], `${width} by ${height}, creature ${crest.id}, ${side}`).toBeCloseTo(crest[side], 1);
     // Neighbours in a row keep 4 px between them.
     for (const crest of crests) for (const other of crests) if (other.id !== crest.id && Math.abs(other.bottom - crest.bottom) < 1 && other.left > crest.left)
       expect(other.left - crest.right, `${width} by ${height}, creatures ${crest.id} and ${other.id}`).toBeGreaterThanOrEqual(4 - .5);

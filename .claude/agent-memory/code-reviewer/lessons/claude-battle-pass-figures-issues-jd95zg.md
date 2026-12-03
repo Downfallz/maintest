@@ -1,2 +1,3 @@
 - A layout fix proved at two layers (a pure helper's unit test, a scene spec that hands the inputs in by hand) leaves the page's wiring unguarded: #1375's live.ts `captions` set to undefined and #1361's `facing` dropped from crit-mark.ts both left every browser spec green. Probe the wiring line, not the helper (0b1a88f).
 - `battle/AGENTS.md` says a read of where creatures stand hooks on `scene.onLayout`, not `render()`; a new DOM read in render() handed to the scene (`reveal.captions`, `names`) goes stale on a resize at rest, which calls no render (0b1a88f, like #1206).
+- A box a scene reports for a test (`data-crest`) must be the drawn box: mutation-reveal.ts took the pointer's 3 px x scale off twice, and the spec trusting that box stayed green (3899662).
