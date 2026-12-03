@@ -145,13 +145,14 @@ export function rowEdgeInPage(seen, hidden, shows) {
  */
 export function stripRunsInPage(seen, ys, box, shows, kit) {
   const runs = [];
-  for (let first = seen.indexOf(true); first !== -1; first = seen.indexOf(true, first + 1)) {
+  let first = seen.indexOf(true);
+  while (first !== -1) {
     let last = first;
     while (seen[last + 1]) last++;
     const top = first === 0 ? box.top : kit.rowEdgeInPage(ys[first], ys[first - 1], shows);
     const bottom = last === ys.length - 1 ? box.top + box.height : kit.rowEdgeInPage(ys[last], ys[last + 1], shows);
     if (bottom - top >= 1) runs.push({ top, bottom });
-    first = last;
+    first = seen.indexOf(true, last + 1);
   }
   return runs;
 }
