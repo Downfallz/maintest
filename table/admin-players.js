@@ -92,9 +92,10 @@ export function playersLine(answer) {
   const total = answer?.total ?? 0;
   const matching = answer?.matching ?? total;
   const counted = matching === total ? `${total}` : `${matching} of ${total}`;
+  const line = `${counted} player${total === 1 ? '' : 's'} · page ${answer?.page ?? 1} of ${answer?.pages ?? 1}`;
   const unread = answer?.unread ?? 0;
-  const left = unread > 0 ? ` · ${unread} account${unread === 1 ? '' : 's'} unreadable, left out` : '';
-  return `${counted} player${total === 1 ? '' : 's'} · page ${answer?.page ?? 1} of ${answer?.pages ?? 1}${left}`;
+  if (unread <= 0) return line;
+  return `${line} · ${unread} account${unread === 1 ? '' : 's'} unreadable, left out`;
 }
 
 /** Whether the name typed confirms deleting this account: the account's name, whatever its case. */
