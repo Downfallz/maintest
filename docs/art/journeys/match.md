@@ -84,8 +84,9 @@ What holds for every screen of the journey:
   at 11 px: `initiative` in place of the word INIT (`⌃ 6`, today `6 INIT`), `health` (`30/30`), `energy` (`2`),
   `defense` with its number when above zero. Conditions keep the battle's own marks. Undocked at 320, each caption
   is two rows of badges: initiative and defense, then health and energy (built, the word gone). The tag
-  (`ACTING`, `Select target`, `CHOOSING TEMPO`) is 11 px, above the name, on the creature it concerns. A tempo the
-  team drafted reads as its word (`INSTINCT`, `PRECISION`) without the ⚡ and ✦ glyphs: ⚡ is energy's.
+  (`ACTING`, `Select target`, `CHOOSING TEMPO`) is 11 px, above the name, on the creature it concerns; held sideways
+  under 620 px, a target's name is its pill (#1418). A tempo the team drafted reads as its word (`INSTINCT`,
+  `PRECISION`) without the ⚡ and ✦ glyphs: ⚡ is energy's.
   Health is the kit's `.motion-number`: it fades in when its value changes, and only then (today it also fades on
   the redraw after Next, unchanged: `27/30` of Creature 1 at 120 ms of the strip at 320, 0 ms at 390). Each
   creature's button is placed by a translation (`transform`), and what it carries moves with it: its caption and
@@ -531,11 +532,12 @@ Left, for the owner, from this pass:
   there and reads the heading's count and the pills. A screen reader still says it: it is hidden from sight only.
 - **The estimate's caveat behind a scroll**: held sideways the caveat is below the estimate's row and nothing on the
   still says the row scrolls. Read and not seen: a finger reaches it; whether a player knows to is not known.
-- **The top row at the field's top on `targets` at 568**: in a field of 122 px, Creature 3's `+ Select target` stands at
-  the field's top edge against the order row, with its name half under the pill (`…ature 3`), and `OPPONENT · MEDIUM`
-  lies on Creature 6's name. Accepted for this pass: every control is whole and pressed without a script, and axe and
-  the overlaps find nothing. The opponent's label now gives way on `targets` too, as it does to the upkeep's chips
-  (#1409); Creature 3's `+ Select target` still stands at the field's top edge.
+- **The top row at the field's top on `targets` at 568**: settled (#1418). In a field of 122 px the two rows of names
+  stand 25 px apart, and a pill over a name had no room: Creature 3's `+ Select target` stood at the field's top edge
+  against the order row, and Creature 2's lay on Creature 3's name (`…ature 3`). Under 620 px held sideways, a
+  target's name becomes its pill instead: `+ Creature 3` in an outline while it can be chosen, `✓ Creature 4` filled
+  in gold once chosen. The words `Select target` are not drawn there: the dock's `0 selected · choose 1–2` and the
+  spoken label say it. At 844 each pill still stands over its name.
 - **The defense on its own row**: on `second-round`, at both widths, Creature 1's defense chip stands under its name and
   pushes the name up under `CHOOSING TEMPO`, which at 568 lies just under Creature 4's health. Tried as one row with
   the health, it set names and health on one line (`Cre ■30/30`), and was dropped.

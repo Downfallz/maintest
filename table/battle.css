@@ -2487,6 +2487,19 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
   #battle[data-combat="targets"] .battle-actions { grid-column: 2; grid-row: 1; }
   /* A target's pill keeps the room of its words, as from 620 px: `+ Sel…` was cut. */
   #battle[data-combat="targets"] .creature-tag { max-width: max(calc(100% + 12px), 11em); }
+  /* The field is 122 px tall there, and its two rows of names stand 25 px apart: a pill over a name has no room. The
+     top row's stood above the field, on the order row, and a front row's lay on the name behind it (#1418:
+     `…ature 3`). A target's name becomes its pill instead, with its mark: an outline and + while it can be chosen,
+     filled in gold with ✓ once chosen. Drawn by a shadow, not a border, so the caption keeps its height. The state's
+     words stay in the spoken label, and the dock says how many are chosen. */
+  #battle[data-combat="targets"] .creature[data-target-state] .creature-tag { display: none; }
+  #battle[data-combat="targets"] .creature:is([data-target-state="legal"], [data-target-state="selected"]) .creature-name {
+    position: relative; left: 50%; width: max-content; margin-inline: 0; translate: -50% 0; padding: 0 6px;
+    border-radius: var(--radius-sharp); background: #101d22cc; box-shadow: inset 0 0 0 1px #eac88ecc; color: #f6e7c4;
+  }
+  #battle[data-combat="targets"] .creature[data-target-state="legal"] .creature-name::before { content: '+ '; content: '+ ' / ''; }
+  #battle[data-combat="targets"] .creature[data-target-state="selected"] .creature-name { background: #f8df94; box-shadow: none; color: #142126; }
+  #battle[data-combat="targets"] .creature[data-target-state="selected"] .creature-name::before { content: '✓ '; content: '✓ ' / ''; }
   /* Skip all beside Next, as from 620 px: stacked, the two outgrew the dock's row. */
   #battle #playback-pacing .reading-buttons { flex-direction: row; align-items: center; }
 }
