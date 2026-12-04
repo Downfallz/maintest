@@ -1203,6 +1203,11 @@ $('growth-dialog').addEventListener('close', () => { revealRead = (growth.receip
 // next one, whether results play by then or not.
 scene.onResizeDuringPlayback = () => { if (dockMoved) { dockMoved = false; return; } playback.skip(); };
 scene.onResizeAtRest = () => { dockMoved = false; };
+// A sheet docked at the field's side on a wide screen starts at the round's bar's foot, under the bar and the site's
+// header that keep the whole width (#1363). The header is as tall as its words, so the page measures where the bar ends.
+const barFoot = () => document.body.style.setProperty('--bar-foot', `${Math.round(document.querySelector<HTMLElement>('#battle .hud-top')!.getBoundingClientRect().bottom)}px`);
+const bars = new ResizeObserver(barFoot);
+for (const node of document.querySelectorAll<HTMLElement>('#battle .hud-top, .battle-page .home-header')) bars.observe(node);
 // A held Step or a text receipt has no running Phaser tween, but rotation still cancels it. A resize that
 // keeps the orientation (a browser bar, a dragged window) re-lays out the held frame and keeps it.
 matchMedia('(orientation: portrait)').addEventListener('change', () => { if (playback.model().active) playback.skip(); });

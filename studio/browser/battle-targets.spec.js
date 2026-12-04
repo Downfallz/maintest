@@ -158,6 +158,9 @@ test('held sideways the targets dock keeps the field, and the prompt to pick is 
     await expect.poll(() => page.locator('#battle').evaluate(node => getComputedStyle(node).gridTemplateRows.split(' ').at(-1))).toBe('108px');
     expect(await note.evaluate(node => node.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
     await expect(note).toHaveCount(1);
+    // The opponent's label gives way to the targets' pills, as to the upkeep's chips (#1409): at 568 it lay on the
+    // back row's name, which the field's top holds.
+    expect(await page.locator('#battle .team-label.enemy').evaluate(node => node.checkVisibility({ visibilityProperty: true })), `at ${width} by ${height}`).toBe(false);
     await fitsViewport(page, '.creature, #combat-confirm'); await fitsBattlefield(page);
   }
   await page.setViewportSize({ width: 390, height: 844 });
