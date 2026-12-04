@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { returningBattlePlayer } from './battle-help-fixture.js';
-import { fitsViewport } from './fit.js';
+import { fitsViewport, plaquesRead } from './fit.js';
 import { WINDUP_MS, IMPACT_MS } from '../../table/battle-timing.js';
 import { decided } from './decision.js';
 import { servePageArt } from './battle-spells-fixture.js';
@@ -200,6 +200,28 @@ test('order controls fit short landscape, small portrait and enlarged text witho
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.keyboard.press('Escape');
   }
+});
+// #1410: at 568 by 320 the order's place plaques (`6 Precision`) lay on the back row's names and on each other, at the
+// field's top. Each stands on its own name at most, that name hidden, and where places still cross, each shows its rank
+// alone, its tempo kept for a reader. On a phone upright the places keep their words.
+for (const [width, height] of [[568, 320], [390, 844]]) test(`at ${width} by ${height} the order's places cover no other creature's caption nor each other`, async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The size is set here: one project reads it.');
+  await page.setViewportSize({ width, height });
+  const waiting = { ...board, phase: 'Planning', subPhase: 'Speed', timeline: [], rollOffs: [], activationCursor: 0 };
+  const h = await mount(page, { board: waiting, feed: [], feedNext: 10, waitingFor: null });
+  await page.clock.runFor(100);
+  await h.publish({ board: { ...board, activationCursor: 0 }, feed: [reveal(10)], feedNext: 11, waitingFor: 'Action', waitingCreature: 1, waitingAsked: 12,
+    options: { action: { creature: 1, spells: [{ spell: 'strike', legalTargets: { candidates: [4, 5, 6], minTargets: 1, maxTargets: 1 } }] } } });
+  await expect(page.locator('#order-continue')).toBeVisible();
+  const places = page.locator('.creature-effect:not([hidden]) .effect-chip[data-kind="order"]');
+  await expect(places).toHaveCount(6); await page.clock.runFor(400);
+  expect(await plaquesRead(page)).toMatchObject({ chips: 6, onCaption: [], crossing: [], outside: [], drawnUnder: [], hidden: [] });
+  // The tempo is said to a reader on every place, drawn or not.
+  for (const place of await places.all()) await expect(place.locator('.unseen')).toContainText(/Turn \d · (Instinct|Precision)/);
+  if (width > 400) await expect(page.locator('.creature-effect[data-compact]')).toHaveCount(6);
+  else { await expect(page.locator('.creature-effect[data-compact]')).toHaveCount(0); await expect(page.locator('#actor-layer .creature[data-under-plaque]')).toHaveCount(0); }
+  await page.screenshot({ path: info.outputPath(`order-places-${width}.png`) });
+  expect(h.state.errors).toEqual([]);
 });
 test('the creature acting first waits for its turn order to be read before its spell choice opens', async ({ page }) => {
   // The tempos are drafted and the seat waits; then the order is built and the first question is this seat's.

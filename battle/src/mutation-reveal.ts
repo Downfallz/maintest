@@ -1,11 +1,10 @@
 import Phaser from 'phaser';
-import { crestSpot } from '../../table/battle-layout.js';
+import { CREST_FLOOR, crestSpot } from '../../table/battle-layout.js';
+import { stageNumeral } from '../../table/terms.js';
 import type { CaptionBox, MutationRevealMarker, Placement, SceneFrame } from './types';
 
 export type CrestCovers = { covering: string[]; boxes: Record<string, CaptionBox> };
 
-const INK = '#ece9dc';
-const GOLD = '#eac88e';
 const resolution = () => Math.min(2, window.devicePixelRatio || 1);
 const hex = (colour: string) => {
   const parsed = Phaser.Display.Color.ValueToColor(colour);
@@ -13,7 +12,7 @@ const hex = (colour: string) => {
 };
 
 // A public reveal written on the battlefield: one crest above each creature that mutated, in its family's
-// colour, naming the mutation, the stage it reached and what it bought. The receipt and its cards say the
+// colour, naming the mutation and the stage it reached. The receipt and its cards say the
 // rest; the crest is the at-a-glance reading a phone has room for.
 export class MutationReveal {
   private crests = new Map<string, Phaser.GameObjects.Container>();
@@ -23,20 +22,17 @@ export class MutationReveal {
 
   private crest(marker: MutationRevealMarker) {
     const accent = hex(marker.colour);
-    const name = this.scene.add.text(0, 0, marker.mutation, { fontFamily: 'Georgia, serif', fontSize: '16px', color: marker.colour })
+    // One line (#1398, the owner's choice): the mutation and its Stage's numeral, sized so that at the floor
+    // (`CREST_FLOOR`) the numeral is 11 px and the name 11.9; the gains are the receipt's and See's to say.
+    const name = this.scene.add.text(0, 0, marker.mutation, { fontFamily: 'Georgia, serif', fontSize: '13px', color: marker.colour })
       .setOrigin(0, .5).setResolution(resolution());
-    const stage = this.scene.add.text(0, 0, marker.stage == null ? '' : `STAGE ${marker.stage}`, {
-      fontFamily: 'system-ui, sans-serif', fontSize: '10px', fontStyle: 'bold', color: '#aebbb4' }).setOrigin(0, .5).setResolution(resolution());
-    const gain = marker.gains.length ? marker.gains.slice(0, 2).map(one => `+ ${one}`).join('  ') + (marker.gains.length > 2 ? '  …' : '') : marker.fallback;
-    const detail = this.scene.add.text(0, 0, gain, { fontFamily: 'system-ui, sans-serif', fontSize: '12px', fontStyle: 'bold', color: marker.gains.length ? GOLD : INK })
-      .setOrigin(0, .5).setResolution(resolution());
-    const pad = 10, bar = 4, gap = 6;
-    const top = Math.max(name.width + (stage.width ? gap + stage.width : 0), detail.width);
-    const width = bar + pad * 2 + top, height = name.height + detail.height + 10;
+    const stage = this.scene.add.text(0, 0, marker.stage == null ? '' : stageNumeral(marker.stage), {
+      fontFamily: 'system-ui, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#aebbb4' }).setOrigin(0, .5).setResolution(resolution());
+    const pad = 6, bar = 3, gap = 4;
+    const width = bar + pad * 2 + name.width + (stage.width ? gap + stage.width : 0), height = Math.max(name.height, stage.height) + 8;
     const left = -width / 2 + bar + pad;
-    name.setPosition(left, -height / 2 + 5 + name.height / 2);
-    stage.setPosition(left + name.width + gap, name.y + 1);
-    detail.setPosition(left, name.y + name.height / 2 + detail.height / 2 + 1);
+    name.setPosition(left, 0);
+    stage.setPosition(left + name.width + gap, 0);
     const plate = this.scene.add.graphics();
     plate.fillStyle(0x0d1a1f, .94).fillRoundedRect(-width / 2, -height / 2, width, height, 7);
     plate.lineStyle(1, accent, .9).strokeRoundedRect(-width / 2, -height / 2, width, height, 7);
@@ -44,7 +40,7 @@ export class MutationReveal {
     // A small pointer ties the crest to the creature under it.
     plate.fillStyle(0x0d1a1f, .94).fillTriangle(-6, height / 2 - .5, 6, height / 2 - .5, 0, height / 2 + 6);
     plate.lineStyle(1, accent, .9).lineBetween(-6, height / 2, 0, height / 2 + 6).lineBetween(6, height / 2, 0, height / 2 + 6);
-    return this.scene.add.container(0, 0, [plate, name, stage, detail]).setSize(width, height + 6).setDepth(2150);
+    return this.scene.add.container(0, 0, [plate, name, stage]).setSize(width, height + 6).setDepth(2150);
   }
 
   /**
@@ -87,7 +83,8 @@ export class MutationReveal {
     const captions = cue?.captions ?? {};
     // As wide as the creature's own target less 4 px at most, so neighbours keep 4 px between them; never past the
     // stage edge (docs/art/storyboards/movement.md, "A mutation's crest").
-    const most = Math.max(.1, Math.min(1, (Math.max(home.hitWidth, home.size) - 4) / crest.width, field.height * .3 / crest.height));
+    // Never under the text floor: a name too long for its cap at the floor stands wider than it (#1398).
+    const most = Math.max(CREST_FLOOR, Math.min(1, (Math.max(home.hitWidth, home.size) - 4) / crest.width, field.height * .3 / crest.height));
     // Over its creature's head, under the receipt, off every other creature's caption (crestSpot, #1375).
     const others = Object.entries(captions).filter(([other]) => other !== id).flatMap(([, parts]) => parts);
     const spot = crestSpot(home, { width: crest.width, height: crest.height }, most, field, cue?.inset ?? 0, { own: union(captions[id] ?? []), others });

@@ -261,6 +261,29 @@ test('a crest that stands on its own creature\'s name hides that name until the 
   await expect(page.locator('#actor-layer .creature[data-under-crest]')).toHaveCount(0);
   await expect(page.locator('[data-creature="3"] .creature-name')).toHaveCSS('opacity', '1'); expect(h.errors).toEqual([]);
 });
+// #1398 (the owner, 2026-12-04): a crest is one line, the mutation and its Stage, without the gains, so that at 320 by 568
+// its smallest word, the Stage's numeral (12 px), is drawn at 11 px or more: the crest at 11/12 of its size at least.
+// Its scale is read off its box (`data-crest`): its height at 320 against the same crest's at 390 by 844, full size.
+test('a crest is one line whose words stay at 11 px or more at 320 by 568', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Own viewport');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const input = initial(); Object.assign(input.board, { nextEvolutionRound: 3, followingEvolutionRound: 5 });
+  const h = await mount(page, input); await page.locator('#planning-close').click(); unlock(h); await h.publish();
+  await expect(page.locator('#growth-receipt')).toBeVisible(); await page.clock.runFor(400);
+  const heights = () => page.locator('#actor-layer .creature[data-crest]').evaluateAll(nodes => Object.fromEntries(nodes.map(node => {
+    const [, top, , bottom] = node.dataset.crest.split(' ').map(Number); return [node.dataset.creature, bottom - top];
+  })));
+  const full = await heights();
+  expect(Object.keys(full)).toHaveLength(2);
+  // One line and its pointer: about 30 px, where two lines took about 50.
+  for (const height of Object.values(full)) expect(height).toBeLessThanOrEqual(32);
+  await page.setViewportSize({ width: 320, height: 568 }); await page.clock.runFor(400);
+  const small = await heights();
+  // The boxes are whole pixels: a pixel of the full height is the reading's own error.
+  for (const [id, height] of Object.entries(small)) expect(height / full[id], `creature ${id}`).toBeGreaterThanOrEqual(11 / 12 - 1 / full[id]);
+  await page.screenshot({ path: info.outputPath('crest-one-line-320.png') });
+  expect(h.errors).toEqual([]);
+});
 test('under 360 px the receipt keeps its counts when it has no next round to say in their place', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Own viewport');
   await page.setViewportSize({ width: 320, height: 568 });

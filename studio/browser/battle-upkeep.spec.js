@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { WINDUP_MS, IMPACT_MS } from '../../table/battle-timing.js';
-import { fitsViewport } from './fit.js';
+import { fitsViewport, plaquesRead } from './fit.js';
 const creature = (id, health = 20) => ({ id, name: id === 1 ? 'Warden' : `Creature ${id}`, health, maxHealth: 20, energy: 7,
   totalDefense: 2, isAlive: health > 0, knownSpells: ['strike'], conditions: [], acquiredTiers: [] });
 const roster = [1, 2, 3, 4, 5, 6].map(id => creature(id));
@@ -234,6 +234,22 @@ test('held sideways the field reaches the receipt\'s card, with no band of groun
     }); }, `${size.width} by ${size.height}`).toBeLessThanOrEqual(2);
   }
   expect(h.state.errors).toEqual([]);
+});
+
+// #1410: at 568 by 320 the field's top left the back row's `+2` on its own name and the front row's at the same height. A
+// plaque with no room over its own caption stands on its own name, hidden while it stands, and covers no other caption.
+test('at 568 by 320 every plaque of the round\'s start stands on its own name at most, and that name is hidden', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The size is set here: one project reads it.');
+  await page.setViewportSize({ width: 568, height: 320 });
+  const h = await mount(page, { waiting: { seats: [] } });
+  await h.publish([], { waiting: null }); await expect(page.locator('#upkeep-dialog')).toHaveJSProperty('open', true);
+  await expect(page.locator('.creature-effect:not([hidden]) .effect-chip')).toHaveCount(6); await page.clock.runFor(400);
+  const read = await plaquesRead(page);
+  expect(read).toMatchObject({ chips: 6, onCaption: [], crossing: [], outside: [], drawnUnder: [], hidden: [] });
+  await page.screenshot({ path: info.outputPath('upkeep-plaques-568.png') });
+  // The reading ends: every name is drawn again.
+  await close(page); await page.clock.runFor(100);
+  await expect(page.locator('#actor-layer .creature[data-under-plaque]')).toHaveCount(0); expect(h.state.errors).toEqual([]);
 });
 
 test('connection loss settles an animation without opening the queued receipt offline', async ({ page }) => {

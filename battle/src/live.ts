@@ -27,7 +27,7 @@ import { BattleAudio, soundControl } from './audio';
 import { mutationScene } from './mutation-scene';
 import { BattleScene } from './scene';
 import type { SceneFrame } from './types';
-import { insideShift, plaqueClearance } from '../../table/battle-layout.js';
+import { insideShift, onOwnName, placesCross, plaqueClearance } from '../../table/battle-layout.js';
 import { creatureButton, placeHitTargets, renewCaption, speakCreature } from './targets';
 import { bootScene, renderSize } from './boot';
 import { windowFamily } from './windows';
@@ -866,39 +866,73 @@ function captionParts(node: HTMLElement) {
 // A plaque over a creature at the field's edge (a round's end at 320 px, #1313) is shifted sideways, the least that keeps
 // its words whole inside the field (docs/art/storyboards/movement.md, "A turnover's plaques"). On a short stage a plaque
 // over the front row would lie on the row above's captions: it comes down onto its own creature's head, clear of them
-// (#1366). Read from the chips' own places, which no shift or entering animation moves, after the chips change and after
-// the scene places creatures.
+// (#1366). On the shortest field (a phone held sideways, 568 by 320) the field's top leaves a plaque no room over its
+// own caption: it stands on its own name, which is hidden while it stands; and where the order's places still cross
+// there, every place shows its rank alone (#1410). Read from the chips' own places, which no shift or entering
+// animation moves, after the chips change and after the scene places creatures.
 function keepPlaquesInside() {
   const field = document.querySelector('#phaser-mount canvas')?.getBoundingClientRect();
   const creatures = [...document.querySelectorAll<HTMLElement>('#actor-layer .creature')];
-  // Every box is read before any shift is written, so the page lays out once, not once a creature.
-  const captions = new Map(creatures.map(node => [node, captionParts(node)]));
-  const shifts = creatures.map(node => {
-    const holder = node.querySelector<HTMLElement>(':scope > .creature-effect');
-    const chips = holder ? [...holder.children] as HTMLElement[] : [];
-    if (!holder || holder.hidden || !chips.length || !field?.width) return { holder, shift: 0, clear: 0 };
-    const box = holder.getBoundingClientRect();
-    const shifted = Number.parseFloat(holder.style.getPropertyValue('--inside')) || 0;
-    const lowered = Number.parseFloat(holder.style.getPropertyValue('--clear')) || 0;
-    const left = box.left - shifted + Math.min(...chips.map(chip => chip.offsetLeft));
-    const right = box.left - shifted + Math.max(...chips.map(chip => chip.offsetLeft + chip.offsetWidth));
-    const top = box.top - lowered + Math.min(...chips.map(chip => chip.offsetTop));
-    const bottom = box.top - lowered + Math.max(...chips.map(chip => chip.offsetTop + chip.offsetHeight));
-    // Offsets are whole pixels: a pixel each side covers their rounding, across and down (#1366: a plaque 1.2 px off a
-    // name where 2 were asked, one run in four).
-    const shift = insideShift(left - 1, right + 1, field.left, field.right);
-    const others = creatures.filter(other => other !== node).flatMap(other => captions.get(other) ?? []);
-    const mine = captions.get(node) ?? [];
-    const own = mine.length ? Math.min(...mine.map(part => part.top)) : Number.POSITIVE_INFINITY;
-    const { dx, dy } = plaqueClearance({ left: left + shift - 1, right: right + shift + 1, top: top - 1, bottom: bottom + 1 }, others, own, field);
-    return { holder, shift: shift + dx, clear: dy };
-  });
-  for (const { holder, shift, clear } of shifts) {
+  const holders = creatures.map(node => node.querySelector<HTMLElement>(':scope > .creature-effect'));
+  // The rank alone is chosen on the places' whole words, then the places are worked out again on the discs.
+  for (const holder of holders) if (holder) delete holder.dataset.compact;
+  let places = plaquePlaces(field, creatures, holders);
+  if (placesCross(places.map(place => ({ order: place.order, chips: place.chips })))) {
+    for (const [at, holder] of holders.entries()) if (holder && places[at].order) holder.dataset.compact = 'true';
+    places = plaquePlaces(field, creatures, holders);
+  }
+  for (const [at, { shift, clear, under }] of places.entries()) {
+    const holder = holders[at];
+    if (under) creatures[at].dataset.underPlaque = 'true'; else delete creatures[at].dataset.underPlaque;
     if (!holder) continue;
     if (shift) holder.style.setProperty('--inside', `${Math.round(shift)}px`); else holder.style.removeProperty('--inside');
     if (clear) holder.style.setProperty('--clear', `${Math.ceil(clear)}px`); else holder.style.removeProperty('--clear');
   }
   keepTagsInside(field, creatures);
+}
+
+// Where each creature's plaque goes, every box read before any is written, so the page lays out once, not once a
+// creature: its move across (`shift`) and down (`clear`), whether it covers its own name, and its chips where they land.
+function plaquePlaces(field: DOMRect | undefined, creatures: HTMLElement[], holders: (HTMLElement | null)[]) {
+  const captions = new Map(creatures.map(node => [node, captionParts(node)]));
+  return creatures.map((node, at) => {
+    const holder = holders[at];
+    const chips = holder ? [...holder.children] as HTMLElement[] : [];
+    const order = chips.some(chip => chip.dataset.kind === 'order');
+    if (!holder || holder.hidden || !chips.length || !field?.width) return { shift: 0, clear: 0, under: false, order: false, chips: [] };
+    const box = holder.getBoundingClientRect();
+    const shifted = Number.parseFloat(holder.style.getPropertyValue('--inside')) || 0;
+    const lowered = Number.parseFloat(holder.style.getPropertyValue('--clear')) || 0;
+    const origin = { x: box.left - shifted, y: box.top - lowered };
+    const left = origin.x + Math.min(...chips.map(chip => chip.offsetLeft));
+    const right = origin.x + Math.max(...chips.map(chip => chip.offsetLeft + chip.offsetWidth));
+    const top = origin.y + Math.min(...chips.map(chip => chip.offsetTop));
+    const bottom = origin.y + Math.max(...chips.map(chip => chip.offsetTop + chip.offsetHeight));
+    // Offsets are whole pixels: a pixel each side covers their rounding, across and down (#1366: a plaque 1.2 px off a
+    // name where 2 were asked, one run in four).
+    const shift = insideShift(left - 1, right + 1, field.left, field.right);
+    const others = creatures.filter(other => other !== node).flatMap(other => captions.get(other) ?? []);
+    const plaque = { left: left + shift - 1, right: right + shift + 1, top: top - 1, bottom: bottom + 1 };
+    const mine = captions.get(node) ?? [];
+    const onName = onOwnName(plaque, ownCaption(node, mine), field.top);
+    const own = onName?.limit ?? (mine.length ? Math.min(...mine.map(part => part.top)) : Number.POSITIVE_INFINITY);
+    const down = onName?.dy ?? 0;
+    const { dx, dy } = plaqueClearance({ ...plaque, top: plaque.top + down, bottom: plaque.bottom + down }, others, own, field);
+    const x = shift + dx, y = down + dy;
+    return { shift: x, clear: y, under: onName?.under ?? false, order, chips: chips.map(chip => {
+      const left = origin.x + chip.offsetLeft + x, top = origin.y + chip.offsetTop + y;
+      return { left, top, right: left + chip.offsetWidth, bottom: top + chip.offsetHeight };
+    }) };
+  });
+}
+
+// A creature's own caption as a plaque over it reads it (`onOwnName`): its top (its tag's, as the actor's `ACTING`, or
+// its name's), its name's box, and the top of what it draws under the name.
+function ownCaption(node: HTMLElement, [nameBox, ...under]: ReturnType<typeof captionParts>) {
+  const tag = node.querySelector<HTMLElement>(':scope > .creature-tag');
+  const name = node.querySelector('.caption > .creature-name')?.textContent ? nameBox : undefined;
+  const tagTop = tag?.textContent && tag.checkVisibility() ? tag.getBoundingClientRect().top : Infinity;
+  return { top: Math.min(tagTop, name?.top ?? Infinity), name: name ?? null, badges: Math.min(...(name ? under : [nameBox, ...under].filter(Boolean)).map(box => box.top)) };
 }
 
 // A docked tag is centred on its figure on one line (#1390); a figure near the field's edge would carry it across, so

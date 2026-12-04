@@ -213,7 +213,8 @@ export function plaqueClearance(plaque, captions, own, field, margin = 2) {
 // pointer's tip 4 px over the head, centred on the creature, whole inside the field (`field`, `width` and `height`) and
 // under the receipt that floats over the field's top (`inset`). `crest` is its size at scale 1, pointer included, and
 // `scale` the largest it may take. On a short stage the receipt pushes the crest down: it shrinks, to `CREST_FLOOR` of
-// its full size at most, so it stays over its own creature's name (`captions.own`, a box) rather than on it. Then, as a plaque does, it
+// its full size at most (its words' floor: the one-line crest's numeral at 11 px, #1398), so it stays over its own
+// creature's name (`captions.own`, a box) rather than on it. Then, as a plaque does, it
 // moves the least that keeps it off any other creature's caption (`captions.others`): down onto its own creature, or
 // aside (`plaqueClearance`, #1375, docs/art/storyboards/movement.md, "A mutation's crest").
 /**
@@ -224,12 +225,12 @@ export function plaqueClearance(plaque, captions, own, field, margin = 2) {
  * @param {number} inset
  * @param {{ own?: { left: number, top: number, right: number, bottom: number } | null, others?: { left: number, top: number, right: number, bottom: number }[] }} [captions]
  */
-export const CREST_FLOOR = .75;
+export const CREST_FLOOR = 11 / 12;
 export function crestSpot(home, crest, scale, field, inset, captions = {}) {
   const top = inset + 2, tip = (home.head ?? home.y - home.size * .98) - 4;
   const own = captions.own?.top ?? field.height;
-  // Pushed down past its own name by the receipt: as small as fits between the two, never under three quarters of its
-  // full size, where its name is still 12 px. Where even that does not fit, it lies on its own name, and on no other.
+  // Pushed down past its own name by the receipt: as small as fits between the two, never under the floor, where its
+  // numeral is 11 px. Where even that does not fit, it lies on its own name, and on no other.
   const fits = (own - 2 - top) / crest.height;
   const size = tip - crest.height * scale < top && fits < scale ? Math.max(Math.min(scale, CREST_FLOOR), fits) : scale;
   const width = crest.width * size, height = crest.height * size;
@@ -247,4 +248,39 @@ export function crestSpot(home, crest, scale, field, inset, captions = {}) {
 export function dockSpan(parts) {
   if (!parts.length) return 0;
   return Math.max(...parts.map(part => part.top + part.height)) - Math.min(...parts.map(part => part.top));
+}
+
+// Where a plaque over a creature stands when the field's top leaves it no room over its own caption (#1410, a phone held
+// sideways, 568 by 320; docs/art/storyboards/movement.md, "A turnover's plaques"): `plaque` is its chips' box as the
+// field's top holds it, `own` its creature's caption, `top` (its tag's top where it carries one, its name's otherwise),
+// `name` (the name's box) and `badges` (the top of its first row under the name). A plaque within `margin` px of that
+// top stands on its own name instead: its centre on the name's line, its foot `margin` px over the badges at most, its
+// top never above the field's (`fieldTop`), which wins. `null` where it has the room. `limit` is the line it may then
+// come down to, off other captions (`plaqueClearance`'s `own`), and `under` whether it covers its name, which the page
+// then hides while it stands.
+/**
+ * @param {{ left: number, top: number, right: number, bottom: number }} plaque
+ * @param {{ top: number, name: { left: number, top: number, right: number, bottom: number } | null, badges: number }} own
+ * @param {number} fieldTop
+ * @param {number} [margin]
+ */
+export function onOwnName(plaque, own, fieldTop, margin = 2) {
+  if (!own.name || plaque.bottom <= own.top - margin) return null;
+  const height = plaque.bottom - plaque.top, line = (own.name.top + own.name.bottom) / 2;
+  const top = Math.max(fieldTop, Math.min(line - height / 2, own.badges - margin - height));
+  const under = Math.min(plaque.right, own.name.right) > Math.max(plaque.left, own.name.left)
+    && Math.min(top + height, own.name.bottom) > Math.max(top, own.name.top);
+  return { dy: top - plaque.top, limit: own.badges, under };
+}
+
+// Whether two creatures' plaques come within `margin` px of each other (`plaques`, each a creature's chips' boxes, with
+// whether one is a place in the order): where a place crosses another, every place shows its rank alone (#1410).
+/**
+ * @param {{ order: boolean, chips: { left: number, top: number, right: number, bottom: number }[] }[]} plaques
+ * @param {number} [margin]
+ */
+export function placesCross(plaques, margin = 2) {
+  return plaques.some((one, at) => plaques.slice(at + 1).some(other => (one.order || other.order)
+    && one.chips.some(a => other.chips.some(b => Math.min(a.right, b.right) - Math.max(a.left, b.left) > -margin
+      && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -margin))));
 }

@@ -55,3 +55,37 @@ export async function settled(locator, { timeout = 5000 } = {}) {
     .map(one => one.transitionProperty ?? one.animationName ?? one.id));
   expect(running, 'animations still running').toEqual([]);
 }
+
+// What the plaques over the creatures (`.creature-effect`) cover on the field, as a player reads it (#1410,
+// docs/art/storyboards/movement.md, "A turnover's plaques"): a chip on another creature's caption (each part the box
+// of its words, a health track its bar, its tag) or within 2 px of another creature's chip, a chip out of the field,
+// a name its own plaque covers that is still drawn, and a name no plaque covers that is not. Half a pixel to rounding.
+export function plaquesRead(page) {
+  return page.evaluate(() => {
+    const field = document.querySelector('#phaser-mount canvas').getBoundingClientRect(), range = document.createRange();
+    const box = node => { range.selectNodeContents(node); return range.getBoundingClientRect(); };
+    const near = (a, b, margin) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > -margin && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -margin;
+    const creatures = [...document.querySelectorAll('#actor-layer .creature')].map(node => {
+      const tag = node.querySelector(':scope > .creature-tag'), name = node.querySelector('.caption > .creature-name');
+      const parts = [...node.querySelectorAll('.caption > :not(.unseen)')].map(part => part.matches('.health-track') ? part.getBoundingClientRect() : box(part));
+      if (tag?.textContent && tag.checkVisibility()) parts.push(tag.getBoundingClientRect());
+      return { id: node.dataset.creature, parts: parts.filter(one => one.width && one.height), name: box(name), drawn: getComputedStyle(name).opacity !== '0',
+        chips: [...node.querySelectorAll(':scope > .creature-effect:not([hidden]) .effect-chip')].map(chip => chip.getBoundingClientRect()) };
+    });
+    const found = { chips: 0, onCaption: [], crossing: [], outside: [], drawnUnder: [], hidden: [] };
+    for (const one of creatures) {
+      found.chips += one.chips.length;
+      for (const chip of one.chips) {
+        if (chip.left < field.left + 3.5 || chip.right > field.right - 3.5 || chip.top < field.top - .5 || chip.bottom > field.bottom + .5) found.outside.push(one.id);
+        for (const other of creatures.filter(other => other !== one)) {
+          if (other.parts.some(part => near(chip, part, -.5))) found.onCaption.push(`${one.id} on ${other.id}`);
+          if (other.chips.some(theirs => near(chip, theirs, 1.5))) found.crossing.push(`${one.id} by ${other.id}`);
+        }
+      }
+      const under = one.chips.some(chip => near(chip, one.name, -.5));
+      if (under && one.drawn) found.drawnUnder.push(one.id);
+      if (!under && !one.drawn) found.hidden.push(one.id);
+    }
+    return found;
+  });
+}

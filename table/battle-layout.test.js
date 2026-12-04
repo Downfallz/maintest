@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { isPortrait, placements, strikeApproach, calloutSpot, insideShift, plaqueClearance, crestSpot, rimColumn, textureAt, dockSpan } from './battle-layout.js';
+import { isPortrait, placements, strikeApproach, calloutSpot, insideShift, plaqueClearance, crestSpot, CREST_FLOOR, rimColumn, textureAt, dockSpan, onOwnName, placesCross } from './battle-layout.js';
 
 const sizes = { phone: [390, 760], phoneLandscape: [844, 300], narrow: [320, 480], desktop: [1440, 850], short: [720, 420] };
 
@@ -296,15 +296,17 @@ test('a mutation\'s crest stands just over its creature\'s head, under the recei
   assert.equal(clear.y - 25, 242);
 });
 
-test('a mutation\'s crest the receipt pushes onto its own name shrinks to fit over it, to three quarters of its size at most', () => {
+test('a mutation\'s crest the receipt pushes onto its own name shrinks to fit over it, never under its words\' floor', () => {
   const field = { width: 320, height: 336 }, crest = { width: 140, height: 50 };
   const home = { x: 160, y: 140, size: 90, head: 70 }, own = { left: 120, top: 112, right: 200, bottom: 150 };
   // The receipt ends at 60: 48 px left between it and the name, the crest 50 tall.
   const spot = crestSpot(home, crest, 1, field, 60, { own, others: [] });
   assert.equal(spot.scale, (112 - 2 - 62) / 50);
   assert.ok(spot.y + 50 * spot.scale / 2 <= 112 - 2 + 1e-9, 'over its own name');
-  // Never under three quarters, where its words still read: there it lies on its own name.
-  assert.equal(crestSpot(home, crest, 1, field, 90, { own, others: [] }).scale, .75, 'never under three quarters');
+  // Never under the floor, where its smallest word, the one-line crest's numeral (12 px), is drawn at 11 px (#1398):
+  // there it lies on its own name.
+  assert.equal(CREST_FLOOR * 12, 11);
+  assert.equal(crestSpot(home, crest, 1, field, 90, { own, others: [] }).scale, CREST_FLOOR, 'never under the floor');
   // A crest already drawn smaller than that keeps its size.
   assert.equal(crestSpot(home, crest, .6, field, 90, { own, others: [] }).scale, .6);
   // With room, it keeps its size.
@@ -317,4 +319,29 @@ test('a docked card reserves what its parts span together, stacked or side by si
   assert.equal(dockSpan([{ top: 0, height: 85 }, { top: 18, height: 50 }]), 85);
   assert.equal(dockSpan([{ top: 10, height: 20 }, { top: 0, height: 40 }]), 40);
   assert.equal(dockSpan([]), 0);
+});
+
+// #1410: held sideways (568 by 320) the field's top holds a back row's plaque on its own name, and the front row's at
+// the same height; a plaque with no room over its own caption stands on its own name, which the page hides.
+test('a plaque the field\'s top holds on its own caption stands on its own name, over its badges and inside the field', () => {
+  const name = { left: 100, top: 109, right: 170, bottom: 125 };
+  // A front-row plaque pinned at the field's top, on its name: it comes down to the name's line.
+  assert.deepEqual(onOwnName({ left: 113, top: 90, right: 157, bottom: 109 }, { top: 109, name, badges: 131 }, 90), { dy: 17.5, limit: 131, under: true });
+  // A taller plaque rises off its badges: its foot 2 px over them.
+  const tall = onOwnName({ left: 90, top: 90, right: 180, bottom: 118 }, { top: 109, name, badges: 130 }, 90);
+  assert.equal(90 + tall.dy + 28, 128);
+  // The name's line above the field's top: the plaque stays at the field's top.
+  assert.equal(onOwnName({ left: 109, top: 90, right: 153, bottom: 109 }, { top: 81, name: { left: 100, top: 81, right: 170, bottom: 97 }, badges: 99 }, 90).dy, 0);
+  // A plaque 2 px or more over its own caption keeps its place; with a tag, the tag's top is the caption's.
+  assert.equal(onOwnName({ left: 113, top: 80, right: 157, bottom: 99 }, { top: 109, name, badges: 127 }, 60), null);
+  assert.notEqual(onOwnName({ left: 113, top: 80, right: 157, bottom: 99 }, { top: 98, name, badges: 127 }, 60), null);
+});
+
+test('places in the order that cross another creature\'s plaque show their rank alone; words that only touch do not', () => {
+  const at = (left, top, order = true) => ({ order, chips: [{ left, top, right: left + 95, bottom: top + 28 }] });
+  assert.equal(placesCross([at(24, 92), at(109, 90)]), true);
+  assert.equal(placesCross([at(24, 92), at(200, 90)]), false);
+  assert.equal(placesCross([at(24, 92, false), at(109, 90, false)]), false);
+  assert.equal(placesCross([at(24, 92), at(119, 92)]), true);
+  assert.equal(placesCross([at(24, 92), at(122, 92)]), false);
 });

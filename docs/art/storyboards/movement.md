@@ -772,7 +772,9 @@ ends`, `+2 EN`). A plaque is what the player sees; on the page it is one row of 
 and read every other creature's caption whole beside it: a plaque cut by the screen's edge says half a word, and a
 plaque on the row above's health hides the number the turnover just changed. A turnover is read twice a round, so the
 plaque takes no more of the eye than today: the fix is its place, not its look, and its place moves only where the
-stage leaves no other.
+stage leaves no other. On the shortest field (a phone held sideways, 568 by 320) there is no other: a plaque with no
+room over its own name stands on it, and the page hides that name while it stands, as a crest does; and where the
+order's place plaques still cross each other there, they show their rank alone.
 
 ### Today
 
@@ -800,6 +802,25 @@ Filmed on `main` at `0ded69b` (2026-12-03, #1366), round 2's end, six plaques, b
 - 320 by 568: the front row's plaques clear the row above's chips by about 4 px; 390 by 844 by far more.
 - 320 by 480 and 320 by 568: the three plaques of one row overlap each other, each chip cut by its right neighbour
   (`Defense Buf`): a chip wider than its column. Not this issue's; see **Left**.
+
+Measured on the session's tree (2026-12-04, #1410), 568 by 320, after the upkeep receipt's reserve became the span its
+parts take together (`dockSpan` in `table/battle-layout.js`): the field 90 to 223 (133 px) with the receipt under it,
+about 144 px on `order-of-play`. A caption (the name, 16 px on one line; a badge row, `⇑5`; the health bar; the `♥` and
+`⚡` chips) is about 93 px tall, not the 42 px plus lift the formation reckons. Page pixels; the walk's numbers are read
+off its crops at 2×, to a pixel or two.
+
+- `upkeep`, the receipt open (the upkeep spec's mount): no `⚡ +2` plaque (44 by 19) has room over its head inside the
+  field, so the field's top holds each (`max(head − 100% − 4px, −top)`, `table/battle.css`). The back row's (creatures
+  3 and 6) at y 90 to 109, on their own names, whose line (81 to 97) is 9 px above the field's top; the front row's at
+  92 to 111 (2 and 5) and 101 to 120 (1 and 4), on their own names (109 to 125, 119 to 135). `plaqueClearance` reads
+  only the other creatures' captions and finds no clear place: it moves nothing.
+- `upkeep`, the match walk (screen 1): the back row's names at about 105 to 119, inside the field, their plaques held
+  at the field's top on the name's upper half; the front row's over their heads, clear.
+- `order-of-play`, the match walk (screen 5): the place plaques (`6 Precision`, a rank disc and the tempo, about 95 by
+  28) are wider than the 63 to 70 px between a back-row creature and each front-row neighbour. Creature 3's (about x 87
+  to 182, y 91 to 114) lies on its own name; creature 2's (`3 Precision`, its `ACTING` tag under it, x 24 to 120, y 108
+  to 137) on creature 3's name and plaque; creature 1's (x 172 to 268, y 100 to 130) on creature 3's plaque. Creature
+  6's, 4's and 5's the same, mirrored.
 
 ### Beats
 
@@ -837,6 +858,41 @@ The numbers:
   by 390 creature 1's and creature 4's do not move; creature 2's slides 3 to 4 px left, off creature 3's name, and
   creature 5's 2 to 3 px right, off creature 6's, each having stood within the 2 px of that name. At 390 by 844
   nothing moves.
+- On its own name (#1410): where the field's top holds a plaque and it still comes within 2 px of its own caption's
+  top (its tag's, where the creature carries one, as the actor carries `ACTING`; its name's otherwise), it has no room
+  over its own name, and it stands on it:
+  - its centre on the name's line, across centred on its creature (then kept inside the field, as above);
+  - its foot no lower than its own first badge's top less 2 px: where centring would cross it, it rises by what it
+    must;
+  - its top never above the field's top, which wins over both. Where the name's line is above the field's top or
+    within half a plaque of it (the back row in the upkeep spec's mount: the line 81 to 97, the field from 90), the
+    plaque stands at the field's top, 90 to 109, on what of its name the field shows and on the top of its own badge
+    row (about 8 px of `⇑5` there): only its own caption, never another's. That caption stands partly out of the
+    field; the formation's to fix (**Left**);
+  - the name it covers is not drawn while the plaque stands (`data-under-plaque` on the creature: `opacity: 0`, the
+    words kept for a reader), as under a crest, and is drawn again with the reading's end; its tag, badges, health
+    and chips stay drawn;
+  - then it moves off the other creatures' captions as above, its own limit now its badges less 2 px, not its name.
+- The numbers at 568 by 320, `upkeep` (the mount): creatures 3 and 6 at 90 to 109; 2 and 5 at 108 to 127, centred on
+  their names' line (117); 1 and 4 at 118 to 137 (127). Across, each 44 px plaque on its own column: the back row's
+  (x 109 to 153, 415 to 459) 19 px or more from the front row's (46 to 90, 182 to 226, 342 to 386, 478 to 522), and
+  off creature 3's and 6's badges and chips, which stand between them. In the walk, where the back row's names are at
+  105 to 119, its plaques stand 101 to 120 on them and the front row's keep their place over their heads.
+- The order's rank alone (#1410): after the places, where a chip of one creature's holder still comes within 2 px of a
+  chip of another's, and one of the two is a place in the order (`data-kind="order"`), every place plaque on the field
+  shows its rank disc only (`data-compact` on the holder), the tempo word not drawn and kept in the chip's own text
+  for a reader (`Turn 3 · Precision`), 4 px each side of the disc (*house*): about 30 by 28 against 95 by 28. The
+  places are then computed once more in the same pass, before the paint. Every place plaque, not only the two that
+  cross: one screen, one look for a place. Only a place: a turnover's or an outcome's plaque keeps its words (its
+  overlaps at 320 are in **Left**).
+- The numbers at 568 by 320, `order-of-play` (the walk): the six discs centred 63 to 70 px apart, 33 px or more
+  between neighbours. Creature 3's and 6's on their names (the line about 111 to 124, 21 px of field over it for a
+  28 px plaque): about 100 to 128, their badges from 130. Creature 2's, the actor's, over its `ACTING` tag (122 to
+  132): 92 to 120. Creature 1's, 4's and 5's over their heads, where they stood.
+- At 390 by 520, 320 by 480, 844 by 390, 320 by 568 and 390 by 844 every plaque was filmed 2 px or more over its own
+  caption: no plaque stands on its name and no name is hidden. A place plaque compacts there only if it crosses
+  another, which none is expected to (the rows of a portrait field are about 100 px a column at 320; a sideways one at
+  844 has the room): the spec reads the word drawn.
 - Measured on the layout boxes (`offsetLeft`, `offsetTop`, `offsetWidth`, `offsetHeight` of the chips), with this
   holder's own shift taken out, never while a chip's `chip-in` scales it: a chip at .8 measures smaller, and the move
   would come out short.
@@ -868,6 +924,9 @@ motion keeps it.
 - No primitive of `docs/art/battle-craft-plan.md` is needed: M2 of `docs/art/match-frame-follow-ups-plan.md` built the
   shift (`insideShift`), and #1366 adds `plaqueClearance` to the same call in `battle/src/live.ts`
   (`keepPlaquesInside`).
+- #1410 adds to that call one read of each creature's name, tag and first badge, one attribute a creature whose name
+  a plaque covers, and, where a place plaque crosses another, one attribute a holder and a second pass of the places:
+  six holders at most, on a change, before the paint.
 
 ### On the film strip
 
@@ -904,6 +963,30 @@ What each picture shows, 400 ms after the plaques appear (the entry done):
 - No frame of the walk's `round-end` strip shows a plaque in one place and then moved.
 - With less motion (`node scripts/ux/journey.mjs match --less-motion`): the same places.
 
+A phone held sideways, 568 by 320 (#1410): `studio/browser/battle-upkeep.spec.js`, the upkeep receipt open, and
+`studio/browser/battle-order.spec.js`, the order of play read, each "at 568 by 320 every plaque stands on its own
+creature, on no other's caption or plaque", on the live page; and the match walk, screens `upkeep` and
+`order-of-play`:
+
+```bash
+node scripts/ux/journey.mjs match --width 568
+```
+
+- Every chip, both screens: on no part of another creature's caption (name, tag, badges, health bar, chips), and 2 px
+  or more from every chip of another holder; whole inside the field (its top at the field's top or under it, its
+  sides 4 px in); its centre over its own creature's column.
+- A name a plaque covers: not drawn (its computed opacity 0, its text still in the page); every other name drawn.
+  No name hidden once the reading ends.
+- `upkeep` (the spec's mount): creatures 3's and 6's plaques at 90 to 109, their names not drawn; 2's and 5's on their
+  names (108 to 127), 1's and 4's on theirs (118 to 137), those four names not drawn. The walk: the back row's plaques
+  on their names (about 101 to 120), those two names not drawn; the front row's over their heads, their names drawn.
+  On the sheet: no `+2` across a name's letters, and no band of dark under the field's painting.
+- `order-of-play`: every place plaque its disc alone (`6`, `3`, `5`, …), no tempo word drawn on the field, the six
+  discs apart; creature 3's and 6's on their names, those names not drawn; the `ACTING` tag whole, under creature 2's
+  disc; every other name drawn.
+- At 390 by 520, 320 by 480, 844 by 390, 320 by 568 and 390 by 844: the lines above for those sizes unchanged, no name
+  hidden by a plaque, and on the order of play every place plaque with its word.
+
 A sheet cannot show when the place was set within a frame; the spec reads the chip's box, the sheet its place.
 
 ### Left
@@ -924,15 +1007,31 @@ A sheet cannot show when the place was set within a frame; the spec reads the ch
 - A shift that brings a plaque over the next creature's column is possible only for a plaque wider than its creature
   plus a gutter; at 320 `Defense Buff ends` is (above). Its words are the pages' to shorten, not the field's to move
   further.
+- Built for the owner to see (#1410): on the shortest field a plaque stands on its own name and the name is hidden
+  while it stands, the crest's rule (settled 2026-12-03) carried to the plaques: a plaque read whole and a name hidden
+  for the reading's time, rather than a name and a plaque that cross. The name is the plaque's own creature's, which
+  the plaque's place already says. A person may prefer the name kept and the plaque beside it on its line; at 568 by
+  320 that line has no room (a 44 px plaque beside a name 90 to 132 px wide, columns 63 px apart).
+- Built for the owner to see (#1410): the order's place plaques show their rank alone where two would cross (the only
+  case filmed: 568 by 320). The tempo is read on the order strip over the field and on the reading; a disc on each
+  creature says its place. Proposed by the plaques' own **Left** ("the plaque narrowed"). Not taken: staggering the
+  rows, which the 93 px caption leaves no line for; shorter tempo words, which are the pages'.
+- A back row's caption reaches 9 px above the field's top at 568 by 320 in the upkeep spec's mount (its name 81 to 97,
+  the field from 90): the formation reckons a caption 42 px plus its lift, and it draws about 93. There a plaque on its
+  name lies on the top of its own badge row (about 8 px of `⇑5`), and a compact place plaque on the whole badge. The
+  walk places that name inside the field. An issue is to be opened for the formation: a caption's real height, or a
+  shorter caption on a short field.
+- The chips' heights (19, 28) and widths (44, 95, about 30 compact) are read off the crops at 2× and the spec's boxes,
+  to a pixel or two; the 2 px off a badge and the 4 px each side of a compact disc are *house*.
 
 ## A mutation's crest
 
 ### Intent
 
 When the mutations of a round are revealed (`PurchasesRevealed`), the field writes over each creature that mutated a
-crest: its mutation's name, its Stage and what it bought (`Brute STAGE 1`, `+ Pummel + Brace`), in its family's
-colour, a small pointer under it towards the creature. The player reads which creature took which mutation at a
-glance, on that creature: the receipt over the field and See's sheet say the rest. A reveal comes every other round
+crest: one line, its mutation's name and its Stage (`Brute I`), the name in its family's colour, a small pointer under
+it towards the creature. The player reads which creature took which mutation at a glance, on that creature, every
+letter at the pages' 11 px or more: the receipt over the field and See's sheet say what it bought, and the rest. A reveal comes every other round
 at most, and the crest stands while the receipt is read, so it may take the eye for that time, but it covers no other
 creature's caption, never stands on the wrong creature, and stays readable at the smallest phone.
 
@@ -967,6 +1066,10 @@ session's tree (2026-12-03):
   whole, their own names not drawn, the pointer of creature 6's on its `↑ 7` badge's top edge; the team's crests on
   their heads, 6 px under the opponent row's chips, 10 px or more apart. At 390 by 844 and 700 by 900 every pointer just
   over its head, every crest clear of every caption, every name drawn.
+- The crest's text as built: the name in Georgia 16 px, `STAGE n` in system-ui bold 10 px beside it, the gains in 12
+  px under them; pad 10, bar 4, gap 6; the plate the two lines plus 10. At 320 by 568 the width cap (the target, 92.8
+  px, less 4) scales it to well under 1: the `STAGE` line and the gains are drawn under the pages' 11 px floor. The
+  owner settled it on 2026-12-04 (#1398): one line, the mutation and its Stage, no gains.
 
 ### Beats
 
@@ -982,21 +1085,39 @@ drawn; from 3040 ms they hold on, unchanged, until the reveal is read.
 
 The numbers (`crestSpot`, called by `battle/src/mutation-reveal.ts` for each crest on each layout):
 
+- The line (#1398): the mutation's name in Georgia 13 px, in its family's colour; then, 4 px after it, its Stage as
+  its numeral alone (`I`, `II`, `III`, `IV`: `stageNumeral` in `table/terms.js`, the numeral of the pages' `Stage II`),
+  in system-ui bold 12 px, `#aebbb4`, centred on the name's line. No gains, no fallback line: the crest has two
+  `Text`s. A mutation with no Stage shows its name alone. The plate: the bar 3 px, 6 px each side of the text, 4 px
+  over and under it (*house*), so the line's height plus 8: about 24 px, the pointer's 6 under it.
+- The floor: the crest is never drawn under 11/12 of its size, where its smallest text, the numeral, is 11 px and the
+  name 11.9 (`CREST_FLOOR` becomes this text floor, not .75). Every scale below (the width cap, 30% of the field's
+  height, the receipt's push) stops at it.
+- Its width at scale 1 (measured in the session's Chromium on `Georgia, serif` as it resolves there, which may be a
+  fallback serif; the build reads its own): `Brute I` 51 px, `Warped I` 63, `Soulreaver III` 85, `Deathstalker III`
+  95, `Deathmarked II` 96, `Transcendent III` 99, `Blightweaver III` 99, the longest.
 - Across: centred on its creature (`home.x`), kept whole inside the field with 4 px (*house*).
 - Wide: as wide as its creature's target less 4 px at most (`max(hitWidth, size) − 4`, *house*), no longer plus 12:
   the targets
   tile the row, and at plus 12 the film shows creature 1's and creature 2's crests overlapping by 2 or 3 px at 320 and
-  touching at 390. At less 4, two neighbours keep 4 px between them.
+  touching at 390. At less 4, two neighbours keep 4 px between them. At 320 by 568 the cap is 88.8 px: `Brute`,
+  `Warped` and `Soulreaver` stand at scale 1; `Deathstalker III` at .94 and `Deathmarked II` at .93, at the cap;
+  `Transcendent III` and `Blightweaver III` reach the floor first, and stand 1.7 and 2.1 px wider than the cap. At 390
+  by 844 (cap 109) and wider, every crest stands at scale 1.
+- A line too long at the floor: the crest stands wider than its cap by what it needs, centred on its creature, never
+  cut and never smaller. A mutation's name cut short (`Blightwea…`) is misread for another, and smaller breaks the
+  floor. Two such neighbours keep 2 px between them by the cap's arithmetic; the film at 320 shows 10 px or more
+  between crests at the cap, so about 8.
 - Down: the pointer's tip 4 px (*house*) over the creature's head as the scene reads it from the picture at rest
   (`figureHead`, the `head` of each place the scene lays out), not the slot's top.
 - Under the receipt: the crest's top at least 2 px (*house*) under the receipt's settled bottom (`inset`).
 - Pushed by the receipt: where the tip's place would put the crest's top above that line, the crest stands under the
   line, and, if it would then reach its own name (its own caption's top less 2 px), it shrinks to fit between the
-  two. It never shrinks under three quarters of its full size (*house*: the mutation's name at 12 px, the gain at 9
-  px, against 16 and 12 at full size), or under `scale` where the width already sets it smaller (as at 320), nor grows
-  past `scale` (`max(min(scale, .75), fits)`, capped at `scale`); where three quarters does not fit, it stands at three
-  quarters under the receipt and lies on its own name. A floor at half of `scale` is refused: the words at 5
-  and 6 px say nothing.
+  two. It never shrinks under the text floor (11/12), or under `scale` where the width already sets it smaller (as at
+  320 for the longest names), nor grows past `scale` (`max(min(scale, floor), fits)`, capped at `scale`); where the
+  floor does not fit, it stands at the floor under the receipt and lies on its own name. The push keeps a role, a
+  small one: the line is about 30 px tall with its pointer, against about 50 for the two lines, and the floor lets it
+  give back about 2.5 px of it. A floor at half of `scale` is refused: the words at 5 and 6 px say nothing.
 - Its own name under it: the caption is the page's, drawn over the canvas, so a crest on its own name is struck through
   by the name's letters (the film at 320 by 568: `Creature 4` across `+ Pummel + Brace`), and neither reads. Where a
   crest covers its own name, the page draws that name transparent (`opacity: 0`, its words kept for a screen reader)
@@ -1011,9 +1132,8 @@ The numbers (`crestSpot`, called by `battle/src/mutation-reveal.ts` for each cre
   centre less 3 px times the scale.
 - Computed on each layout (the creatures placed, a resize, the receipt settling, a caption changing); the inset and the
   captions move a crest, they never rebuild it, so the entry plays once.
-- Colour: as today, the family's colour on the bar and the name, ivory or the gain's gold on the dark plate. The gold
-  of `+ Pummel` is the receipt's and the sheet's mark of a gain, not the target marker's ring; it is on a plate, in
-  text, never a rim.
+- Colour: the family's colour on the bar and the name, the numeral in `#aebbb4` on the dark plate. The gains' gold
+  leaves the crest with the gains: it stays the receipt's and the sheet's mark of a gain.
 
 Flashes and light: none. The entry's rise is one change per crest, on a plate far under the book's limit.
 
@@ -1024,8 +1144,9 @@ leave with the reveal.
 
 ### Cost
 
-- Objects: one container a crest, holding one `Graphics` and three `Text`s; six crests at most (both teams' full
-  picks), 30 objects. Draw calls: about four a crest (each text its own texture, the plate one), 24 at most: not
+- Objects: one container a crest, holding one `Graphics` and two `Text`s (one fewer since #1398); six crests at most
+  (both teams' full picks), 24 objects. Draw calls: about three a crest (each text its own texture, the plate one), 18
+  at most: not
   measured with `node scripts/battle/frametime.mjs`, and the reveal plays no action, so nothing else is drawn
   with it but the figures. Particles: none. Tweens: one a crest, 260 ms.
 - The place: one `crestSpot` a crest a layout, a few comparisons and a slide of a quarter of its width at most; the
@@ -1051,9 +1172,15 @@ The walk photographs the screen settled, after the crests' entry; a sheet cannot
   over its own creature's head; its top 2 px or more under the opponent row's health and energy chips; its bottom 2 px
   or more over its own name. At full size (`scale`); creature 1's crest whole inside the field.
 - 320 by 568, the opponent's crests (`Brute` over creature 4, `Warped` over creature 6): their top 2 px or more under
-  the receipt; at three quarters of their full size or more, the name and the gain read on the sheet; on their own
-  name at most, never on another creature's caption; the name they cover not drawn, so no letter crosses the crest's.
-  The other creatures' names (`Creature 5`, the team's) drawn.
+  the receipt; at 11/12 of their full size or more; on their own name at most, never on another creature's caption;
+  the name they cover not drawn, so no letter crosses the crest's. The other creatures' names (`Creature 5`, the
+  team's) drawn.
+- Every crest, every size: one line, `Brute I` (the name, then its numeral), no gains and no gold on it; read on the
+  picture as one plate about 24 px tall over its pointer. `studio/browser/battle-growth.spec.js` reads each crest's
+  drawn sizes (each text's font size times the crest's scale): 11 px or more, at 320 by 568 as at every size.
+- A long name at 320 by 568 (the spec's reveal of `Blightweaver`, Stage III, over a creature of the team): the name
+  whole, no `…`, at 11.9 px; the crest 2 px wider than its target less 4 at most, centred on its creature, inside the
+  field with 4 px, clear of every caption.
 - 390 by 844: every crest's pointer 4 px over its creature's head (2 to 8 px read on the sheet), whole inside the
   field, under the receipt, at full size; no crest on any caption.
 - 700 by 900: every crest's pointer 4 px over its creature's head, no longer 40 to 90 px over it; creature 2's crest
@@ -1072,15 +1199,23 @@ The walk photographs the screen settled, after the crests' entry; a sheet cannot
   ends"). The floor stays at three quarters, not half: a word read and a name hidden for the
   reveal's time, rather than a name read and a word not. Filmed at 320 by 568: `Brute` over creature 4 and `Warped`
   over creature 6 read whole, their names not drawn, creature 5's drawn.
-- Not taken, and still possible: under a short field's receipt, the crest on one line (the mutation's name and Stage,
-  the gain left to the receipt's See). A change of the crest's look, should the hidden name be missed.
+- Settled by the owner on 2026-12-04 (#1398): the one-line crest, the mutation and its Stage, the gains left to the
+  receipt and See's sheet. This storyboard's choices in it, for the owner to see on the film:
+  - The Stage as its numeral alone (`Soulreaver III`), not `Stage III`: the word costs 40 px at 11 px, and at 320 the
+    crest has 89, so with it only `Brute` and `Warped` would fit. The numeral is the pages' own (`stageNumeral`); the
+    word stays on the receipt and the sheet. A person may read `Brute I` as a name with a number: the copy editor may
+    prefer a separator (`Brute · I`, about 7 px more, which puts two more names over the cap).
+  - A name too long at the floor overflows its cap by 2 px at most rather than being cut with `…` or the Stage put
+    under it: a cut name is misread, and the Stage under it is the second line the owner removed.
+  - The name at 13 px, the numeral at 12: the smallest sizes that keep every letter at 11 px or more at the floor
+    with the longest names inside 2 px of the cap. All *house*, as are the 6, 4 and 3 px of the plate.
 - A crest down on its own creature's head covers the top of its picture, as a plaque does on a short stage: the same
   choice, the same exception to [A word over a figure](../battle-craft.md#a-word-over-a-figure).
 - The width cap at the target less 4 px makes every crest some 10 to 15% narrower than at plus 12, at every width
-  (filmed: about 95 px wide at 320, 112 at 390, against 103 and 128). At 320 that is under three quarters of the full
-  size: the gain line is about 8 to 9 px on the sheet. It reads on the film; it is under the pages' 11 px floor, as the
-  `STAGE 1` line always was (below). Neighbours now keep 10 px or more at 320.
+  (filmed with the two lines: about 95 px wide at 320, 112 at 390, against 103 and 128). Neighbours kept 10 px or more
+  at 320. The one line keeps the cap, and steps past it only at the floor (above).
+- The widths above are measured on the session's Chromium, where `Georgia` may resolve to another serif. A wider
+  Georgia on a player's phone puts more names at the floor and over the cap by a few pixels; the spec reads the drawn
+  sizes, the sheet the overflow.
 - `Back.Out` overshoots: for a few frames of the entry a crest is about 2% larger than its place, and may come within
   the 2 px of a caption it clears. The place is computed on the settled size.
-- The crest's own text is drawn at fixed sizes (16, 10 and 12 px) and scaled; the `STAGE 1` line is under the pages'
-  11 px floor at any scale under 1.1. The pages' question, not this pass's.
