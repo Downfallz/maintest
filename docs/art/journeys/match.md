@@ -532,12 +532,6 @@ Left, for the owner, from this pass:
   there and reads the heading's count and the pills. A screen reader still says it: it is hidden from sight only.
 - **The estimate's caveat behind a scroll**: held sideways the caveat is below the estimate's row and nothing on the
   still says the row scrolls. Read and not seen: a finger reaches it; whether a player knows to is not known.
-- **The top row at the field's top on `targets` at 568**: settled (#1418). In a field of 122 px the two rows of names
-  stand 25 px apart, and a pill over a name had no room: Creature 3's `+ Select target` stood at the field's top edge
-  against the order row, and Creature 2's lay on Creature 3's name (`…ature 3`). Under 620 px held sideways, a
-  target's name becomes its pill instead: `+ Creature 3` in an outline while it can be chosen, `✓ Creature 4` filled
-  in gold once chosen. The words `Select target` are not drawn there: the dock's `0 selected · choose 1–2` and the
-  spoken label say it. At 844 each pill still stands over its name.
 - **The defense on its own row**: on `second-round`, at both widths, Creature 1's defense chip stands under its name and
   pushes the name up under `CHOOSING TEMPO`, which at 568 lies just under Creature 4's health. Tried as one row with
   the health, it set names and health on one line (`Cre ■30/30`), and was dropped.
@@ -554,6 +548,16 @@ Left, for the owner, from this pass:
 - **Not seen**: a beat at full speed, a screen reader, a real phone in a hand. A window 501 to 520 px tall is also not
   seen. Read in the code, a side sheet docks there and the header is not the short one; the walk films neither. The
   1 target under 44 px in Help and the 3 in Settings are known at every width, and are not this pass's.
+
+Settled after this pass:
+
+- **The top row at the field's top on `targets` at 568** (#1418). In a field of 122 px the two rows of names stand
+  25 px apart, too close for a pill over a name. Creature 3's `+ Select target` stood at the field's top edge, against
+  the order row. Creature 2's lay on Creature 3's name (`…ature 3`). Under 620 px held sideways, a target's name is its
+  pill instead: `+ Creature 3` in an outline while it can be chosen, `✓ Creature 4` filled in gold once chosen. The
+  badges keep one row there: a stun's star wrapped under the initiative and lifted the name onto its neighbour's. The
+  words `Select target` and `Stunned` are not drawn there. The dock's `0 selected · choose 1–2`, the star and the
+  spoken label say the same. At 844 each pill still stands over its name.
 
 ## The order of play revealed (`order-of-play`)
 
