@@ -218,7 +218,17 @@ for (const [width, height] of [[568, 320], [390, 844]]) test(`at ${width} by ${h
   expect(await plaquesRead(page)).toMatchObject({ chips: 6, onCaption: [], crossing: [], outside: [], drawnUnder: [], hidden: [] });
   // The tempo is said to a reader on every place, drawn or not.
   for (const place of await places.all()) await expect(place.locator('.unseen')).toContainText(/Turn \d · (Instinct|Precision)/);
-  if (width > 400) await expect(page.locator('.creature-effect[data-compact]')).toHaveCount(6);
+  if (width > 400) {
+    await expect(page.locator('.creature-effect[data-compact]')).toHaveCount(6);
+    // The actor's place stands on its name, under its `ACTING`, and the word stays whole over the disc it may reach.
+    const actor = await page.locator('#actor-layer .creature:has(> .creature-tag:not(:empty))').first().evaluate(node => {
+      const tag = node.querySelector(':scope > .creature-tag').getBoundingClientRect(), chip = node.querySelector(':scope > .creature-effect .effect-chip').getBoundingClientRect();
+      // Both are `pointer-events: none`, which `elementFromPoint` skips: their order in the creature's stacking context.
+      const z = selector => Number(getComputedStyle(node.querySelector(selector)).zIndex) || 0;
+      return { onTag: z(':scope > .creature-tag') > z(':scope > .creature-effect') && z(':scope > .creature-effect') > z(':scope > .caption'), below: (chip.top + chip.bottom) / 2 > (tag.top + tag.bottom) / 2, text: node.querySelector(':scope > .creature-tag').textContent };
+    });
+    expect(actor).toEqual({ onTag: true, below: true, text: 'ACTING' });
+  }
   else { await expect(page.locator('.creature-effect[data-compact]')).toHaveCount(0); await expect(page.locator('#actor-layer .creature[data-under-plaque]')).toHaveCount(0); }
   await page.screenshot({ path: info.outputPath(`order-places-${width}.png`) });
   expect(h.state.errors).toEqual([]);

@@ -19,10 +19,10 @@ export function isPortrait(width, height) {
   return width < 620 && height > width * .65;
 }
 
-// A back row's name hangs under its figure at its own width, whatever the stage: the roster's longest, `Creature 3`
+// A back row's name hangs under its figure at its own width, whatever the field: the roster's longest, `Creature 3`
 // in the display face at 16 px with its .5 px tracking, is 72 px, a pixel to spare each side (`NAME_HALF`, #1400).
 // The flank figure in front of it, .11 of the width aside and .31 of the floor below, may grow over that name only
-// where it stands clear of it below. On a short, narrow stage (a sheet docked under a tablet's field, 700 by 300) both
+// where it stands clear of it below. On a short, narrow field (a sheet docked under a tablet's field, 700 by 300) both
 // failed, and the names lay on the figures beside them (#1376): there the figures keep to the size that clears the
 // name across. A longer name is drawn no wider than that room (`nameRoom`).
 // The landscape formation: x and y as parts of the width and the floor, and the scale of the figure. Allies first.
