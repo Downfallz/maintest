@@ -82,6 +82,7 @@ export function measureInPage({ floor, target, minimum }) {
   // row scrolled under its Order button is cut by the row, not on top of the button (#1276). A box placed `fixed`
   // escapes every ancestor but one that transforms, filters or contains it; one placed `absolute`, every ancestor up
   // to its positioned one; a modal window or an open popover sits in the top layer, cut by none.
+  // Its twin is clippedInPage in scripts/ux/contrast.mjs: a change to one is made to the other.
   const establishes = style => style.transform !== 'none' || style.filter !== 'none' || /paint|layout|strict|content/.test(style.contain);
   // What a box escapes after it meets an ancestor: `fixed` ends at one that establishes, `absolute` at one that is
   // positioned too; the ancestor's own placement then starts its own escape.
