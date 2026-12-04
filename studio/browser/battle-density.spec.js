@@ -314,8 +314,8 @@ test('on the short field a tablet\'s docked sheet leaves, a back row\'s long nam
   for (const [back, flanks] of [['3', [[homes[1], '2'], [homes[0], '1']]], ['6', [[homes[4], '5'], [homes[3], '4']]]]) {
     for (const [flank, id] of flanks) expect(apart(names[back], figure(flank, id)), `creature ${back}'s name off the figure in front of it`).toBe(true);
   }
-  // Cut on the screen, whole for a screen reader: the name's words are the creature's.
-  for (const id of ['3', '6']) await expect(page.locator(`[data-creature="${id}"] .creature-name`)).toHaveText(long);
+  // Cut on the screen, whole for a screen reader: the name's words are the creature's (two of one name carry their number).
+  for (const id of ['3', '6']) await expect(page.locator(`[data-creature="${id}"] .creature-name`)).toHaveText(`${long} · ${id}`);
   await page.screenshot({ path: info.outputPath('long-name-700.png') });
 });
 // A desktop with the spell choice docked beside the field (768 by 670 at 1280): the layout's figure box reached a back
