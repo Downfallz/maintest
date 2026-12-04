@@ -63,6 +63,7 @@
 | [tabletop/accounts-plan.md](tabletop/accounts-plan.md) | Plan: player accounts with a Google sign-in, and the home page (ADR 0122). |
 | [tabletop/sign-in-methods-plan.md](tabletop/sign-in-methods-plan.md) | Plan: more ways to sign in (Discord, then Microsoft) on one account, and a guest for UX15; the host keeps the sign-in rather than Supabase. |
 | [tabletop/friends-plan.md](tabletop/friends-plan.md) | Plan: friends, and inviting one of them to a table. |
+| [tabletop/slow-network-invitation-plan.md](tabletop/slow-network-invitation-plan.md) | Plan: the invited friend on a slow network. The host says who is signed in with the lobby's page, so the sign-in panel holds its room from the first paint, and the battle's first frames name the inviter and the seat (#973). |
 | [tabletop/admin-plan.md](tabletop/admin-plan.md) | Plan: the admin panel as the host's headquarters: tabs, players, the jobs' runs, registration. |
 | [tabletop/scenarios-plan.md](tabletop/scenarios-plan.md) | Plan: a recorded match cut at the top of a round, played as practice, shared as a link or a `scenario.json`, and the admin diagnosis of a stuck table. |
 | [tabletop/onboarding-plan.md](tabletop/onboarding-plan.md) | Plan: onboarding, tutorials played from repository scenarios straight into combat, and concept cards for the rule words. |
