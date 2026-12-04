@@ -112,7 +112,7 @@ test('a back row\'s name of any length stays clear of the flank figure in front 
 });
 
 test('only the back row keeps its name to a room, never narrower than a name about 70 px', () => {
-  for (const [width, height] of [[700, 300], [620, 300], [800, 338], [568, 144]]) {
+  for (const [width, height] of [[700, 300], [620, 300], [800, 338]]) {
     const placed = placements(width, height);
     assert.deepEqual(placed.map(one => one.nameRoom !== undefined), [false, false, true, false, false, true], `${width}x${height}`);
     assert.ok(placed[2].nameRoom >= NAME_ROOM - 1e-6 && placed[2].nameRoom === placed[5].nameRoom, `${width}x${height}`);
@@ -120,6 +120,32 @@ test('only the back row keeps its name to a room, never narrower than a name abo
   // A tall field stands the flank figure clear below every name: no room is kept.
   assert.ok(placements(700, 674).every(one => one.nameRoom === undefined));
   assert.ok(placements(...sizes.phone).every(one => one.nameRoom === undefined), 'portrait rows have no flank');
+});
+
+// #1410: held sideways at 568 by 320 the field is 144 px tall, and a back row's caption reached its top: its plaque lay
+// on its own name. A short field (a floor of 120 px or less) opens each side into three columns, the back row's and
+// the flank's badges on one row (docs/art/storyboards/movement.md, "The formation on a short field").
+test('a short landscape field stands each side in three columns, the back row low enough for its plaque', () => {
+  const placed = placements(568, 144);
+  assert.deepEqual(placed.map(one => Math.round(one.x * 10) / 10), [230, 51.1, 150.5, 338, 516.9, 417.5]);
+  assert.deepEqual(placed.slice(0, 3).map(one => Math.round(one.y + one.lift)), [92, 72, 61]);
+  assert.deepEqual(placed.map(one => one.badgesRow === true), [false, true, true, false, true, true]);
+  // A one-row caption's name starts about 28 px over the figure's unlifted foot (the storyboard's box model, read on the
+  // page by battle-playback.spec.js): 32 px at least under the field's top, the tallest plaque's 30 and 2 to spare.
+  const back = placed[2];
+  assert.ok(back.y + back.lift - 28 >= 32, 'room for the tallest plaque over the back row\'s name');
+  // The flank's head rises past the back row's name: the name keeps to the room between the flank and the front.
+  assert.ok(back.nameRoom >= NAME_ROOM && placed[5].nameRoom === back.nameRoom);
+});
+
+test('a field taller than 164 px, and a portrait stage, keep the wedge they had', () => {
+  for (const [width, height] of [[844, 214], [568, 165], [700, 300], [1280, 660]]) {
+    const placed = placements(width, height);
+    assert.deepEqual(placed.map(one => Math.round(one.x / width * 1e6) / 1e6), [.36, .12, .23, .64, .88, .77], `${width}x${height}`);
+    assert.ok(placed.every(one => one.badgesRow === undefined), `${width}x${height}`);
+  }
+  assert.ok(placements(...sizes.phone).every(one => one.badgesRow === undefined));
+  assert.equal(placements(568, 164)[0].x, 568 * .405, 'a floor of 120 is short');
 });
 
 // The page cuts a name where the formation counts on it: a creature given `--name-room` (placeHitTargets) has its name
@@ -131,6 +157,9 @@ test('the page cuts a back row\'s name at the room the formation leaves', () => 
   for (const part of ['overflow: hidden;', 'white-space: nowrap;', 'text-overflow: ellipsis;']) assert.ok(rule.includes(part), part);
   const targets = readFileSync(new URL('../battle/src/targets.ts', import.meta.url), 'utf8');
   assert.match(targets, /--name-room/);
+  // A short field's back row and flank keep their badges on one row, running past the caption's sides as the stats do.
+  assert.match(sheet, /#battle \.creature\[data-badges="row"\] \.creature-badges \{[^}]*flex-wrap: nowrap;/);
+  assert.match(targets, /dataset\.badges/);
 });
 
 test('every figure stands above its caption by as much as the stage has room for, its caption where it always hung', () => {

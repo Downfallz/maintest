@@ -256,6 +256,20 @@ for (const [width, height] of [[390, 520], [320, 480], [844, 390], [568, 320], [
   expect(covered).toEqual([]);
   // Nor on its own caption: the plaque stands over its own name.
   for (const one of creatures) for (const chip of one.chips) expect(one.parts.filter(part => read(chip, part, 1.5)), `creature ${one.id}`).toEqual([]);
+  if (width === 568) {
+    // A short field opens each side into three columns (#1410, docs/art/storyboards/movement.md, "The formation on a
+    // short field"): no caption on another's, every caption inside the field, the back row's name low enough for the
+    // tallest plaque, an order's place, and the back row's and the flank's badges on one row.
+    const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
+    const touching = creatures.flatMap(one => creatures.filter(other => other.id > one.id)
+      .filter(other => one.parts.some(part => other.parts.some(theirs => read(part, theirs, 1.5)))).map(other => `${one.id} and ${other.id}`));
+    expect(touching, 'captions apart').toEqual([]);
+    for (const one of creatures) for (const part of one.parts) {
+      expect(part.left >= field.left && part.right <= field.right && part.bottom <= field.bottom, `creature ${one.id}'s caption inside the field`).toBe(true);
+    }
+    for (const id of ['3', '6']) expect(creatures.find(one => one.id === id).parts[0].top - field.top, `creature ${id}'s name under its plaque's room`).toBeGreaterThanOrEqual(32);
+    for (const id of ['2', '3', '5', '6']) expect(creatures.find(one => one.id === id).parts[1].bottom - creatures.find(one => one.id === id).parts[1].top, `creature ${id}'s badges on one row`).toBeLessThanOrEqual(21);
+  }
   await page.screenshot({ path: info.outputPath(`round-end-plaques-${width}x${height}.jpg`), type: 'jpeg', quality: 85 });
   // The round's end read, the mutation sheet docks under the field: its plaques are gone with the reading.
   await page.locator('#playback-next').click(); await page.clock.runFor(400);

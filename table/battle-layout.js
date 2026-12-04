@@ -26,19 +26,28 @@ export function isPortrait(width, height) {
 // still reach the flank figure (#1400): wherever the flank figure does not stand clear below, the back row's name is
 // given the room the flank figure leaves it across (`nameRoom`, 70 px at least), and the page cuts it there
 // (`--name-room`, battle.css).
-// The landscape formation: x and y as parts of the width and the floor, and the scale of the figure. Allies first.
-const FORMATION = [[.36, .90, 1], [.12, .78, .84], [.23, .47, .76], [.64, .90, 1], [.88, .78, .84], [.77, .47, .76]];
-const [, [flankX, flankY, flankScale], [backX, backY]] = FORMATION;
+// The landscape formation: x and y as parts of the width and the floor, and the scale of the figure. Allies first; an
+// opponent stands at 1 - x.
+const WEDGE = [[.36, .90, 1], [.12, .78, .84], [.23, .47, .76]];
+// A short field (a floor of SHORT_FLOOR or less: a phone held sideways, 568 by 320, leaves 144 px) has no room for the
+// wedge: a back row's caption, about 73 px under its foot, reached the field's top, and its plaque lay on its own name
+// (#1410). Each side opens into three columns instead, the back row low enough that its tallest plaque, an order's
+// place, stands over its name; the back row's and the flank's badges keep one row (`badgesRow`, battle.css)
+// (docs/art/storyboards/movement.md, "The formation on a short field").
+const COLUMNS = [[.405, .92, 1], [.09, .72, .84], [.265, .61, .76]];
+export const SHORT_FLOOR = 120;
 export const NAME_ROOM = 70;
-const NAME_HALF = NAME_ROOM / 2, DRAWN = .80, FLANK = { aside: backX - flankX, below: flankY - backY, scale: flankScale };
-function formationRoom(width, floor) {
-  const across = (width * FLANK.aside - NAME_HALF) * 2 / (DRAWN * FLANK.scale);
+const NAME_HALF = NAME_ROOM / 2, DRAWN = .80;
+function formationRoom(width, floor, [[frontX, , frontScale], [flankX, flankY, flankScale], [backX, backY]]) {
+  const flank = { aside: backX - flankX, below: flankY - backY, scale: flankScale };
+  const across = (width * flank.aside - NAME_HALF) * 2 / (DRAWN * flank.scale);
   // A lift of a quarter of its size at most (`lifted`) raises the flank's head that much nearer the name.
-  const below = (floor * FLANK.below - CAPTION) / (FLANK.scale + .24);
-  return { size: Math.max(across, below), below };
+  const below = (floor * flank.below - CAPTION) / (flank.scale + .24);
+  // The room across a back row's name, centred on its figure, between the drawn edges of the figures either side of
+  // it: the flank's and the front's. In the wedge the flank's is the nearer; in the columns, the front's.
+  const room = size => 2 * Math.min(width * flank.aside - DRAWN * flank.scale * size / 2, width * (frontX - backX) - DRAWN * frontScale * size / 2);
+  return { size: Math.max(across, below), below, room };
 }
-// The room across a back row's name, centred on its figure, between the two flank figures' drawn edges.
-const nameRoom = (width, size) => 2 * (width * FLANK.aside - DRAWN * FLANK.scale * size / 2);
 
 export function placements(width, height, allies = 3, enemies = 3, portrait = isPortrait(width, height)) {
   const floor = Math.max(60, height - 44);
@@ -52,13 +61,18 @@ export function placements(width, height, allies = 3, enemies = 3, portrait = is
     // Allies rise only into the gap above them, never over the enemies' captions; enemies only into the sky.
     return [...row(floor * .95, allies, floor * .5 - size - CAPTION), ...row(floor * .45, enemies, floor * .45 - size)];
   }
-  const room = formationRoom(width, floor);
+  const short = floor <= SHORT_FLOOR, side = short ? COLUMNS : WEDGE;
+  const room = formationRoom(width, floor, side);
   const size = Math.min(width * .205, floor * .58, room.size);
   // Where the flank figure's head rises past the back row's name, the name keeps to the room across.
-  const named = size > room.below ? { nameRoom: nameRoom(width, size) } : {};
-  return [...FORMATION.slice(0, allies).map((one, index) => [one, index === 2]), ...FORMATION.slice(3, 3 + enemies).map((one, index) => [one, index === 2])]
-    .map(([[x, y, scale], back]) => lifted({ x: width * x, y: floor * y, size: size * scale, hitWidth: Math.max(MIN_HIT, size * scale * .80),
-      ...(back ? named : {}) }, floor * y - size * scale));
+  const named = size > room.below ? { nameRoom: room.room(size) } : {};
+  const column = (index, enemy) => {
+    const [x, y, scale] = side[index];
+    return { x: enemy ? 1 - x : x, y, scale, extra: { ...(index === 2 ? named : {}), ...(short && index > 0 ? { badgesRow: true } : {}) } };
+  };
+  return [...Array.from({ length: Math.min(allies, 3) }, (_, index) => column(index, false)), ...Array.from({ length: Math.min(enemies, 3) }, (_, index) => column(index, true))]
+    .map(({ x, y, scale, extra }) => lifted({ x: width * x, y: floor * y, size: size * scale, hitWidth: Math.max(MIN_HIT, size * scale * .80), ...extra },
+      floor * y - size * scale));
 }
 
 // Approach along the line between the figures. Portrait opponents stand above each other: a fixed

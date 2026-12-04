@@ -63,5 +63,7 @@ export function placeHitTargets(buttons: HTMLButtonElement[], positions: Placeme
     // A back row's name keeps to the room the flank figures leave it, where they do not stand clear below (#1400).
     if (position.nameRoom === undefined) node.style.removeProperty('--name-room');
     else node.style.setProperty('--name-room', `${Math.floor(position.nameRoom)}px`);
+    // On a short field the back row's and the flank's badges keep one row: two rows lifted the name to the field's top (#1410).
+    if (position.badgesRow) node.dataset.badges = 'row'; else delete node.dataset.badges;
   }
 }

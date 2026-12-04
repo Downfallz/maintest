@@ -522,6 +522,10 @@
    always fits; a longer one lay on the flank figure at 700 by 300 (#1400). `--name-spill` is how far a name may reach
    past its caption on each side where the room allows (held sideways, 40 px). */
 #battle .creature[style*="--name-room"] .creature-name { margin-inline: max(var(--name-spill, 0px), calc((100% - var(--name-room)) / 2)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* On a short field (a phone held sideways, 568 by 320) the back row's and the flank's badges keep one row, centred, and
+   may run past the caption's sides as its stats do: wrapped in a 52 px caption they took two rows, and the back row's
+   name rose to the field's top, under its own plaque (#1410, placements in battle-layout.js). */
+#battle .creature[data-badges="row"] .creature-badges { flex-wrap: nowrap; }
 /* The reveal: one readable line over the field (each creature's crest is drawn in the scene), then cards. */
 #growth-receipt {
   position: absolute; z-index: 5; top: 8px; left: 50%; transform: translateX(-50%); width: min(460px,calc(100% - 16px));
