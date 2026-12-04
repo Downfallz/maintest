@@ -2327,10 +2327,11 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
 /* The opponent's label at 568 px tall too (#1000): it names the opponent when the bar folds its chip to the medallion.
    The lab hides both labels under 650 px tall. YOUR TEAM stays hidden there: mid-field, it lay under the tempo badges
    and the upkeep's chips. The opponent's yields to the chips over the creatures' heads, which reach the field's top,
-   on a phone held sideways too (#1391: a `+2` lay on `OPPONENT · MEDIUM` at 844). */
+   on a phone held sideways too (#1391: a `+2` lay on `OPPONENT · MEDIUM` at 844), and to the targets' top row, whose
+   pills and names reach the field's top while targets are chosen (#1409: it lay on Creature 6's name at 568 by 320). */
 @media (max-height: 650px) and (max-width: 619px), (orientation: landscape) and (max-height: 500px) and (max-width: 1306px) {
   #battle .team-label.enemy { display: block; }
-  #battle:has(.creature-effect:not([hidden])) .team-label.enemy { visibility: hidden; }
+  #battle:has(.creature-effect:not([hidden])) .team-label.enemy, #battle[data-combat="targets"] .team-label.enemy { visibility: hidden; }
 }
 
 /* The round's bar under 420 px, signed in: the bell joins the site menu (home-navigation.md, "The bell"), its count
@@ -2466,9 +2467,6 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
   #battle .creature-name { margin-inline: -40px; white-space: nowrap; }
   /* YOUR TEAM gives way to the upkeep's chips too, as the opponent's label does: a `+2` lay on it at 844. */
   #battle:has(.creature-effect:not([hidden])) .team-label.ally { visibility: hidden; }
-  /* The opponent's label gives way to the targets' pills too (#1409): at 568 by 320 the field is 122 px tall, and it
-     lay on the back row's name. The bar's medallion still names the opponent. */
-  #battle[data-combat="targets"] .team-label.enemy { visibility: hidden; }
   /* The Mutation Tree's title on a row of its own, its two tools under it (#1408, the owner's choice over shorter
      tools): in a panel of 310 to 320 px it wrapped to `Mutation` / `Tree` under Full Mutation Tree. As a 320 px
      phone's sheet (above), at about 44 px of a sheet of 274 to 344. */

@@ -104,7 +104,7 @@ What holds for every screen of the journey:
   (`battle-live.spec.js`). Built: name, health and defense docked; no caption crosses the screen's edge at 320.
 - **Team labels.** `OPPONENT · MEDIUM` and `YOUR TEAM` at 11 px whenever the field is not docked (built at 390 by
   844). At 568 tall `OPPONENT · …` shows too since #1000, and gives way while the upkeep's chips stand over the
-  creatures' heads; `YOUR TEAM` stays hidden there: mid-field, it lay under the tempo badges and those chips. A team is never told by colour alone: the label, the row and
+  creatures' heads and while targets are chosen (#1409); `YOUR TEAM` stays hidden there: mid-field, it lay under the tempo badges and those chips. A team is never told by colour alone: the label, the row and
   the order row's words say it.
 - **The order row.** Each entry: the place in its tempo's badge (`check` once played), the name at 12 px, and a
   side line at 11 px. At 390 the side line is `You · Precision · ⌃ 6` and `tie` when a tie settled at random placed it
@@ -539,8 +539,8 @@ Left, for the owner, from this pass:
 - **The top row at the field's top on `targets` at 568**: in a field of 122 px, Creature 3's `+ Select target` stands at
   the field's top edge against the order row, with its name half under the pill (`…ature 3`), and `OPPONENT · MEDIUM`
   lies on Creature 6's name. Accepted for this pass: every control is whole and pressed without a script, and axe and
-  the overlaps find nothing. The next smallest step, the opponent's label giving way on `targets` too, as it does to
-  the upkeep's chips, is taken by the pass on #1363, #1408 and #1409 (#1409, below). Creature 3's pill stays.
+  the overlaps find nothing. The opponent's label now gives way on `targets` too, as it does to the upkeep's chips
+  (#1409); Creature 3's `+ Select target` still stands at the field's top edge.
 - **The defense on its own row**: on `second-round`, at both widths, Creature 1's defense chip stands under its name and
   pushes the name up under `CHOOSING TEMPO`, which at 568 lies just under Creature 4's health. Tried as one row with
   the health, it set names and health on one line (`Cre ■30/30`), and was dropped.
@@ -570,7 +570,9 @@ play. It moves boxes and hides one label. Every screen keeps its one filled acti
 Confirm choice, Confirm cast). The docked sheets keep their fade where they stand
 ([A window that enters and leaves](../ux-craft.md#a-window-that-enters-and-leaves)).
 
-- **The opponent's label on `targets` held sideways (#1409).** Today, at 568 by 320, the field on `targets` is 122 px.
+- **The opponent's label on `targets` held sideways (#1409).** Built on `main` by #1412 while this pass was open, with
+  the same rule in the label's own give-way rule, which also reaches a phone upright under 650 px tall; this pass
+  keeps that one and adds none of its own. The brief as written stands for what it does. Today, at 568 by 320, the field on `targets` is 122 px.
   Creature 3's `+ Select target` stands at the field's top edge, with its name half under the pill (`…ature 3`), and
   `OPPONENT · MEDIUM` lies on Creature 6's name. At 844 the label stands clear above Creature 6. **Decision**: held
   sideways (landscape, 500 px tall at most, up to 1306 px wide), the opponent's label gives way on `targets`, as it
@@ -678,7 +680,7 @@ and signed in, with the commands above. What the films prove, against the measur
 
 Left, for the owner, from this pass:
 
-- **One rule held sideways for the opponent's label on `targets`**: at 844 it hid a label that lay on nothing. The
+- **One rule held sideways for the opponent's label on `targets`** (as #1412 built it): at 844 it hid a label that lay on nothing. The
   other way is a rule for windows under about 620 px wide held sideways, tuned to this walk.
 - **Creature 3's pill at the field's top on `targets` at 568** still lies on its name (`…ature 3`). The pill stands
   over its creature's head or at the field's top (M3). In a field of 122 px it has no room above a back row. The

@@ -158,13 +158,32 @@ test('held sideways the targets dock keeps the field, and the prompt to pick is 
     await expect.poll(() => page.locator('#battle').evaluate(node => getComputedStyle(node).gridTemplateRows.split(' ').at(-1))).toBe('108px');
     expect(await note.evaluate(node => node.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
     await expect(note).toHaveCount(1);
-    // The opponent's label gives way to the targets' pills, as to the upkeep's chips (#1409): at 568 it lay on the
-    // back row's name, which the field's top holds.
-    expect(await page.locator('#battle .team-label.enemy').evaluate(node => node.checkVisibility({ visibilityProperty: true })), `at ${width} by ${height}`).toBe(false);
     await fitsViewport(page, '.creature, #combat-confirm'); await fitsBattlefield(page);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => note.evaluate(node => node.getBoundingClientRect().width)).toBeGreaterThan(100);
+});
+// Held sideways (and on a short upright phone) the top row of targets reaches the field's top, and its names lay under `OPPONENT · MEDIUM` at 568 by
+// 320 (#1409): the opponent's label gives way while targets are chosen, as it does to the upkeep's chips, and comes
+// back once the cast is left. Hidden by visibility, so nothing around it moves.
+test('held sideways the opponent label gives way while targets are chosen', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The sizes are set here: one project reads them.');
+  await mount(page);
+  const label = page.locator('#enemy-label');
+  const seen = () => label.evaluate(node => getComputedStyle(node).display !== 'none' && getComputedStyle(node).visibility !== 'hidden');
+  await page.setViewportSize({ width: 568, height: 320 });
+  await expect.poll(seen).toBe(true);
+  await choose(page);
+  await expect(page.locator('#battle')).toHaveAttribute('data-combat', 'targets');
+  for (const [width, height] of [[568, 320], [844, 390], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(seen).toBe(false);
+    expect(await label.evaluate(node => getComputedStyle(node).display)).not.toBe('none');
+  }
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.locator('#combat-back').click();
+  await expect(page.locator('#battle')).toHaveAttribute('data-combat', 'spells');
+  await expect.poll(seen).toBe(true);
 });
 test('an interrupted connection stays visible beside the estimate and prevents confirmation until refreshed', async ({ page }) => {
   const h = await mount(page); await choose(page); await target(page, 4).click();
