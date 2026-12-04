@@ -483,7 +483,8 @@ function render() {
   $('playback-pacing').hidden = !view || replay.active || targeting || !playbackState.active;
   const reading = playbackState.reading;
   $('playback-pacing').dataset.kind = reading?.kind ?? '';
-  const more = playbackState.remaining > 1 ? ` · ${playbackState.remaining - 1} more` : '';
+  // The count wraps whole: the dot stays with the words before it, the number with its noun (#1392, as #1374).
+  const more = playbackState.remaining > 1 ? `\u00a0· ${playbackState.remaining - 1}\u00a0more` : '';
   text('reading-kind', reading ? `${({ incoming: "Opponent's action", own: 'Your cast', summary: 'Round summary' } as Record<string, string>)[reading.kind]}${more}` : '');
   text('reading-title', reading?.title ?? ''); readingDetail(reading);
   $('reading-detail').hidden = !reading?.detail;
@@ -897,6 +898,24 @@ function keepPlaquesInside() {
     if (shift) holder.style.setProperty('--inside', `${Math.round(shift)}px`); else holder.style.removeProperty('--inside');
     if (clear) holder.style.setProperty('--clear', `${Math.ceil(clear)}px`); else holder.style.removeProperty('--clear');
   }
+  keepTagsInside(field, creatures);
+}
+
+// A docked tag is centred on its figure on one line (#1390); a figure near the field's edge would carry it across, so
+// the tag moves inside by what it would cross (`--tag-inside`, read by battle.css). Where battle.css does not centre
+// it (undocked, choosing targets, a window too wide or tall for the rule), it is placed another way and the offset
+// is dropped: a value no rule draws would be subtracted from a box it never moved.
+function keepTagsInside(field: DOMRect | undefined, creatures: HTMLElement[]) {
+  const docked = $('battle').dataset.docked === 'true' && $('battle').dataset.combat !== 'targets';
+  const tags = creatures.map(node => node.querySelector<HTMLElement>(':scope > .creature-tag')).filter((tag): tag is HTMLElement => tag !== null);
+  const shifts = tags.map(tag => {
+    if (!docked || !field?.width || !tag.textContent || !tag.offsetWidth || getComputedStyle(tag).translate === 'none') return 0;
+    const box = tag.getBoundingClientRect(), shifted = Number.parseFloat(tag.style.getPropertyValue('--tag-inside')) || 0;
+    return insideShift(box.left - shifted, box.right - shifted, field.left, field.right);
+  });
+  tags.forEach((tag, at) => {
+    if (shifts[at]) tag.style.setProperty('--tag-inside', `${Math.round(shifts[at])}px`); else tag.style.removeProperty('--tag-inside');
+  });
 }
 
 // Who the player is up against: the other seat as the table names it, its place on the ladder and whether it is a

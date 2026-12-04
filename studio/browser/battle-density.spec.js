@@ -146,7 +146,7 @@ test('at a round\'s end the round\'s button keeps 44 px each way on a phone', as
 // One test a size: nineteen loads of the page in one test, at this file's density of 3, ended the browser in CI.
 test.describe('the round\'s bar on a wide screen', () => {
   test.use({ deviceScaleFactor: 1 });
-  // 1280 by 480 is a short landscape window, whose header is the landscape rule's; 620 and 700 px are read at rest,
+  // 1280 by 480 is a short landscape window, whose header is the landscape rule's and whose sheet docks under the bar (#1389); 620 and 700 px are read at rest,
   // where a sheet docks under the field and not beside it.
   for (const [width, height = 800] of [[1440], [1280], [1280, 480], [1200], [1024], [900], [800], [760], [700], [620]]) {
     test(`the round's bar holds at ${width} by ${height}, at rest and with the spell choice docked beside the field`, async ({ page }, info) => {
@@ -163,14 +163,17 @@ test.describe('the round\'s bar on a wide screen', () => {
           const named = node => node.id || node.className;
           const site = [...document.querySelectorAll('.home-header :is(#home-menu-toggle, #inbox-open, .account-chip)')].filter(shown);
           const controls = [...document.querySelectorAll('#battle .hud-top :is(a[href], button)')].filter(shown);
-          const chip = document.getElementById('opponent-open'), edge = docked ? box(document.getElementById('combat-dialog')).left : innerWidth;
+          const chip = document.getElementById('opponent-open'), sheet = docked ? box(document.getElementById('combat-dialog')) : null;
+          const edge = sheet ? sheet.left : innerWidth;
+          // A control the sheet lies on: past its left edge and below its top. Held sideways the sheet docks under the
+          // bar, which keeps the whole width (#1389): a control there stands over the sheet's column, not under it.
           const word = document.querySelector('#round-phase > :is(.round-short, .round-full):not(:empty)');
           return {
             // The site's menu, bell and account hold 44 px too, the short landscape header's included (#1324).
             small: [...controls, ...site].filter(node => box(node).width < 44 || box(node).height < 44).map(named),
             // A word of the card drawn past the card's own edge lies on its neighbour without the two boxes meeting.
             spilled: [...chip.querySelectorAll('*')].filter(node => shown(node) && box(node).right > box(chip).right + 1).map(named),
-            covered: [...controls, ...(innerWidth >= 1200 && innerHeight > 500 ? site : [])].filter(node => box(node).right > edge + 1).map(named),
+            covered: [...controls, ...(innerWidth >= 1200 && innerHeight > 500 ? site : [])].filter(node => box(node).right > edge + 1 && (!sheet || box(node).bottom > sheet.top + 1)).map(named),
             cut: [...document.querySelectorAll('#recap-open, #history-open')].filter(node => node.scrollWidth > node.clientWidth + 1).map(named),
             site: site.length,
             form: [...document.querySelectorAll('#round-phase > span')].filter(shown).map(named).join(),
@@ -250,6 +253,32 @@ const sayInBar = (page, [short, full]) => page.evaluate(([short, full]) => {
 // the site menu and the account at its right end, on every phone from 320 to 430 px (#1276): at 390 the menu covered
 // 15 px of Settings while the round read COMMAND. Under 360 px History is off the bar and under 420 px the bell is in
 // the menu: the tools counted are the ones shown (#1308 adds 320 and 344, where the short forms were only reckoned).
+// A phone held sideways, signed in (#1389): the round's bar keeps the whole width and the spell choice docks under it,
+// so the site menu and the account, in the bar's right end, lie on none of the sheet. They lay on its head, and the
+// account hid its close. Under 620 px wide the frame is the short landscape one, not a phone's upright rows (#1391),
+// and a creature's name keeps one line.
+test('held sideways the docked sheet starts under the round\'s bar, clear of the site menu and the account', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The sizes are set here: one project reads them.');
+  await signedInSeat(page);
+  for (const [width, height] of [[844, 390], [568, 320]]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', true);
+    await expect.poll(() => page.evaluate(() => {
+      const box = node => node.getBoundingClientRect();
+      const sheet = box(document.getElementById('combat-dialog')), bar = box(document.querySelector('#battle .hud-top'));
+      const site = [...document.querySelectorAll('.home-header :is(#home-menu-toggle, .account-chip)')].filter(node => node.checkVisibility());
+      return { under: Math.round(sheet.top) === Math.round(bar.bottom), clear: site.filter(node => box(node).bottom > sheet.top && box(node).right > sheet.left).length, site: site.length };
+    }), `at ${width} by ${height}`).toEqual({ under: true, clear: 0, site: 2 });
+    await page.locator('#combat-dialog-close').click({ trial: true });
+  }
+  expect(await page.locator('#battle').evaluate(node => getComputedStyle(node).gridTemplateRows.split(' ').at(-1))).toBe('86px');
+  // The lines a name's words take: the distinct tops of their boxes.
+  const lines = await page.locator('#actor-layer .creature-name').evaluateAll(nodes => nodes.map(node => {
+    const range = document.createRange(); range.selectNodeContents(node);
+    return `${node.textContent}: ${new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size}`;
+  }));
+  expect(lines).toEqual(['Ashen Brute', 'Tide Warden', 'Gloom Stalker', 'Ember Hound', 'Rift Seer', 'Bone Herald'].map(name => `${name}: 1`));
+});
 test('the round\'s bar keeps Settings clear of the site menu on every phone width, whatever the phase', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The widths are set here: one project reads them.');
   // Ten widths, each one a new layout of the field, and every word of the bar at each: on a loaded runner the

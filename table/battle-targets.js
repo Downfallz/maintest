@@ -46,11 +46,13 @@ function rowsFor(guide, selected, legal, names, critical) {
       plain: group.plain, critical: same ? '' : group.critical, plainEffects: first.plainEffects, criticalEffects: same ? [] : first.criticalEffects };
   });
 }
+/** The note that only asks for a pick: the heading's count and each target's pill say it too, so a short window drops it. */
+const PICK_PROMPT = 'Select a legal target to preview its effects.';
 function targetNote(model) {
   if (!model.target) return 'Targets are chosen when this hidden spell resolves. Earlier actions can change this estimate.';
   if (model.emptyCast) return 'Too few legal targets remain. Confirming sends an empty cast that may fizzle.';
   if (model.target.legalTargets.maxTargets === 0) return 'No targets required. Confirm explicitly to cast.';
-  if (!model.picked.length) return 'Select a legal target to preview its effects.';
+  if (!model.picked.length) return PICK_PROMPT;
   return '';
 }
 
@@ -61,7 +63,7 @@ export function battleTargetPreview(model) {
   if (!model.opened || !spell || !['Action', 'Intent', 'Target'].includes(model.waitingFor)) return null;
   const guide = model.reference.guidance.find(one => one.spell === spell);
   const note = targetNote(model);
-  const base = { spell, cost: 'Cost preview unavailable', reason: '', critical: '', note, rows: [], caster: '',
+  const base = { spell, cost: 'Cost preview unavailable', reason: '', critical: '', note, noteAsks: note === PICK_PROMPT, rows: [], caster: '',
     costValue: null, energyAfter: null, critChance: null, casterEffects: [],
     caveat: 'Estimate before caps and stacking. A critical can change the outcome; History records the actual result.' };
   if (!guide) return { ...base, reason: 'Preview unavailable for this question.' };

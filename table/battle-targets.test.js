@@ -29,6 +29,7 @@ for (const id of [1, 2, 4]) test(`the host preview identifies selected self, all
 });
 test('no selected targets means no target damage estimate', () => {
   const m = model(); m.picked = []; assert.deepEqual(preview(m).rows, []); assert.match(preview(m).note, /Select a legal target/);
+  assert.equal(preview(m).noteAsks, true, 'the prompt to pick is marked, so a short window can drop it');
 });
 test('zero critical chance at the chosen tempo suppresses impossible critical outcomes', () => {
   const m = model(); m.reference.guidance[0].chosenSpeed = 'Quick';
@@ -62,6 +63,7 @@ test('a targetless cast tells an explicit empty caster outcome from a missing on
 test('an empty cast cannot advertise effects on any target or caster', () => {
   const m = model(); m.emptyCast = true;
   assert.deepEqual(preview(m).rows, []); assert.equal(preview(m).caster, ''); assert.match(preview(m).note, /may fizzle/);
+  assert.equal(preview(m).noteAsks, false, 'the warning of an empty cast is never dropped');
   assert.equal(state(m, 4).selectable, false);
 });
 test('selection states distinguish legal, selected, unavailable and a full multi-target selection', () => {
