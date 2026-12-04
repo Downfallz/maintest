@@ -19,14 +19,16 @@ export function isPortrait(width, height) {
   return width < 620 && height > width * .65;
 }
 
-// A back row's name hangs under its figure at its own width, about 70 px, whatever the stage. The flank figure in
-// front of it, .11 of the width aside and .31 of the floor below, may grow over that name only where it stands clear
-// of it below. On a short, narrow stage (a sheet docked under a tablet's field, 700 by 300) both failed, and the names
-// lay on the figures beside them (#1376): there the figures keep to the size that clears the name across.
+// A back row's name hangs under its figure at its own width, whatever the stage: the roster's longest, `Creature 3`
+// in the display face at 16 px with its .5 px tracking, is 72 px, a pixel to spare each side (`NAME_HALF`, #1400).
+// The flank figure in front of it, .11 of the width aside and .31 of the floor below, may grow over that name only
+// where it stands clear of it below. On a short, narrow stage (a sheet docked under a tablet's field, 700 by 300) both
+// failed, and the names lay on the figures beside them (#1376): there the figures keep to the size that clears the
+// name across. A longer name is drawn no wider than that room (`nameRoom`).
 // The landscape formation: x and y as parts of the width and the floor, and the scale of the figure. Allies first.
 const FORMATION = [[.36, .90, 1], [.12, .78, .84], [.23, .47, .76], [.64, .90, 1], [.88, .78, .84], [.77, .47, .76]];
 const [, [flankX, flankY, flankScale], [backX, backY]] = FORMATION;
-const NAME_HALF = 35, DRAWN = .80, FLANK = { aside: backX - flankX, below: flankY - backY, scale: flankScale };
+const NAME_HALF = 37, DRAWN = .80, FLANK = { aside: backX - flankX, below: flankY - backY, scale: flankScale };
 function formationRoom(width, floor) {
   const across = (width * FLANK.aside - NAME_HALF) * 2 / (DRAWN * FLANK.scale);
   // A lift of a quarter of its size at most (`lifted`) raises the flank's head that much nearer the name.
@@ -47,8 +49,19 @@ export function placements(width, height, allies = 3, enemies = 3, portrait = is
     return [...row(floor * .95, allies, floor * .5 - size - CAPTION), ...row(floor * .45, enemies, floor * .45 - size)];
   }
   const size = Math.min(width * .205, floor * .58, formationRoom(width, floor));
+  const room = nameRoom(width, floor, size);
   return [...FORMATION.slice(0, allies), ...FORMATION.slice(3, 3 + enemies)]
-    .map(([x, y, scale]) => lifted({ x: width * x, y: floor * y, size: size * scale, hitWidth: Math.max(MIN_HIT, size * scale * .80) }, floor * y - size * scale));
+    .map(([x, y, scale]) => lifted({ x: width * x, y: floor * y, size: size * scale, hitWidth: Math.max(MIN_HIT, size * scale * .80),
+      ...(y === backY && room !== null ? { nameRoom: room } : {}) }, floor * y - size * scale));
+}
+
+// How wide a back row's name may be drawn: the room across between its column and the flank figure in front of it,
+// where that figure reaches the name's height; null where it stands clear below (#1400). The formation keeps the room
+// at 74 px at least (`NAME_HALF`); a longer name (a French one, a long creature name) is cut short to it rather than
+// drawn on the flank figure. The page draws the name no wider (`--name-room`, battle.css).
+function nameRoom(width, floor, size) {
+  if (floor * FLANK.below - CAPTION >= size * (FLANK.scale + .24)) return null;
+  return (width * FLANK.aside - DRAWN * FLANK.scale * size / 2) * 2;
 }
 
 // Approach along the line between the figures. Portrait opponents stand above each other: a fixed
@@ -225,4 +238,13 @@ export function crestSpot(home, crest, scale, field, inset, captions = {}) {
   const box = { left: x - width / 2, top: bottom - height, right: x + width / 2, bottom };
   const { dx, dy } = plaqueClearance(box, captions.others ?? [], own, { left: 0, right: field.width });
   return { x: x + dx, y: bottom + dy - height / 2, scale: size };
+}
+
+// The height a docked card's parts take together (`parts`, each its `top` and `height` in the card): from the highest
+// top to the lowest foot. Stacked, that is their sum; side by side on one row (held sideways), the taller one. A sum of
+// parts laid side by side reserved a band of field no card covered (#1410).
+/** @param {{ top: number, height: number }[]} parts */
+export function dockSpan(parts) {
+  if (!parts.length) return 0;
+  return Math.max(...parts.map(part => part.top + part.height)) - Math.min(...parts.map(part => part.top));
 }

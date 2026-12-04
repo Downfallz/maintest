@@ -54,6 +54,9 @@ export function placeHitTargets(buttons: HTMLButtonElement[], positions: Placeme
     // Custom properties feed a transform alone: a head read again moves no layout.
     node.style.setProperty('--head', `${Math.max(0, Math.round((position.head ?? top) - top))}px`);
     node.style.setProperty('--top', `${Math.round(top)}px`);
+    // A back row's name no wider than the room the formation leaves it beside the flank figure (#1400).
+    if (position.nameRoom === undefined) node.style.removeProperty('--name-room');
+    else node.style.setProperty('--name-room', `${Math.floor(position.nameRoom)}px`);
     node.style.width = `${position.hitWidth}px`;
     const height = Math.max(44, position.size + (position.caption ?? 42));
     node.style.height = `${height}px`;

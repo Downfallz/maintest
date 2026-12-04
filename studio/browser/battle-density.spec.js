@@ -311,3 +311,29 @@ test('under 760 px the round\'s cell is no wider at a round\'s start or end than
     expect(wider, `${width} px, COMMAND ${command} px`).toEqual([]);
   }
 });
+
+// #1400: a sheet docked under a tablet's field leaves it about 700 by 300, where the formation keeps the back row's names
+// clear of the flank figures for the roster's longest name, 72 px. A longer one (a French name, a long creature name) is drawn no wider
+// than the room the formation leaves it (`nameRoom`), on one line, cut short, and centred on its own figure.
+test('on the short field a docked sheet leaves a tablet, a back row\'s long name is drawn no wider than its room', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The size is set here: one project reads it.');
+  await page.setViewportSize({ width: 700, height: 900 });
+  const long = name => `${name} des Profondeurs Cendrées`;
+  await signedInSeat(page, { ...acting, board: { ...acting.board, allies: [fighter(1, 'Ashen Brute'), fighter(2, 'Tide Warden'), fighter(3, long('Gloom Stalker'))],
+    enemies: [fighter(4, 'Ember Hound'), fighter(5, 'Rift Seer'), fighter(6, long('Bone Herald'))] } });
+  await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', true);
+  await expect(page.locator('#battle')).toHaveAttribute('data-docked', 'true');
+  await expect.poll(() => page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().height)).toBeLessThan(360);
+  for (const id of ['3', '6']) {
+    const drawn = await page.locator(`[data-creature="${id}"]`).evaluate(node => {
+      const name = node.querySelector('.creature-name'), range = document.createRange(); range.selectNodeContents(name);
+      const box = name.getBoundingClientRect(), button = node.getBoundingClientRect();
+      return { room: Number.parseFloat(node.style.getPropertyValue('--name-room')), width: box.width, lines: new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size,
+        cut: name.scrollWidth > name.clientWidth, off: Math.abs((box.left + box.right) / 2 - (button.left + button.right) / 2) };
+    });
+    expect(drawn.room, `creature ${id}`).toBeGreaterThanOrEqual(74);
+    expect(drawn.width, `creature ${id}`).toBeLessThanOrEqual(drawn.room + .5);
+    expect(drawn, `creature ${id}`).toMatchObject({ lines: 1, cut: true });
+    expect(drawn.off, `creature ${id}`).toBeLessThanOrEqual(1);
+  }
+});

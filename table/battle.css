@@ -517,6 +517,11 @@
 /* A mutation's crest that stands on its own creature's name hides it while the reveal stands: its words stay for a
    screen reader, its badges and health stay in sight (docs/art/storyboards/movement.md, "A mutation's crest"). */
 #battle .creature[data-under-crest] .creature-name { opacity: 0; }
+/* A back row's name where the flank figure in front of it reaches its height: as wide as the room the formation leaves
+   it (`--name-room`, `nameRoom` in battle-layout.js), centred on its figure, on one line, a longer name cut short
+   rather than drawn on the flank figure (#1400). Docked, the name keeps its own line of the compact caption. */
+#battle .creature[style*="--name-room"] .creature-name { margin-inline: calc((100% - var(--name-room)) / 2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#battle[data-docked="true"] .creature[style*="--name-room"] .creature-name { flex-basis: var(--name-room); }
 /* The reveal: one readable line over the field (each creature's crest is drawn in the scene), then cards. */
 #growth-receipt {
   position: absolute; z-index: 5; top: 8px; left: 50%; transform: translateX(-50%); width: min(460px,calc(100% - 16px));

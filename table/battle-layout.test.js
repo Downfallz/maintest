@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isPortrait, placements, strikeApproach, calloutSpot, insideShift, plaqueClearance, crestSpot, rimColumn, textureAt } from './battle-layout.js';
+import { readFileSync } from 'node:fs';
+import { isPortrait, placements, strikeApproach, calloutSpot, insideShift, plaqueClearance, crestSpot, rimColumn, textureAt, dockSpan } from './battle-layout.js';
 
 const sizes = { phone: [390, 760], phoneLandscape: [844, 300], narrow: [320, 480], desktop: [1440, 850], short: [720, 420] };
 
@@ -89,17 +90,29 @@ test('portrait rows never overlap their hit targets, even on the short stage a m
 });
 
 // #1376: at 700 px a docked sheet leaves the field about 700 by 300, and the back row's names lay on the flank figures
-// in front of them. A name (about 70 px, under its figure's feet) is clear of a flank figure across or below it.
+// in front of them. A name, under its figure's feet, is clear of a flank figure across or below it. #1400: whatever its
+// length (a French name, a long creature name): where the flank figure reaches its height, the name is drawn no wider
+// than the room the formation leaves it (`nameRoom`, cut short past that by battle.css), and that room holds the
+// roster's longest name, `Creature 3`, 72 px at 16 px in the display face.
+const LONG_NAME = 400;
 test('a back row\'s name stays clear of the flank figure in front of it, on the short field a docked sheet leaves', () => {
   const clear = (width, height) => {
     const placed = placements(width, height);
     return [[placed[2], placed[1], placed[0]], [placed[5], placed[4], placed[3]]].every(([back, ...front]) => front.every(one => {
-      const name = { left: back.x - 35, right: back.x + 35, top: back.y + back.lift, bottom: back.y + back.lift + 42 };
+      const half = Math.min(LONG_NAME, back.nameRoom ?? LONG_NAME) / 2;
+      const name = { left: back.x - half, right: back.x + half, top: back.y + back.lift, bottom: back.y + back.lift + 42 };
       const figure = { left: one.x - one.size * .4, right: one.x + one.size * .4, top: one.y - one.size, bottom: one.y };
       return name.right <= figure.left + 1e-6 || figure.right <= name.left + 1e-6 || name.bottom <= figure.top + 1e-6 || figure.bottom <= name.top + 1e-6;
     }));
   };
   for (const [width, height] of [[700, 300], [620, 300], [759, 320], [700, 674], [1280, 660], [1280, 300]]) assert.ok(clear(width, height), `${width}x${height}`);
+  for (const [width, height] of [[700, 300], [620, 300], [759, 320], [568, 230], [844, 346]]) {
+    const rooms = placements(width, height).map(one => one.nameRoom).filter(room => room !== undefined);
+    assert.ok(rooms.every(room => room >= 74 - 1e-6), `${width}x${height}: a room of ${rooms}`);
+  }
+  // The page draws a back row's name no wider than its room, its words cut short past it.
+  const css = readFileSync(new URL('./battle.css', import.meta.url), 'utf8');
+  assert.match(css, /\.creature\[style\*="--name-room"\] \.creature-name \{[^}]*margin-inline: calc\(\(100% - var\(--name-room\)\) \/ 2\);[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;/);
   // A desktop's field keeps its figures' size: the cap is met only where the stage is short and narrow.
   assert.equal(placements(1280, 660)[0].size, 1280 * .205);
 });
@@ -296,4 +309,12 @@ test('a mutation\'s crest the receipt pushes onto its own name shrinks to fit ov
   assert.equal(crestSpot(home, crest, .6, field, 90, { own, others: [] }).scale, .6);
   // With room, it keeps its size.
   assert.equal(crestSpot({ ...home, y: 300, head: 220 }, crest, 1, field, 70, { own: { ...own, top: 280 } }).scale, 1);
+});
+
+// #1410: a docked card's parts stacked take their sum; side by side on one row, held sideways, the taller one's room.
+test('a docked card reserves what its parts span together, stacked or side by side', () => {
+  assert.equal(dockSpan([{ top: 0, height: 60 }, { top: 60, height: 50 }]), 110);
+  assert.equal(dockSpan([{ top: 0, height: 85 }, { top: 18, height: 50 }]), 85);
+  assert.equal(dockSpan([{ top: 10, height: 20 }, { top: 0, height: 40 }]), 40);
+  assert.equal(dockSpan([]), 0);
 });

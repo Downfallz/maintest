@@ -3,6 +3,7 @@ import { roundStartLine, mutationSchedule } from '../../table/battle-growth.js';
 import { ROUND_START, inRound } from '../../table/terms.js';
 import { receiptDetails } from './receipt-details';
 import { onNextFrame } from './next-frame';
+import { dockSpan } from '../../table/battle-layout.js';
 
 type Controller = ReturnType<typeof createBattleUpkeep>;
 type Schedule = ReturnType<typeof mutationSchedule>;
@@ -16,11 +17,13 @@ export function upkeepControls(controller: Controller, inspect: (id: string) => 
   let key = '', renderedRound = 0, opening = false, opener: HTMLElement | null = null;
   const details = el<HTMLButtonElement>('upkeep-details');
   const body = el('upkeep-body');
-  // Reserve only the compact dock. Opening Details may cover more of the scene on request.
+  // Reserve only the compact dock. Opening Details may cover more of the scene on request. The dock is what its header
+  // and its tools span together: stacked on a phone, side by side on one row held sideways, where their sum left a
+  // band of about 40 px under the field's painting at 568 and 844 (#1410).
   const header = dialog.querySelector<HTMLElement>('.upkeep-header')!;
   const tools = dialog.querySelector<HTMLElement>('.upkeep-tools')!;
   const reserve = new ResizeObserver(onNextFrame(() => {
-    if (dialog.open) el('battle').style.setProperty('--upkeep-dock-height', `${header.offsetHeight + tools.offsetHeight + 12}px`);
+    if (dialog.open) el('battle').style.setProperty('--upkeep-dock-height', `${dockSpan([header, tools].map(part => ({ top: part.offsetTop, height: part.offsetHeight }))) + 12}px`);
   }));
   reserve.observe(header); reserve.observe(tools);
   let display: ReturnType<typeof upkeepDisplay> | null = null;

@@ -218,6 +218,24 @@ test('Continue stays reachable in short landscape and at 200 percent text', asyn
   await expect(page.locator('#upkeep-body li').last()).toBeInViewport(); await close(page); expect(h.state.errors).toEqual([]);
 });
 
+// #1410: held sideways the receipt's card is one row (#1406), its header beside its tools. The field reserved their sum,
+// and a band of about 40 px of the page's ground showed between the field's painting and the card at 568 and 844.
+test('held sideways the field reaches the receipt\'s card, with no band of ground between them', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The sizes are set here: one project reads them.');
+  await page.setViewportSize({ width: 568, height: 320 });
+  const h = await mount(page, { waiting: { seats: [] } });
+  await h.publish([], { waiting: null }); await expect(page.locator('#upkeep-dialog')).toHaveJSProperty('open', true);
+  for (const size of [{ width: 568, height: 320 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(size);
+    // The card's room is reserved a frame after it is laid out (`onNextFrame`): the fake clock moves it on.
+    await expect.poll(async () => { await page.clock.runFor(20); return page.evaluate(() => {
+      const field = document.querySelector('#phaser-mount canvas').getBoundingClientRect(), card = document.getElementById('upkeep-dialog').getBoundingClientRect();
+      return Math.round(card.top - field.bottom);
+    }); }, `${size.width} by ${size.height}`).toBeLessThanOrEqual(2);
+  }
+  expect(h.state.errors).toEqual([]);
+});
+
 test('connection loss settles an animation without opening the queued receipt offline', async ({ page }) => {
   const h = await mount(page, { round: 2, feed: [] }); await page.locator('#planning-close').click();
   const attack = { sequence: 25, event: { kind: 'CombatActionResolved', roundId: 2,
