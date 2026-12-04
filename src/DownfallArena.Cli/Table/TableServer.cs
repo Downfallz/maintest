@@ -31,6 +31,8 @@ internal sealed class TableServer : IDisposable
 {
     private const string SessionPrefix = "/session/";
 
+    private const string IfNoneMatch = "If-None-Match";
+
     /// <summary>Where the operator's page was before it was the admin panel; a link printed then still arrives.</summary>
     private const string FormerLobby = "/lobby";
 
@@ -247,7 +249,7 @@ internal sealed class TableServer : IDisposable
     /// </summary>
     private StudioResponse Lobby(HttpListenerRequest request) => _files.Get(
         "/lobby",
-        request.Headers["If-None-Match"],
+        request.Headers[IfNoneMatch],
         request.Headers["Accept-Encoding"],
         _accounts?.PageMark(request.Cookies[AccountSessions.Cookie]?.Value));
 
@@ -288,7 +290,7 @@ internal sealed class TableServer : IDisposable
 
         if (!path.StartsWith("/api/", StringComparison.Ordinal) && !path.StartsWith(SessionPrefix, StringComparison.Ordinal))
         {
-            return _files.Get(path, request.Headers["If-None-Match"], request.Headers["Accept-Encoding"]);
+            return _files.Get(path, request.Headers[IfNoneMatch], request.Headers["Accept-Encoding"]);
         }
 
         // Both the API and the session page go behind the same-origin fence. The session page especially: it
@@ -392,7 +394,7 @@ internal sealed class TableServer : IDisposable
         if (Practices?.ByToken(token) is { } practice)
         {
             return _accounts is not null && (await _accounts.WhoAsync(account))?.Account.Id.ToString() == practice.Account
-                ? await practice.Play.Api.HandleAsync(method, path, body, token, request.Headers["If-None-Match"], request.Url?.Query)
+                ? await practice.Play.Api.HandleAsync(method, path, body, token, request.Headers[IfNoneMatch], request.Url?.Query)
                 : StudioResponse.OfProblem(403, "Practice.NotYours", "This practice is another account's.");
         }
 
@@ -422,7 +424,7 @@ internal sealed class TableServer : IDisposable
 
         table.Touch(now);
         await LobbyApi.SeatReachedAsync(table, token);
-        return await table.Api.HandleAsync(method, path, body, token, request.Headers["If-None-Match"], request.Url?.Query);
+        return await table.Api.HandleAsync(method, path, body, token, request.Headers[IfNoneMatch], request.Url?.Query);
     }
 
     /// <summary>

@@ -13,7 +13,7 @@ namespace DownfallArena.Cli.Tests.Table;
 /// The routing ADR 0081 is about, over a real listener: a token reaches its own table and no other, the
 /// lobby is behind its door, a close arrives as the page sends it, and the session page names one table.
 /// </summary>
-public sealed class TableServerTests : IAsyncDisposable
+public sealed partial class TableServerTests : IAsyncDisposable
 {
     private readonly HostedTables _hosted = new(recording: true);
     private readonly TableRegistry _registry;
@@ -872,9 +872,12 @@ public sealed class TableServerTests : IAsyncDisposable
     {
         answer.StatusCode.ShouldBe(HttpStatusCode.OK);
         var page = await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        var found = System.Text.RegularExpressions.Regex.Match(page, "<html[^>]*\\sdata-session=\"(?<mark>[a-z]+)\"");
+        var found = SessionMarkAttribute().Match(page);
         return found.Success ? found.Groups["mark"].Value : null;
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex("<html[^>]*\\sdata-session=\"(?<mark>[a-z]+)\"")]
+    private static partial System.Text.RegularExpressions.Regex SessionMarkAttribute();
 
     /// <summary>Signs in by a typed name over the wire, and gives back the session cookie the host set.</summary>
     private async Task<string> SignInAsync(string url, string name)

@@ -325,11 +325,12 @@ internal sealed partial class TableFiles
         var served = marked is { } stamp ? Page(route.Path, stamp) : Served(route.Path, route.ContentType);
         var (encoding, body) = served.For(acceptEncoding);
         var tag = encoding is null ? served.Tag : $"{served.Tag[..^1]}-{encoding}\"";
+        var cache = Lasting(route.ContentType) ? LastingCache : RevalidatedCache;
         List<KeyValuePair<string, string>> headers =
         [
             new("ETag", tag),
-            new("Cache-Control", marked is not null ? PrivateRevalidatedCache : Lasting(route.ContentType) ? LastingCache : RevalidatedCache),
-            new("Vary", marked is not null ? "Accept-Encoding, Cookie" : "Accept-Encoding"),
+            new("Cache-Control", marked is null ? cache : PrivateRevalidatedCache),
+            new("Vary", marked is null ? "Accept-Encoding" : "Accept-Encoding, Cookie"),
         ];
         if (Matches(ifNoneMatch, served.Tag))
         {
