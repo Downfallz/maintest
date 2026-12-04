@@ -534,8 +534,8 @@ Left, for the owner, from this pass:
 - **The top row at the field's top on `targets` at 568**: in a field of 122 px, Creature 3's `+ Select target` stands at
   the field's top edge against the order row, with its name half under the pill (`…ature 3`), and `OPPONENT · MEDIUM`
   lies on Creature 6's name. Accepted for this pass: every control is whole and pressed without a script, and axe and
-  the overlaps find nothing. The next smallest step is the opponent's label giving way on `targets` too, as it does to
-  the upkeep's chips.
+  the overlaps find nothing. The opponent's label now gives way on `targets` too, as it does to the upkeep's chips
+  (#1409); Creature 3's pill at the field's top edge is still there.
 - **The defense on its own row**: on `second-round`, at both widths, Creature 1's defense chip stands under its name and
   pushes the name up under `CHOOSING TEMPO`, which at 568 lies just under Creature 4's health. Tried as one row with
   the health, it set names and health on one line (`Cre ■30/30`), and was dropped.
