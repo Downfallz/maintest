@@ -521,8 +521,6 @@
    sideways at 568 by 320; docs/art/storyboards/movement.md, "A turnover's plaques"); and where the order's places
    still cross there, each shows its rank alone, 4 px each side of its disc, its tempo kept for a reader. */
 #battle .creature[data-under-plaque] .creature-name { opacity: 0; }
-/* Drawn over its own caption: at the field's top it may lie on its own first badge, and the plaque is what is read. */
-#battle .creature > .creature-effect { z-index: 1; }
 /* The actor's `ACTING` stays whole over its own place's disc, which may reach it there. */
 #battle .creature > .creature-tag { z-index: 2; }
 #battle .creature-effect[data-compact] .effect-chip[data-kind="order"] { padding-inline: 4px; }
@@ -1659,7 +1657,9 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
    its body: `--head` is the head's distance from the button's top, as the scene reads it from the picture (#1323). The
    slot over a figure is far taller than its head on a wide field. A stage too short to hold them over the head (a
    docked sheet, a small phone) keeps them at the field's top, over the head: `--top` is the button's place in the field. */
-#battle .creature > .creature-effect { left: -24px; right: -24px; top: 0; bottom: auto; padding-bottom: 0;
+/* Drawn over its own caption (`z-index`): at the field's top it may lie on its own first badge, and the plaque is what
+   is read (#1410); the actor's `ACTING` is drawn over it. */
+#battle .creature > .creature-effect { left: -24px; right: -24px; top: 0; bottom: auto; padding-bottom: 0; z-index: 1;
   transform: translateY(max(calc(var(--head, 0px) - 100% - 4px), calc(0px - var(--top, 0px)))); }
 @media (max-height: 500px) { .match-team-standing strong { font-size: 26px; } #match-dialog .match-footer :is(button, a) { min-height: 44px; } }
 

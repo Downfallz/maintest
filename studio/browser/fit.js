@@ -73,15 +73,17 @@ export function plaquesRead(page) {
         chips: [...node.querySelectorAll(':scope > .creature-effect:not([hidden]) .effect-chip')].map(chip => chip.getBoundingClientRect()) };
     });
     const found = { chips: 0, onCaption: [], crossing: [], outside: [], drawnUnder: [], hidden: [] };
+    const outside = chip => chip.left < field.left + 3.5 || chip.right > field.right - 3.5 || chip.top < field.top - .5 || chip.bottom > field.bottom + .5;
+    const readChip = (one, chip) => {
+      if (outside(chip)) found.outside.push(one.id);
+      for (const other of creatures.filter(other => other !== one)) {
+        if (other.parts.some(part => near(chip, part, -.5))) found.onCaption.push(`${one.id} on ${other.id}`);
+        if (other.chips.some(theirs => near(chip, theirs, 1.5))) found.crossing.push(`${one.id} by ${other.id}`);
+      }
+    };
     for (const one of creatures) {
       found.chips += one.chips.length;
-      for (const chip of one.chips) {
-        if (chip.left < field.left + 3.5 || chip.right > field.right - 3.5 || chip.top < field.top - .5 || chip.bottom > field.bottom + .5) found.outside.push(one.id);
-        for (const other of creatures.filter(other => other !== one)) {
-          if (other.parts.some(part => near(chip, part, -.5))) found.onCaption.push(`${one.id} on ${other.id}`);
-          if (other.chips.some(theirs => near(chip, theirs, 1.5))) found.crossing.push(`${one.id} by ${other.id}`);
-        }
-      }
+      for (const chip of one.chips) readChip(one, chip);
       const under = one.chips.some(chip => near(chip, one.name, -.5));
       if (under && one.drawn) found.drawnUnder.push(one.id);
       if (!under && !one.drawn) found.hidden.push(one.id);

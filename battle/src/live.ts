@@ -874,20 +874,23 @@ function keepPlaquesInside() {
   const creatures = [...document.querySelectorAll<HTMLElement>('#actor-layer .creature')];
   const holders = creatures.map(node => node.querySelector<HTMLElement>(':scope > .creature-effect'));
   // The rank alone is chosen on the places' whole words, then the places are worked out again on the discs.
-  for (const holder of holders) if (holder) delete holder.dataset.compact;
+  for (const holder of holders) holder?.removeAttribute('data-compact');
   let places = plaquePlaces(field, creatures, holders);
   if (placesCross(places.map(place => ({ order: place.order, chips: place.chips })))) {
-    for (const [at, holder] of holders.entries()) if (holder && places[at].order) holder.dataset.compact = 'true';
+    for (const [at, holder] of holders.entries()) holder?.toggleAttribute('data-compact', places[at].order);
     places = plaquePlaces(field, creatures, holders);
   }
   for (const [at, { shift, clear, under }] of places.entries()) {
-    const holder = holders[at];
-    if (under) creatures[at].dataset.underPlaque = 'true'; else delete creatures[at].dataset.underPlaque;
-    if (!holder) continue;
-    if (shift) holder.style.setProperty('--inside', `${Math.round(shift)}px`); else holder.style.removeProperty('--inside');
-    if (clear) holder.style.setProperty('--clear', `${Math.ceil(clear)}px`); else holder.style.removeProperty('--clear');
+    creatures[at].toggleAttribute('data-under-plaque', under);
+    pixels(holders[at], '--inside', Math.round(shift));
+    pixels(holders[at], '--clear', Math.ceil(clear));
   }
   keepTagsInside(field, creatures);
+}
+
+// A move in whole pixels a rule of battle.css reads, dropped at none: a value no rule draws would be read as a move.
+function pixels(node: HTMLElement | null | undefined, name: string, value: number) {
+  if (value) node?.style.setProperty(name, `${value}px`); else node?.style.removeProperty(name);
 }
 
 // Where each creature's plaque goes, every box read before any is written, so the page lays out once, not once a
@@ -946,9 +949,7 @@ function keepTagsInside(field: DOMRect | undefined, creatures: HTMLElement[]) {
     const box = tag.getBoundingClientRect(), shifted = Number.parseFloat(tag.style.getPropertyValue('--tag-inside')) || 0;
     return insideShift(box.left - shifted, box.right - shifted, field.left, field.right);
   });
-  tags.forEach((tag, at) => {
-    if (shifts[at]) tag.style.setProperty('--tag-inside', `${Math.round(shifts[at])}px`); else tag.style.removeProperty('--tag-inside');
-  });
+  tags.forEach((tag, at) => pixels(tag, '--tag-inside', Math.round(shifts[at])));
 }
 
 // Who the player is up against: the other seat as the table names it, its place on the ladder and whether it is a
