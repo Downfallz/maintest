@@ -872,6 +872,9 @@ The numbers:
   - the name it covers is not drawn while the plaque stands (`data-under-plaque` on the creature: `opacity: 0`, the
     words kept for a reader), as under a crest, and is drawn again with the reading's end; its tag, badges, health
     and chips stay drawn;
+  - drawn over its own caption (the holder's `z-index: 1`): where it lies on the top of its first badge, the plaque
+    is what reads, not the badge struck through it. The actor's tag is drawn over the plaque (`z-index: 2`): a
+    place's disc that reaches `ACTING` leaves the word whole (the build, 2026-12-04: the disc's top 4 px under it);
   - then it moves off the other creatures' captions as above, its own limit now its badges less 2 px, not its name.
 - The numbers at 568 by 320, `upkeep` (the mount): creatures 3 and 6 at 90 to 109; 2 and 5 at 108 to 127, centred on
   their names' line (117); 1 and 4 at 118 to 137 (127). Across, each 44 px plaque on its own column: the back row's
@@ -1196,8 +1199,8 @@ The walk photographs the screen settled, after the crests' entry; a sheet cannot
 - Settled by the owner on 2026-12-03, and built: a crest that stands on its own creature's name hides that name
   until the reveal ends (`#battle .creature[data-under-crest] .creature-name { opacity: 0 }`, the words kept for a
   reader; `battle-growth.spec.js`, "a crest that stands on its own creature's name hides that name until the reveal
-  ends"). The floor stays at three quarters, not half: a word read and a name hidden for the
-  reveal's time, rather than a name read and a word not. Filmed at 320 by 568: `Brute` over creature 4 and `Warped`
+  ends"). The floor stayed at three quarters, not half (since 2026-12-04, the one-line crest's text floor, 11/12,
+  below): a word read and a name hidden for the reveal's time, rather than a name read and a word not. Filmed at 320 by 568: `Brute` over creature 4 and `Warped`
   over creature 6 read whole, their names not drawn, creature 5's drawn.
 - Settled by the owner on 2026-12-04 (#1398): the one-line crest, the mutation and its Stage, the gains left to the
   receipt and See's sheet. This storyboard's choices in it, for the owner to see on the film:
