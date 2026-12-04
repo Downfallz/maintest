@@ -80,14 +80,19 @@ export function placements(width, height, allies = 3, enemies = 3, portrait = is
 // (`head`, its picture's top on the field), rises past the name: the back row's foot and the CAPTION under it. The
 // layout's box, `size` tall, reached a back row's name at 768 by 670 (a desktop with a sheet beside the field) while
 // the flank's drawn head stood far under it, and cut `Gloom Stalker` for nothing. A head not known keeps the room.
-/** @param {{ x: number, y: number, size: number, lift?: number, head?: number, nameRoom?: number }[]} placed */
+/**
+ * @template {{ y: number, lift?: number, head?: number, nameRoom?: number }} T
+ * @param {T[]} placed
+ * @returns {T[]}
+ */
 export function drawnNameRooms(placed) {
   return placed.map((one, index) => {
     if (one.nameRoom === undefined) return one;
     // Allies, then enemies, each side front, flank, back: the back row's side is the two before it.
     const side = placed.slice(index - 2, index), foot = one.y + (one.lift ?? 0) + CAPTION;
     if (side.length < 2 || side.some(other => other.head === undefined || other.head < foot)) return one;
-    const { nameRoom: _dropped, ...kept } = one;
+    const kept = { ...one };
+    delete kept.nameRoom;
     return kept;
   });
 }
