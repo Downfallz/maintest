@@ -2487,9 +2487,10 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
   #battle[data-combat="targets"] .battle-actions { grid-column: 2; grid-row: 1; }
   /* The field is 122 px tall there, and its two rows of names stand 25 px apart: a pill over a name has no room. The
      top row's stood above the field, on the order row, and Creature 2's lay on Creature 3's name (#1418:
-     `…ature 3`). A pill kept to 11em was cut there too (`+ Sel…`). A target's name becomes its pill instead, with its mark: an outline and + while it can be chosen,
-     filled in gold with ✓ once chosen. Drawn by a shadow, not a border, so the caption keeps its height. The state's
-     words stay in the spoken label, and the dock says how many are chosen. */
+     `…ature 3`). A pill kept to 11em was cut there too (`+ Sel…`). A target's name becomes its pill instead, with
+     its mark: an outline and + while it can be chosen, filled in gold with ✓ once chosen. Drawn by a shadow, not a
+     border, so the caption keeps its height. The state's words stay in the spoken label, and the dock says how many
+     are chosen. */
   #battle[data-combat="targets"] .creature[data-target-state] .creature-tag { display: none; }
   #battle[data-combat="targets"] .creature:is([data-target-state="legal"], [data-target-state="selected"]) .creature-name {
     position: relative; left: 50%; width: max-content; margin-inline: 0; translate: -50% 0; padding: 0 6px;
@@ -2498,9 +2499,6 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
   #battle[data-combat="targets"] .creature[data-target-state="legal"] .creature-name::before { content: '+ '; content: '+ ' / ''; }
   #battle[data-combat="targets"] .creature[data-target-state="selected"] .creature-name { background: #f8df94; box-shadow: none; color: #142126; }
   #battle[data-combat="targets"] .creature[data-target-state="selected"] .creature-name::before { content: '✓ '; content: '✓ ' / ''; }
-  /* The badges keep one row there: a stun's star wrapped under the initiative, lifted the name 20 px and laid Creature
-     5's on Creature 6's (#1418). */
-  #battle[data-combat="targets"] .creature-badges { flex-wrap: nowrap; }
   /* Skip all beside Next, as from 620 px: stacked, the two outgrew the dock's row. */
   #battle #playback-pacing .reading-buttons { flex-direction: row; align-items: center; }
 }

@@ -534,7 +534,9 @@ Left, for the owner, from this pass:
   still says the row scrolls. Read and not seen: a finger reaches it; whether a player knows to is not known.
 - **The defense on its own row**: on `second-round`, at both widths, Creature 1's defense chip stands under its name and
   pushes the name up under `CHOOSING TEMPO`, which at 568 lies just under Creature 4's health. Tried as one row with
-  the health, it set names and health on one line (`Cre ■30/30`), and was dropped.
+  the health, it set names and health on one line (`Cre ■30/30`), and was dropped. A stun's star does the same on
+  `targets` at 568: it wraps under the initiative and lays Creature 5's name on Creature 6's. Kept on one row, the
+  badges spill instead, and the star stands on a neighbour's health (#1418's review).
 - **Chips and plaques on names at 568**: on `upkeep` Creature 3's and 6's `+2` lie on their names, and on
   `order-of-play` the place plaques (`6 Precision`, `3 Precision` over `ACTING`) lie on the back row's names. Both are
   drawn in the canvas (the `battle-designer`'s): the frame gives the field its rows, the scene lays out inside them. On
@@ -555,9 +557,9 @@ Settled after this pass:
   25 px apart, too close for a pill over a name. Creature 3's `+ Select target` stood at the field's top edge, against
   the order row. Creature 2's lay on Creature 3's name (`…ature 3`). Under 620 px held sideways, a target's name is its
   pill instead: `+ Creature 3` in an outline while it can be chosen, `✓ Creature 4` filled in gold once chosen. The
-  badges keep one row there: a stun's star wrapped under the initiative and lifted the name onto its neighbour's. The
-  words `Select target` and `Stunned` are not drawn there. The dock's `0 selected · choose 1–2`, the star and the
-  spoken label say the same. At 844 each pill still stands over its name.
+  words `Select target` and `Stunned` are not drawn there. The dock's `0 selected · choose 1–2`, the stun's star on
+  the badges and the spoken label say the same. At 844 each pill still stands over its name. Left: a badge row more
+  still lifts a name, as in **The defense on its own row**.
 
 ## The order of play revealed (`order-of-play`)
 

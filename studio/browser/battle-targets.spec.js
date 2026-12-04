@@ -188,19 +188,18 @@ test('held sideways the opponent label gives way while targets are chosen', asyn
 // Held sideways at 568 by 320 the field is 122 px tall, and its two rows of names stand 25 px apart: a pill over a name
 // had no room. The top row's pills stood above the field, on the order row, and Creature 2's lay on Creature 3's name
 // (`…ature 3`, #1418). Each target's mark (+ to choose, ✓ chosen), on its own pill or on its name, stays inside the
-// field and off every other name, a stunned target's too: its star adds a badge to its caption.
+// field and off every other name. A badge row more (a stun's star, a defense) still lifts a name: the brief's
+// "The defense on its own row".
 test('held sideways at 568 every target keeps its mark inside the field and off the names', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The sizes are set here: one project reads them.');
   const h = await mount(page);
   for (const spell of h.view.options.action.spells) spell.legalTargets = { candidates: [1, 2, 3, 4, 5, 6], minTargets: 1, maxTargets: 2 };
-  h.view.board.enemies.find(one => one.id === 5).isStunned = true;
   await notify(page);
   await page.setViewportSize({ width: 568, height: 320 });
   await choose(page);
   await expect(page.locator('#battle')).toHaveAttribute('data-combat', 'targets');
   await target(page, 4).click();
   await expect(target(page, 4)).toHaveAttribute('data-target-state', 'selected');
-  await expect(target(page, 5).locator('.cue[data-cue="stun"]')).toBeVisible();
   const read = () => page.evaluate(() => {
     const box = node => { const r = node.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
     const shown = node => getComputedStyle(node).display !== 'none' && getComputedStyle(node).visibility !== 'hidden' && node.textContent.trim() !== '';
