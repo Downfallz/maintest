@@ -829,7 +829,7 @@ again."). Only a page opened in a tab (`/session/<id>`, a missing file) and the 
 
 | Route | Who | What |
 | --- | --- | --- |
-| `/`, `/lobby` | anyone | The player lobby (ADR 0115), stamped `<html data-session="in">` or `"out"` from the session cookie's signature and age, `Vary: Cookie`, `private` (ADR 0209); `/lobby?token=...` redirects to admin; `/lobby?rematch=<accountId>\|bot\|hotseat\|person&format=...` opens the create dialog on the same opponent, or on a ranked table for another player. |
+| `/`, `/lobby` | anyone | The player lobby (ADR 0115), stamped `<html data-session="in">` or `"out"` from the session cookie's signature and age, and sent `Vary: Cookie` and `private` (ADR 0209); `/lobby?token=...` redirects to admin; `/lobby?rematch=<accountId>\|bot\|hotseat\|person&format=...` opens the create dialog on the same opponent, or on a ranked table for another player. |
 | `/play` | seat | The game's doorway; `/play?replay=<id>` replays a finished session for the operator. |
 | `/battle` | seat | The battle view; `/battle?replay=<table>&seat=<seat>` a finished game's recap (ADR 0156); `/battle?scenario=<id>` a scenario's practice (ADR 0179), a tutorial with its coach and concept cards (ADR 0187). |
 | `/battle-lab` | anyone | The visual study on fictional frames (ADR 0123); with `?bench`, the effects bench. |

@@ -15,23 +15,23 @@ serves one stamped copy of every page to everyone (ADR 0166), without reading th
 ## Decision
 
 The host stamps who is signed in into the lobby's page: `<html data-session="in">` or `<html data-session="out">`,
-on `/lobby` and on `/`, which serves it. The mark reads the session cookie by its signature and its age alone, as
-`AccountSessions.Read` does, with no store read and no renewal: a session this host signed and not past its
-lifetime reads `in`; no cookie, a forged one or an expired one reads `out`. A session refused only because its
+on `/lobby` and on `/`, which serves it. The mark reads the session cookie as `AccountSessions.Read`
+does: by its signature and its age, with no store read and no renewal. A session this host signed and not past its
+lifetime reads `in`. No cookie, a forged one or an expired one reads `out`. A session refused only because its
 account's generation was raised (a sign out everywhere on another device) reads `in` for one load, and `/api/me`
 stays the last word. A guest's session reads `in` as well: the mark says a session exists, not that it is a member's.
-Each mark is its own copy, stamped once and compressed once, with its own `ETag`, so a 304 never crosses them, and
-the answer carries `Vary: Accept-Encoding, Cookie` and `Cache-Control: no-cache, private`. Every other page keeps its
+Each mark is its own copy, stamped once and compressed once, with its own `ETag`, so a 304 never crosses them. The
+answer carries `Vary: Accept-Encoding, Cookie` and `Cache-Control: no-cache, private`. Every other page keeps its
 one copy and its headers. A host without accounts serves the lobby's one copy of today, with no mark. The service
 worker does not change: it never keeps the lobby.
 
 ## Consequences
 
-- Good: the page knows before any script whether to hold the sign-in's room (G2 of the plan), at the cost of an HMAC
+- Good: the page knows before any script whether to reserve space for the sign-in panel (G2 of the plan), at the cost of an HMAC
   per lobby load and nothing from the store.
 - Good: `private` and `Vary: Cookie` keep a cache between the host and the phone from handing one person's copy to
   another; the copies hold no name, only `in` or `out`.
-- Bad: the mark is wrong for one load after a sign out everywhere elsewhere, and for a guest, whose panel the page
+- Bad: the mark is wrong for one load after a sign out everywhere on another device, and for a guest, whose panel the page
   still shows once `/api/me` answers. The page reads the mark as a first guess, never as the answer.
 - Neutral: the lobby is two cached copies instead of one; the other pages are unchanged.
 
