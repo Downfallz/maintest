@@ -874,7 +874,8 @@ The numbers:
     and chips stay drawn;
   - drawn over its own caption (the holder's `z-index: 1`): where it lies on the top of its first badge, the plaque
     is what reads, not the badge struck through it. The actor's tag is drawn over the plaque (`z-index: 2`): a
-    place's disc that reaches `ACTING` leaves the word whole (the build, 2026-12-04: the disc's top 4 px under it);
+    place's disc that reaches `ACTING` leaves the word whole (the film, 2026-12-04: the disc's top about 3 px over the
+    tag's foot, the word drawn across its border, whole);
   - then it moves off the other creatures' captions as above, its own limit now its badges less 2 px, not its name.
 - The numbers at 568 by 320, `upkeep` (the mount): creatures 3 and 6 at 90 to 109; 2 and 5 at 108 to 127, centred on
   their names' line (117); 1 and 4 at 118 to 137 (127). Across, each 44 px plaque on its own column: the back row's
@@ -889,9 +890,11 @@ The numbers:
   cross: one screen, one look for a place. Only a place: a turnover's or an outcome's plaque keeps its words (its
   overlaps at 320 are in **Left**).
 - The numbers at 568 by 320, `order-of-play` (the walk): the six discs centred 63 to 70 px apart, 33 px or more
-  between neighbours. Creature 3's and 6's on their names (the line about 111 to 124, 21 px of field over it for a
-  28 px plaque): about 100 to 128, their badges from 130. Creature 2's, the actor's, over its `ACTING` tag (122 to
-  132): 92 to 120. Creature 1's, 4's and 5's over their heads, where they stood.
+  between neighbours (about 32 read on the walk). Creature 3's and 6's on their names (the line about 111 to 124, 21 px
+  of field over it for a 28 px plaque): about 96 to 125, their badges from 129. Creature 2's, the actor's: its `ACTING`
+  tag (122 to 132) is its caption's top, so the disc has no room over it and stands on its name, 129 to 157, 3 px over
+  its badge, the name not drawn, the tag drawn across the disc's top border (corrected after the film: the first draft
+  put the disc over the tag at 92 to 120). Creature 1's, 4's and 5's over their heads, where they stood.
 - At 390 by 520, 320 by 480, 844 by 390, 320 by 568 and 390 by 844 every plaque was filmed 2 px or more over its own
   caption: no plaque stands on its name and no name is hidden. A place plaque compacts there only if it crosses
   another, which none is expected to (the rows of a portrait field are about 100 px a column at 320; a sideways one at
@@ -985,8 +988,9 @@ node scripts/ux/journey.mjs match --width 568
   on their names (about 101 to 120), those two names not drawn; the front row's over their heads, their names drawn.
   On the sheet: no `+2` across a name's letters, and no band of dark under the field's painting.
 - `order-of-play`: every place plaque its disc alone (`6`, `3`, `5`, …), no tempo word drawn on the field, the six
-  discs apart; creature 3's and 6's on their names, those names not drawn; the `ACTING` tag whole, under creature 2's
-  disc; every other name drawn.
+  discs apart; creature 3's and 6's on their names, and the actor's (creature 2's in the walk, creature 1's in the
+  spec) on its name under its `ACTING` tag, those three names not drawn; the `ACTING` word whole over the disc's top
+  border; every other name drawn.
 - At 390 by 520, 320 by 480, 844 by 390, 320 by 568 and 390 by 844: the lines above for those sizes unchanged, no name
   hidden by a plaque, and on the order of play every place plaque with its word.
 
@@ -1090,7 +1094,7 @@ The numbers (`crestSpot`, called by `battle/src/mutation-reveal.ts` for each cre
 
 - The line (#1398): the mutation's name in Georgia 13 px, in its family's colour; then, 4 px after it, its Stage as
   its numeral alone (`I`, `II`, `III`, `IV`: `stageNumeral` in `table/terms.js`, the numeral of the pages' `Stage II`),
-  in system-ui bold 12 px, `#aebbb4`, centred on the name's line. No gains, no fallback line: the crest has two
+  in the name's face (Georgia) at 12 px, `#aebbb4`, centred on the name's line. No gains, no fallback line: the crest has two
   `Text`s. A mutation with no Stage shows its name alone. The plate: the bar 3 px, 6 px each side of the text, 4 px
   over and under it (*house*), so the line's height plus 8: about 24 px, the pointer's 6 under it.
 - The floor: the crest is never drawn under 11/12 of its size, where its smallest text, the numeral, is 11 px and the
@@ -1210,6 +1214,8 @@ The walk photographs the screen settled, after the crests' entry; a sheet cannot
     prefer a separator (`Brute · I`, about 7 px more, which puts two more names over the cap).
   - A name too long at the floor overflows its cap by 2 px at most rather than being cut with `…` or the Stage put
     under it: a cut name is misread, and the Stage under it is the second line the owner removed.
+  - The numeral in the name's face, not system-ui bold: the film of round 1 (2026-12-04) showed a sans-serif `I` as a
+    bare grey bar, `Brute |`, read as a divider. Georgia's `I` keeps its serifs.
   - The name at 13 px, the numeral at 12: the smallest sizes that keep every letter at 11 px or more at the floor
     with the longest names inside 2 px of the cap. All *house*, as are the 6, 4 and 3 px of the plate.
 - A crest down on its own creature's head covers the top of its picture, as a plaque does on a short stage: the same

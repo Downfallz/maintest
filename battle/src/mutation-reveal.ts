@@ -26,8 +26,9 @@ export class MutationReveal {
     // (`CREST_FLOOR`) the numeral is 11 px and the name 11.9; the gains are the receipt's and See's to say.
     const name = this.scene.add.text(0, 0, marker.mutation, { fontFamily: 'Georgia, serif', fontSize: '13px', color: marker.colour })
       .setOrigin(0, .5).setResolution(resolution());
+    // In the name's face: a sans-serif `I` is a bare bar, read as a divider (`Brute |`).
     const stage = this.scene.add.text(0, 0, marker.stage == null ? '' : stageNumeral(marker.stage), {
-      fontFamily: 'system-ui, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#aebbb4' }).setOrigin(0, .5).setResolution(resolution());
+      fontFamily: 'Georgia, serif', fontSize: '12px', color: '#aebbb4' }).setOrigin(0, .5).setResolution(resolution());
     const pad = 6, bar = 3, gap = 4;
     const width = bar + pad * 2 + name.width + (stage.width ? gap + stage.width : 0), height = Math.max(name.height, stage.height) + 8;
     const left = -width / 2 + bar + pad;
