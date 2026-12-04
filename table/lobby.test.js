@@ -492,3 +492,9 @@ test('without the tab\'s storage the greeting still follows a sign-in on the pag
   assert.equal(greetingAfter(refusing, { id: 'acct_a', username: 'bastien' }, null, 'acct_a'), 'Signed in as bastien. Your tutorials are kept.');
   assert.equal(greetingAfter(null, { id: 'acct_a', username: 'bastien' }, null, null), null);
 });
+
+test('a read of the host that fails leaves the guest\'s mark for the read that answers', () => {
+  const session = tab({ [GUEST_MARK]: 'acct_a' });
+  assert.equal(greetingAfter(session, null, null, null, { known: false }), null);
+  assert.equal(greetingAfter(session, { id: 'acct_a', username: 'bastien' }, null), 'Signed in as bastien. Your tutorials are kept.');
+});
