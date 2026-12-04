@@ -79,6 +79,18 @@ export function guestEnd(lesson, { guest = false } = {}) {
 }
 
 /**
+ * The way out of a tutorial's result, the match's window that ends tutorial 4 (#1298): a guest's is the way to keep
+ * its tutorials, with the line that says why, in Leave the tutorial's place, since the lobby it leads to opens a member's
+ * New battle. A member's leaves to the lobby, filled at the last tutorial done (UX8).
+ */
+export function resultLeave(lesson, { guest = false } = {}) {
+  const keep = guestEnd(lesson, { guest });
+  if (keep) return { label: keep.label, link: keep.link, filled: keep.filled, line: keep.line };
+  const last = Number.isInteger(lesson?.of) && lesson.order >= lesson.of;
+  return { label: 'Leave the tutorial', link: '/', filled: Boolean(lesson?.done && last), line: null };
+}
+
+/**
  * The hint a step shows once the person turned away from its question (UX8): the words on the control that asks
  * it, read from the page. The page names a button; it decides no move.
  */

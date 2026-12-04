@@ -116,7 +116,14 @@ test('a guest\'s home asks it to keep its tutorials, says where they are kept an
     title: 'Keep your tutorials.',
     game: '',
     account: 'Your progress is kept in this browser only. An account keeps it on every device, and opens battles against bots and players, friends and the ladder.',
+    loss: 'Signing in to an account you already have loses these tutorials.',
   });
+});
+
+test('only a guest\'s keep panel warns that an account it already has loses its tutorials (#1299)', () => {
+  assert.equal(doorWords(null).loss, undefined);
+  assert.equal(doorWords(null, { left: true }).loss, undefined);
+  assert.equal(doorWords(null, { lesson: true }).loss, undefined);
 });
 
 test('the lesson is filled on the lesson door, an outline on the plain door, and not offered to an invited friend, a player who signed out or a guest', () => {

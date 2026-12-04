@@ -2091,6 +2091,8 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
 /* The lesson's end and the last tutorial's result say where the series stands (UX8). */
 .match-series { margin: 4px 0 0; color: var(--gold); font-size: 13px; line-height: 1.4; }
 .match-series[hidden] { display: none; }
+.match-keep { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.match-keep[hidden] { display: none; }
 /* The ring is a layer of its own, so it rises once by its opacity (#978) and the element it rings stays as it is. A
    fade, so the same under less motion. A focused element shows its focus ring alone, as before. */
 [data-coach="true"]:not(.creature) { position: relative; }
