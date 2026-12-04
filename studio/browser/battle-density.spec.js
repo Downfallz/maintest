@@ -278,28 +278,28 @@ test('held sideways the docked sheet starts under the round\'s bar, clear of the
 // From 760 px the site's header and the round's bar keep the whole width over a sheet docked at the field's side, as
 // held sideways (#1363): the sheet docks under the bar. Each time the Team tempos sheet docked or left by itself at
 // 1280 px, the bar's tools, the site's menu and the opponent's card moved with the column, about 0.023 of shift a dock.
-test('from 760 px a side sheet docks under the round\'s bar, and the bar and the site\'s header do not move', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'The wide frame is read on the desktop profile.');
-  test.setTimeout(60000);
-  const places = () => page.evaluate(() => {
-    const shown = node => node.checkVisibility() && node.getBoundingClientRect().width > 1;
-    const controls = [...document.querySelectorAll('#battle .hud-top :is(a[href], button), .home-header :is(a[href], button, .account-chip)')].filter(shown);
-    return Object.fromEntries(controls.map(node => { const box = node.getBoundingClientRect(); return [node.id || node.className, [Math.round(box.left), Math.round(box.top), Math.round(box.width)]]; }));
-  });
-  // 510 px tall: the bar's row is 46 px there, and the member's header beside it is 60 or 74 px tall: the sheet docks
-  // under the lower of the two, never over the site's menu, the bell and the account (the code-reviewer's probe).
-  for (const [width, height] of [[1440, 800], [1280, 800], [1024, 800], [760, 800], [1280, 510], [900, 510]]) {
+// One test a size, as the wide bar's above: twelve loads of the page in one test passed its minute in CI (#1417).
+// 510 px tall: the bar's row is 46 px there, and the member's header beside it is 60 or 74 px tall: the sheet docks
+// under the lower of the two, never over the site's menu, the bell and the account (the code-reviewer's probe).
+for (const [width, height] of [[1440, 800], [1280, 800], [1024, 800], [760, 800], [1280, 510], [900, 510]]) {
+  test(`at ${width} by ${height} a side sheet docks under the round's bar, and the bar and the site's header do not move`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'The wide frame is read on the desktop profile.');
+    const places = () => page.evaluate(() => {
+      const shown = node => node.checkVisibility() && node.getBoundingClientRect().width > 1;
+      const controls = [...document.querySelectorAll('#battle .hud-top :is(a[href], button), .home-header :is(a[href], button, .account-chip)')].filter(shown);
+      return Object.fromEntries(controls.map(node => { const box = node.getBoundingClientRect(); return [node.id || node.className, [Math.round(box.left), Math.round(box.top), Math.round(box.width)]]; }));
+    });
     await page.setViewportSize({ width, height });
     await signedInSeat(page, { ...acting, waitingFor: null });
     await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', false);
     const rest = await places();
     await signedInSeat(page);
     await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', true);
-    await expect.poll(places, `at ${width} by ${height}`).toEqual(rest);
+    await expect.poll(places).toEqual(rest);
     const [sheet, bar, header] = await Promise.all(['#combat-dialog', '#battle .hud-top', '.home-header'].map(one => page.locator(one).boundingBox()));
-    expect(Math.round(sheet.y), `at ${width} by ${height}`).toBe(Math.round(Math.max(bar.y + bar.height, header.y + header.height)));
-  }
-});
+    expect(Math.round(sheet.y)).toBe(Math.round(Math.max(bar.y + bar.height, header.y + header.height)));
+  });
+}
 test('the round\'s bar keeps Settings clear of the site menu on every phone width, whatever the phase', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The widths are set here: one project reads them.');
   // Ten widths, each one a new layout of the field, and every word of the bar at each: on a loaded runner the
