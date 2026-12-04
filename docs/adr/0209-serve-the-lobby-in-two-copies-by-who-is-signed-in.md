@@ -33,6 +33,8 @@ worker does not change: it never keeps the lobby.
   another; the copies hold no name, only `in` or `out`.
 - Bad: the mark is wrong for one load after a sign out everywhere on another device, and for a guest, whose panel the page
   still shows once `/api/me` answers. The page reads the mark as a first guess, never as the answer.
+- Bad: `Vary: Cookie` names the whole header, so a browser asks for the lobby in full, not a 304, whenever any
+  cookie of the table changes, such as the daily renewal of the session.
 - Neutral: the lobby is two cached copies instead of one; the other pages are unchanged.
 
 ## Alternatives considered

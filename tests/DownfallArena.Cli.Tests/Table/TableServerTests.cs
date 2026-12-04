@@ -616,6 +616,8 @@ public sealed class TableServerTests : IAsyncDisposable
     [Theory]
     [InlineData("")]
     [InlineData("lobby")]
+    [InlineData("lobby?next=/j/abcd")]
+    [InlineData("lobby?rematch=bot")]
     public async Task The_lobby_says_out_to_a_visitor_with_no_session(string page)
     {
         var root = Path.Combine(Path.GetTempPath(), $"server-mark-{Guid.CreateVersion7():N}");
@@ -639,6 +641,8 @@ public sealed class TableServerTests : IAsyncDisposable
     [Theory]
     [InlineData("")]
     [InlineData("lobby")]
+    [InlineData("lobby?next=/j/abcd")]
+    [InlineData("lobby?rematch=bot")]
     public async Task The_lobby_says_in_to_a_player_with_a_fresh_session(string page)
     {
         var root = Path.Combine(Path.GetTempPath(), $"server-mark-{Guid.CreateVersion7():N}");
