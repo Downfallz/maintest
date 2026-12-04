@@ -915,15 +915,15 @@ A sheet cannot show when the place was set within a frame; the spec reads the ch
   line with the name, instead.
 - On a tie the plaque goes down, not aside: down keeps it centred over its creature. *House*, as are the
   2 px margin off a caption and the quarter.
-- The three plaques of one row overlap each other at 320 (by 480, 568 and 740: `Defense Buff ends` is wider than a
-  column), on `main` before this pass and after it: `plaqueClearance` reads the captions, not the other plaques. No
-  line above asks it, and none can until the words are shorter or the plaques of a row are laid out together. An
-  issue is to be opened: shorten the pages' words, or stagger the field's plaques.
+- The three plaques of one row overlapped each other at 320 (by 480, 568 and 740: `Defense Buff ends` was wider than
+  a column): `plaqueClearance` reads the captions, not the other plaques. The owner chose shorter words over a
+  staggered row (#1396): a plaque says the short word of the terminology's "Plaques" table (`Def+ ends`), at most 11
+  characters. At 320 by 740 the widest row (`Regen ends`, `Stun immune`, `Bleed ends`) stands apart, each plaque
+  within about its creature's 93 px column (`battle-playback.spec.js`, "stand apart").
 - The 4 px margin inside the field is *house*; the plaque could take the field's 8 px gutter instead.
 - Where the plaques stand over their creature at 1280 px is built (M3, #1323): 2 to 12 px over the head.
 - A shift that brings a plaque over the next creature's column is possible only for a plaque wider than its creature
-  plus a gutter; at 320 `Defense Buff ends` is (above). Its words are the pages' to shorten, not the field's to move
-  further.
+  plus a gutter; at 320 `Defense Buff ends` was (above), and its short word is not.
 
 ## A mutation's crest
 

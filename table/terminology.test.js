@@ -10,7 +10,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readCalendar } from '../scripts/promo/calendar.mjs';
 import { retiredWords } from '../scripts/rules/build.mjs';
-import { rewrites as rewritesOf, termRows } from '../scripts/terminology.mjs';
+import { rewrites as rewritesOf, tableRows, termRows } from '../scripts/terminology.mjs';
+import { endedChip, immuneChip } from './effect-chips.js';
 import { creatureName, decisionLabel, phaseLabel, stageLabel, stepLabel, tempoLabel } from './terms.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -614,4 +615,20 @@ test('no player page shows a failure\'s own message: it goes through reachLine, 
   assert.deepEqual(found, []);
   assert.equal(shownMessages("} catch (error) { problem(error.message || 'Could not read the tables.'); }").length, 1);
   assert.equal(shownMessages("text('opponent-problem', (error as Error).message);").length, 1, 'the battle view\'s TypeScript cast');
+});
+
+// #1396: at 320 px a row's three plaques overlapped, `Defense Buff ends` being wider than a creature's column. A plaque
+// says the terminology's short word; a screen reader and History keep the condition's whole name.
+// The plaques' short words, as the page's "Plaques" table writes them.
+const plaques = () => tableRows(terminology, first => first === 'Condition (`effect.kind`)')
+  .map(([kind, name, en]) => ({ kind: kind.replaceAll('`', ''), name, en: bold(en) }));
+
+test('a round end plaque says the short word the terminology gives each condition, and keeps the whole name as its text', () => {
+  assert.deepEqual(plaques().map(one => one.kind).sort(),
+    ['Bleed', 'DamageBuff', 'DefenseBuff', 'DefenseDebuff', 'EnergyRegeneration', 'InitiativeBuff', 'InitiativeDebuff', 'Regeneration', 'Stun']);
+  for (const { kind, name, en } of plaques()) {
+    assert.deepEqual(endedChip(kind), { kind: 'ends', condition: kind, value: `${en} ends`, text: `${name} ends` });
+    assert.ok(endedChip(kind).value.length <= 11, `${kind}'s plaque fits a creature's column at 320 px`);
+  }
+  assert.ok(immuneChip().value.length <= 11);
 });

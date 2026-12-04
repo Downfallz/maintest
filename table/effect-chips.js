@@ -3,6 +3,11 @@
 // keeps the engine's own words as its text for screen readers, History and the specs.
 const words = value => String(value ?? '').replace(/([a-z])([A-Z])/g, '$1 $2');
 const signed = (sign, amount) => `${sign}${amount}`;
+// A plaque's short word for each condition, as docs/domain/player-terminology.md's "Plaques" table gives it: at 320 px
+// a row's three plaques share the width of three creatures (#1396). The chip's text keeps the whole name.
+const SHORT = { DefenseBuff: 'Def+', DefenseDebuff: 'Def−', DamageBuff: 'Dmg+', InitiativeBuff: 'Init+', InitiativeDebuff: 'Init−',
+  Regeneration: 'Regen', EnergyRegeneration: 'EN+', Bleed: 'Bleed', Stun: 'Stun' };
+const short = condition => (Object.hasOwn(SHORT, condition ?? '') ? SHORT[condition] : null) ?? words(condition ?? 'Condition');
 
 /** A recorded spell outcome (feed.js recapAction effect) as a chip. */
 export function outcomeChip(effect) {
@@ -15,7 +20,7 @@ export function outcomeChip(effect) {
     case 'EnergyDrainOutcome': return { kind: 'drain', value: signed('−', Math.abs(amount ?? 0)), text };
     case 'ConditionOutcome': {
       const condition = effect.effect?.kind ?? null;
-      return { kind: 'condition', condition, value: [words(condition ?? 'Condition'), Number.isInteger(amount) ? amount : ''].filter(Boolean).join(' '), text };
+      return { kind: 'condition', condition, value: [short(condition), Number.isInteger(amount) ? amount : ''].filter(Boolean).join(' '), text };
     }
     default: return { kind: 'other', value: text || 'Effect', text };
   }
@@ -30,8 +35,8 @@ export function tickChip(row) {
 
 /** A condition that ended in the aftermath, or a stun immunity gained, as a chip. */
 export function endedChip(condition) {
-  return { kind: 'ends', condition, value: `${words(condition ?? 'Condition')} ends`, text: `${words(condition ?? 'Condition')} ends` };
+  return { kind: 'ends', condition, value: `${short(condition)} ends`, text: `${words(condition ?? 'Condition')} ends` };
 }
 export function immuneChip() {
-  return { kind: 'immune', value: 'Immune to stun', text: 'Immune to stun' };
+  return { kind: 'immune', value: 'Stun immune', text: 'Immune to stun' };
 }
