@@ -241,6 +241,16 @@ internal sealed class TableServer : IDisposable
         return PageRefused(404, said);
     }
 
+    /// <summary>
+    /// The lobby's page, stamped with who is signed in on a host that signs players in (slow-network invitation plan,
+    /// G1), so the page can hold the sign-in's room from its first paint. A host without accounts serves its one copy.
+    /// </summary>
+    private StudioResponse Lobby(HttpListenerRequest request) => _files.Get(
+        "/lobby",
+        request.Headers["If-None-Match"],
+        request.Headers["Accept-Encoding"],
+        _accounts?.PageMark(request.Cookies[AccountSessions.Cookie]?.Value));
+
     private async Task<StudioResponse> AnswerAsync(HttpListenerRequest request, string body)
     {
         // The minute's sign-in counts are said on any request after it, a page's file too, not only on the next sign-in (#1171).
@@ -259,7 +269,7 @@ internal sealed class TableServer : IDisposable
         // Old seat links keep working; an ordinary visit opens the player lobby.
         if (path == "/" && request.Url?.Query is not { Length: > 0 })
         {
-            return _files.Get("/lobby", request.Headers["If-None-Match"], request.Headers["Accept-Encoding"]);
+            return Lobby(request);
         }
 
         // Bookmarks and invitations can carry seat capabilities in their query string.
@@ -273,7 +283,7 @@ internal sealed class TableServer : IDisposable
         {
             return request.Url?.Query.Contains("token=", StringComparison.Ordinal) == true
                 ? StudioResponse.OfRedirect(AdminApi.Page + request.Url.Query)
-                : _files.Get("/lobby", request.Headers["If-None-Match"], request.Headers["Accept-Encoding"]);
+                : Lobby(request);
         }
 
         if (!path.StartsWith("/api/", StringComparison.Ordinal) && !path.StartsWith(SessionPrefix, StringComparison.Ordinal))

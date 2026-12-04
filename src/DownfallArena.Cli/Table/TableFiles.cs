@@ -299,7 +299,12 @@ internal sealed partial class TableFiles
     /// A file as the page's browser asks for it: unchanged since its copy (<paramref name="ifNoneMatch" />) is a 304 and
     /// no body; otherwise the bytes, compressed when the browser takes Brotli or gzip, with the tag that names them.
     /// </summary>
-    public StudioResponse Get(string path, string? ifNoneMatch, string? acceptEncoding)
+    /// <param name="session">
+    /// Who is signed in, read by the host from the request's cookie. Only the lobby's page reads it: it is then served
+    /// in the copy of that mark, its own tag, <c>Vary: Cookie</c> and kept by the browser alone. Null, or any other file,
+    /// is the one copy everyone gets.
+    /// </param>
+    public StudioResponse Get(string path, string? ifNoneMatch, string? acceptEncoding, SessionMark? session = null)
     {
         if (path == "/favicon.ico")
         {
@@ -316,14 +321,15 @@ internal sealed partial class TableFiles
             return StudioResponse.OfPlainText(500, $"'{route.Path}' is missing. Run the table from the repository root.");
         }
 
-        var served = Served(route.Path, route.ContentType);
+        var marked = session is { } mark && SessionPages.Contains(path) ? mark : (SessionMark?)null;
+        var served = marked is { } stamp ? Page(route.Path, stamp) : Served(route.Path, route.ContentType);
         var (encoding, body) = served.For(acceptEncoding);
         var tag = encoding is null ? served.Tag : $"{served.Tag[..^1]}-{encoding}\"";
         List<KeyValuePair<string, string>> headers =
         [
             new("ETag", tag),
-            new("Cache-Control", Lasting(route.ContentType) ? LastingCache : RevalidatedCache),
-            new("Vary", "Accept-Encoding"),
+            new("Cache-Control", marked is not null ? PrivateRevalidatedCache : Lasting(route.ContentType) ? LastingCache : RevalidatedCache),
+            new("Vary", marked is not null ? "Accept-Encoding, Cookie" : "Accept-Encoding"),
         ];
         if (Matches(ifNoneMatch, served.Tag))
         {
@@ -347,6 +353,16 @@ internal sealed partial class TableFiles
     public const string LastingCache = "public, max-age=86400, stale-while-revalidate=604800";
 
     public const string RevalidatedCache = "no-cache";
+
+    /// <summary>
+    /// A page stamped with who is signed in: asked again on every load like every page, and kept by the browser alone,
+    /// so nothing between the host and the phone hands one person's copy to another.
+    /// </summary>
+    public const string PrivateRevalidatedCache = "no-cache, private";
+
+    // The pages served in one copy for each session mark (ADR 0209): the lobby alone, where the sign-in panel holds its
+    // room from the first paint. `/` serves the lobby by that route.
+    private static readonly HashSet<string> SessionPages = new(StringComparer.Ordinal) { "/lobby" };
 
     private static bool Lasting(string contentType) => contentType is Png or Webp or Woff2;
 
@@ -448,11 +464,17 @@ internal sealed partial class TableFiles
     [GeneratedRegex("(?<lead>\\b(?:src|href)=\")(?<name>[^\"?#:]+\\.(?:js|css))\"")]
     private static partial Regex NamedAsset();
 
-    private ServedFile Page(string path)
+    // A page in the copy of a session mark: `<html data-session="in">` or `"out"`, each stamped, tagged and compressed
+    // once, and kept apart, so a tag of one copy is never answered 304 for the other.
+    [GeneratedRegex("<html\\b", RegexOptions.IgnoreCase)]
+    private static partial Regex HtmlElement();
+
+    private ServedFile Page(string path, SessionMark? session = null)
     {
         var written = File.GetLastWriteTimeUtc(path);
         var release = Release();
-        if (_pages.TryGetValue(path, out var held) && held.Written == written && held.Release == release && held.Names.All(one => TagOf(one.Route) == one.Tag))
+        var key = session is { } mark ? $"{path}#{Mark(mark)}" : path;
+        if (_pages.TryGetValue(key, out var held) && held.Written == written && held.Release == release && held.Names.All(one => TagOf(one.Route) == one.Tag))
         {
             return held.File;
         }
@@ -476,10 +498,17 @@ internal sealed partial class TableFiles
             return tag is null ? match.Value : $"{match.Groups["lead"].Value}{match.Groups["name"].Value}?v={tag[1..13]}\"";
         });
 
+        if (session is { } said)
+        {
+            stamped = HtmlElement().Replace(stamped, $"<html data-session=\"{Mark(said)}\"", 1);
+        }
+
         var made = new StampedPage(written, release, [.. names], ServedFile.Of(Encoding.UTF8.GetBytes(stamped), written, compress: true));
-        _pages[path] = made;
+        _pages[key] = made;
         return made.File;
     }
+
+    private static string Mark(SessionMark mark) => mark == SessionMark.In ? "in" : "out";
 
     // The tag of the file a route serves, or none while it is missing (the battle's bundle before it is built).
     private string? TagOf(string route)
