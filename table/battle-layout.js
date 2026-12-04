@@ -19,20 +19,26 @@ export function isPortrait(width, height) {
   return width < 620 && height > width * .65;
 }
 
-// A back row's name hangs under its figure at its own width, about 70 px, whatever the stage. The flank figure in
-// front of it, .11 of the width aside and .31 of the floor below, may grow over that name only where it stands clear
-// of it below. On a short, narrow stage (a sheet docked under a tablet's field, 700 by 300) both failed, and the names
-// lay on the figures beside them (#1376): there the figures keep to the size that clears the name across.
+// A back row's name hangs under its figure. The flank figure in front of it, .11 of the width aside and .31 of the floor
+// below, may grow over that name only where it stands clear of it below. On a short, narrow stage (a sheet docked under
+// a tablet's field, 700 by 300) both failed, and the names lay on the figures beside them (#1376): there the figures
+// keep to the size that clears a name about 70 px wide across. A longer name (a long creature name, a French one) would
+// still reach the flank figure (#1400): wherever the flank figure does not stand clear below, the back row's name is
+// given the room the flank figure leaves it across (`nameRoom`, 70 px at least), and the page cuts it there
+// (`--name-room`, battle.css).
 // The landscape formation: x and y as parts of the width and the floor, and the scale of the figure. Allies first.
 const FORMATION = [[.36, .90, 1], [.12, .78, .84], [.23, .47, .76], [.64, .90, 1], [.88, .78, .84], [.77, .47, .76]];
 const [, [flankX, flankY, flankScale], [backX, backY]] = FORMATION;
-const NAME_HALF = 35, DRAWN = .80, FLANK = { aside: backX - flankX, below: flankY - backY, scale: flankScale };
+export const NAME_ROOM = 70;
+const NAME_HALF = NAME_ROOM / 2, DRAWN = .80, FLANK = { aside: backX - flankX, below: flankY - backY, scale: flankScale };
 function formationRoom(width, floor) {
   const across = (width * FLANK.aside - NAME_HALF) * 2 / (DRAWN * FLANK.scale);
   // A lift of a quarter of its size at most (`lifted`) raises the flank's head that much nearer the name.
   const below = (floor * FLANK.below - CAPTION) / (FLANK.scale + .24);
-  return Math.max(across, below);
+  return { size: Math.max(across, below), below };
 }
+// The room across a back row's name, centred on its figure, between the two flank figures' drawn edges.
+const nameRoom = (width, size) => 2 * (width * FLANK.aside - DRAWN * FLANK.scale * size / 2);
 
 export function placements(width, height, allies = 3, enemies = 3, portrait = isPortrait(width, height)) {
   const floor = Math.max(60, height - 44);
@@ -46,9 +52,13 @@ export function placements(width, height, allies = 3, enemies = 3, portrait = is
     // Allies rise only into the gap above them, never over the enemies' captions; enemies only into the sky.
     return [...row(floor * .95, allies, floor * .5 - size - CAPTION), ...row(floor * .45, enemies, floor * .45 - size)];
   }
-  const size = Math.min(width * .205, floor * .58, formationRoom(width, floor));
-  return [...FORMATION.slice(0, allies), ...FORMATION.slice(3, 3 + enemies)]
-    .map(([x, y, scale]) => lifted({ x: width * x, y: floor * y, size: size * scale, hitWidth: Math.max(MIN_HIT, size * scale * .80) }, floor * y - size * scale));
+  const room = formationRoom(width, floor);
+  const size = Math.min(width * .205, floor * .58, room.size);
+  // Where the flank figure's head rises past the back row's name, the name keeps to the room across.
+  const named = size > room.below ? { nameRoom: nameRoom(width, size) } : {};
+  return [...FORMATION.slice(0, allies).map((one, index) => [one, index === 2]), ...FORMATION.slice(3, 3 + enemies).map((one, index) => [one, index === 2])]
+    .map(([[x, y, scale], back]) => lifted({ x: width * x, y: floor * y, size: size * scale, hitWidth: Math.max(MIN_HIT, size * scale * .80),
+      ...(back ? named : {}) }, floor * y - size * scale));
 }
 
 // Approach along the line between the figures. Portrait opponents stand above each other: a fixed

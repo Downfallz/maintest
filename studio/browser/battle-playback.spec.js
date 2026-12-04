@@ -227,12 +227,14 @@ test('a round\'s end plaques stand just over their own creature\'s head', async 
 // the round's end is read: no plaque is left over its shortened field.
 // Two boxes nearer than `margin` px: the plaques keep 2 px off a caption (plaqueClearance), half a pixel left to rounding.
 const read = (a, b, margin = 0) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > -margin && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -margin;
-for (const [width, height] of [[390, 520], [320, 480], [844, 390], [320, 568], [390, 844]]) test(`a round's end plaque covers no other creature's caption at ${width} by ${height}, and none stays over a docked sheet's field`, async ({ page }, info) => {
+// #1410: at 568 by 320, held sideways, the field is 144 px tall and the back row's plaques lay on their own names.
+for (const [width, height] of [[390, 520], [320, 480], [844, 390], [568, 320], [320, 568], [390, 844]]) test(`a round's end plaque covers no other creature's caption at ${width} by ${height}, and none stays over a docked sheet's field`, async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the sizes are set one by one');
   test.setTimeout(60000);
   await page.setViewportSize({ width, height });
   const h = await mount(page);
-  await page.locator('#settings').click(); await page.selectOption('#playback-preference', 'step'); await page.getByRole('button', { name: 'Close settings' }).click();
+  // Held sideways the spell choice docks over the bar for a guest (no member's header): Settings is pressed as a keyboard would.
+  await page.locator('#settings').dispatchEvent('click'); await page.selectOption('#playback-preference', 'step'); await page.getByRole('button', { name: 'Close settings' }).dispatchEvent('click');
   const ended = { effect: { kind: 'DefenseBuff', amount: 2 } };
   const cleanup = { sequence: 11, event: { kind: 'ConditionsExpired', roundId: 2, expired: Object.fromEntries([1, 2, 3, 4, 5, 6].map(id => [id, [ended]])) } };
   await h.publish([entry(10, { actor: 4, targets: [1] }), cleanup], { board: { ...h.state.view.board, roundNumber: 3, phase: 'Planning', subPhase: 'Evolution', timeline: [] },

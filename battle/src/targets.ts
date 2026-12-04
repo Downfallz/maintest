@@ -60,5 +60,8 @@ export function placeHitTargets(buttons: HTMLButtonElement[], positions: Placeme
     // The caption hangs from this by a translation (battle-lab.css): a height that changes moves no layout.
     node.style.setProperty('--hit-height', `${height}px`);
     node.style.zIndex = String(Math.round(position.y));
+    // A back row's name keeps to the room the flank figures leave it, where they do not stand clear below (#1400).
+    if (position.nameRoom === undefined) node.style.removeProperty('--name-room');
+    else node.style.setProperty('--name-room', `${Math.floor(position.nameRoom)}px`);
   }
 }
