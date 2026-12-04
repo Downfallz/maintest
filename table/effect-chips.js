@@ -1,3 +1,5 @@
+import { IMMUNE_PLAQUE } from './terms.js';
+
 // One vocabulary for every effect shown on a creature: a spell's outcome at impact, an upkeep tick, a condition
 // ending in the aftermath. A chip says what moved (its kind, which picks the icon and colour), by how much, and
 // keeps the engine's own words as its text for screen readers, History and the specs.
@@ -40,5 +42,5 @@ export function endedChip(condition, effects = []) {
 }
 // The chip's icon is the stun's, so its word need not say it.
 export function immuneChip() {
-  return { kind: 'immune', value: 'Immune', text: 'Immune to stun' };
+  return { kind: 'immune', value: IMMUNE_PLAQUE, text: 'Immune to stun' };
 }

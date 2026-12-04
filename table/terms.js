@@ -75,6 +75,9 @@ export function stageClimb() {
 
 // The mark of a place a tie settled at random gave, in the order of play (ADR 0208).
 export const TIE_MARK = 'tie';
+// A round end's plaque over a creature that became immune to stun: under the stun's icon, one word (#1396,
+// docs/domain/player-terminology.md, "Plaques").
+export const IMMUNE_PLAQUE = 'Immune';
 
 // The one-line rule every tempo hint repeats.
 export const TEMPO_RULE = 'Instinct acts before Precision; only Precision can crit.';

@@ -94,8 +94,8 @@ At a round's end the field writes a plaque over each creature a condition left (
 plaque says a condition's short word and `ends`, not its whole name (#1396): `Def+ ends`. What a screen reader speaks
 and History keep the whole name (`Defense Buff ends`); the rulebook names the condition in full.
 
-The page names no effect (`TablePageContentTests`): the host serves each condition's short word with its cue
-(`EffectCue.Plaque`, in `CatalogueProjection`), and `PackageTagsTests` holds what `/api/catalogue` serves to the EN
+The page names no effect (`TablePageContentTests`). The host serves each condition's short word with its cue
+(`EffectCue.Plaque`, in `CatalogueProjection`). `PackageTagsTests` holds what `/api/catalogue` serves to the EN
 column below. A condition the host gives no word keeps its whole name.
 
 | Condition (`effect.kind`) | Whole name | Plaque EN | Plaque FR |
@@ -111,10 +111,12 @@ column below. A condition the host gives no word keeps its whole name.
 | `Stun` | Stun | **Stun** | **Stun** |
 
 `EN` is energy, as in the round start's `+2 EN`. A `+` is a buff, a `−` (the minus sign) a debuff. A creature that
-becomes immune to stun reads `Immune` on its plaque, under the stun's icon; everywhere else it stays `Immune to stun`.
+becomes immune to stun reads `Immune` on its plaque, under the stun's icon (`IMMUNE_PLAQUE` in `table/terms.js`); a
+screen reader, History and the round's summary keep `Immune to stun`.
 
-The widest plaque is `Regen ends`, about 95 px at 320: three of them side by side stand apart
-(`battle-playback.spec.js`, "stand apart"). A new word is measured the same way, the widest repeated along a row,
+The widest plaque is `Regen ends`, about 95 px at 320, a little wider than its creature's 93 px column: the gutters
+between columns still leave about 10 px between three of them side by side. `battle-playback.spec.js` ("stand
+apart") holds that gap to 2 px at least. A new word is measured the same way, the widest repeated along a row,
 not counted in characters. The FR column is the word a French table will use; the table is English today, and the
 French words are measured when it is built.
 

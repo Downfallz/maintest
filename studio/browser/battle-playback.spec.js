@@ -205,7 +205,8 @@ test('a round\'s end plaques of one row stand apart from each other', async ({ p
   const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
   const boxes = (await plaques.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()))).sort((a, b) => a.left - b.left);
   expect(boxes[0].left).toBeGreaterThanOrEqual(field.left + 4 - .5); expect(boxes[2].right).toBeLessThanOrEqual(field.right - 4 + .5);
-  for (let i = 1; i < boxes.length; i++) expect(boxes[i].left, `plaque ${i + 1} clear of plaque ${i}`).toBeGreaterThanOrEqual(boxes[i - 1].right);
+  // At least 2 px apart: the margin is the field's gutters, and a font a little wider must not close it unseen.
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i].left - boxes[i - 1].right, `plaque ${i + 1} clear of plaque ${i}`).toBeGreaterThanOrEqual(2);
   await page.screenshot({ path: info.outputPath('round-end-row.jpg'), type: 'jpeg', quality: 85 });
   expect(h.errors).toEqual([]);
 });

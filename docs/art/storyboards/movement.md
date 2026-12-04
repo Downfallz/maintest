@@ -919,7 +919,7 @@ A sheet cannot show when the place was set within a frame; the spec reads the ch
   a column): `plaqueClearance` reads the captions, not the other plaques. The owner chose shorter words over a
   staggered row (#1396): a plaque says the short word the host serves with the condition's cue (`Def+ ends`), from
   the terminology's "Plaques" table. At 320 by 740 the widest, `Regen ends` (about 95 px), repeated along a row stands
-  apart (`battle-playback.spec.js`, "stand apart").
+  about 10 px apart; at 390 about 33 (`battle-playback.spec.js`, "stand apart", holds 2 px at least).
 - The 4 px margin inside the field is *house*; the plaque could take the field's 8 px gutter instead.
 - Where the plaques stand over their creature at 1280 px is built (M3, #1323): 2 to 12 px over the head.
 - A shift that brings a plaque over the next creature's column is possible only for a plaque wider than its creature

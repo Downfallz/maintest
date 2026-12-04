@@ -353,6 +353,15 @@ test('empty cleanup has no pace step; immunity alone does', () => {
   h.receive([{ sequence: 5, event: { kind: 'StunImmunityGained', roundId: 2, creatures: [2] } }]);
   assert.match(h.queue.model().summary, /immune to stun/);
 });
+// #1396: a round's end that arrives in two events (a condition ended, then a stun immunity) is one turnover: the
+// plaques rebuilt on the second still say the host's short word.
+test('a round end read in two events keeps the short words of the host on its plaques', () => {
+  const h = harness(); h.queue.setMode('step'); h.receive([]);
+  h.receive([cleanupEvent(4), { sequence: 5, event: { kind: 'StunImmunityGained', roundId: 2, creatures: [1] } }], {},
+    { effects: [{ kind: 'DefenseBuff', glyph: '◇', harmful: false, plaque: 'Def+' }] });
+  assert.equal(h.queue.model().receipt.category, 'Round end');
+  assert.deepEqual(h.queue.model().paced.markers.map(one => [one.id, one.lines.map(line => line.text)]), [['1', ['Def+ ends', 'Immune']]]);
+});
 test('the player\'s own skip handles queued upkeep notices but never claims they were explicitly read', () => {
   const handled = []; const queue = createBattlePlayback({ onChange() {}, schedule() {}, onUpkeepHandled: round => handled.push(round) });
   queue.receive(view(), cards); queue.receive(view([event(4), energyEvent(5), upkeepEvent(6)]), cards);
