@@ -45,11 +45,16 @@ test('an answer cut off while it was read is marked unreached, and a frozen fail
   assert.equal(reachLine(frozen), UNREACHABLE);
 });
 
-test('the game\'s own sentence is a JSON message or a line of text, and a page of HTML is a proxy\'s (#1341)', () => {
+test('the game\'s own sentence is a JSON message only; a line of text or a page of HTML is a proxy\'s (#1341, #1357)', () => {
+  assert.equal(ownMessage('{"error":"Note.NotRecording","message":"This table is not recording a session, so it has nowhere to keep a note."}'),
+    'This table is not recording a session, so it has nowhere to keep a note.');
   assert.equal(ownMessage('{"message":"That table is full."}'), 'That table is full.');
   assert.equal(ownMessage('{"error":"Seat.NotWaiting"}'), null);
-  assert.equal(ownMessage('This table is not recording a session, so it has nowhere to keep a note.\n'), 'This table is not recording a session, so it has nowhere to keep a note.');
+  assert.equal(ownMessage('{"message":"  "}'), null);
+  assert.equal(ownMessage('{"message":42}'), null);
+  assert.equal(ownMessage('upstream request timeout'), null, 'the ingress\'s line of text');
   assert.equal(ownMessage('<!DOCTYPE html><title>502 Bad gateway</title>'), null);
+  assert.equal(ownMessage('null'), null);
   assert.equal(ownMessage(''), null);
   assert.equal(ownMessage(undefined), null);
 });

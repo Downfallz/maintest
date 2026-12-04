@@ -83,6 +83,21 @@ public sealed partial class TableApiTests : IDisposable
     }
 
     /// <summary>
+    /// A player page shows the game's own sentence only from a refusal in JSON (#1357): a line of text reads as a
+    /// proxy's. So the seat routes refuse as <c>{ error, message }</c>, with a stable code.
+    /// </summary>
+    [Fact]
+    public async Task A_seat_route_refuses_as_json_with_a_code_and_the_sentence_a_player_reads()
+    {
+        var table = await Seated();
+
+        var answer = await table.Api.HandleAsync("GET", "/api/seat/player2", string.Empty, table.Token);
+
+        answer.Status.ShouldBe(403);
+        Refusal.Of(answer).ShouldBe(new Refusal("Seat.NotYours", "This token is player1's; it cannot read or act for player2."));
+    }
+
+    /// <summary>
     /// A concession ends the match on the spot for the other seat (ADR 0087): the table has its outcome once the
     /// route has answered, and its person is asked nothing more; the seat is told it is over and who won; a
     /// second concession is refused.
@@ -503,7 +518,7 @@ public sealed partial class TableApiTests : IDisposable
         var answer = await table.Api.HandleAsync("POST", "/api/seat/player1/decision", """{"kind":""", table.Token);
 
         answer.Status.ShouldBe(400);
-        Text(answer).ShouldBe("The request body is not the JSON this route reads.");
+        Refusal.Of(answer).ShouldBe(new Refusal("Request.NotJson", "The request body is not the JSON this route reads."));
     }
 
     /// <summary>

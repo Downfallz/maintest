@@ -148,7 +148,8 @@ function parse(text) {
   try {
     return JSON.parse(text);
   } catch {
-    return { message: text };
+    // Not JSON is not the host's answer: a proxy's page or line of text (#1357). The page says the status instead.
+    return null;
   }
 }
 

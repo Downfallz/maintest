@@ -1,5 +1,5 @@
 import { parseEvents, socketOrStream } from './changes.js';
-import { ownMessage, reach, readText } from './reach.js';
+import { reach, readText } from './reach.js';
 
 export { parseEvents };
 
@@ -125,14 +125,13 @@ function query(since, shown) {
   return asked.length > 0 ? `?${asked.join('&')}` : '';
 }
 
-// The game answers a refusal as JSON when it has a code to give and as a line of text when it does not; the page reads
-// both the same way. A page of HTML is a proxy's (a 52x of Cloudflare): it is read as no body, so the page says
-// `answeredWith` its status, never the proxy's markup (#1341).
+// The game answers as JSON, a refusal too (`{ error, message }`, #1357). Any other body is a proxy's (a 52x page of
+// Cloudflare, the ingress's line of text): it is read as no body, so the page says `answeredWith` its status, never
+// the proxy's words (#1341).
 function parse(text) {
   try {
     return JSON.parse(text);
   } catch {
-    const message = ownMessage(text);
-    return message === null ? null : { message };
+    return null;
   }
 }

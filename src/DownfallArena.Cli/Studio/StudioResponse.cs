@@ -33,8 +33,16 @@ internal sealed record StudioResponse(int Status, string ContentType, byte[] Bod
     public static StudioResponse OfText(int status, string contentType, string text) =>
         new(status, contentType, Encoding.UTF8.GetBytes(text));
 
-    /// <summary>What the host says when there is nothing to render: a refusal, or a page that does not exist.</summary>
+    /// <summary>What the host says when there is nothing to render: a page that does not exist, or a refusal no script reads.</summary>
     public static StudioResponse OfPlainText(int status, string text) => OfText(status, Plain, text);
+
+    /// <summary>
+    /// A refusal a page reads: a stable, namespaced code and the sentence a player is shown, as
+    /// <c>{ "error", "message" }</c>. A player page shows only a refusal of this shape; a line of text is a proxy's,
+    /// not the game's (#1357).
+    /// </summary>
+    public static StudioResponse OfProblem(int status, string code, string message) =>
+        OfJson(new { error = code, message }, JsonSerializerOptions.Web, status);
 
     /// <summary>
     /// Somewhere else, as a 303: the browser is told to read the answer with a GET, and the body is what a

@@ -452,12 +452,10 @@ test('a lobby request that never reached the game is marked unreached, and a bar
 });
 
 test('a proxy\'s page answering a lobby request is said by its status, never in the proxy\'s words (#1341)', async () => {
-  for (const body of ['<!DOCTYPE html><title>502 Bad gateway</title>', '  <html>', 'x'.repeat(501)]) {
+  for (const body of ['<!DOCTYPE html><title>502 Bad gateway</title>', '  <html>', 'x'.repeat(501), 'upstream request timeout']) {
     await assert.rejects(lobbyRequest('/api/lobby', undefined, null, async () => ({ ok: false, status: 502, text: async () => body })),
-      error => error.message === 'The game answered 502. Try again.');
+      error => error.message === 'The game answered 502. Try again.', 'a line of plain text is a proxy\'s, not the game\'s (#1357)');
   }
-  await assert.rejects(lobbyRequest('/api/lobby', undefined, null, async () => ({ ok: false, status: 409, text: async () => 'That seat is taken.' })),
-    error => error.message === 'That seat is taken.', 'a line of plain text is the game\'s own');
   await assert.rejects(lobbyRequest('/api/lobby', undefined, null, async () => ({ ok: false, status: 409, text: async () => '{"message":"That table is full."}' })),
     error => error.message === 'That table is full.');
 });

@@ -93,7 +93,7 @@ public sealed class TableReactionsApiTests : IDisposable
         var answer = await table.Api.HandleAsync("POST", $"/api/seat/{seat.Name}/reaction", """{ "reaction": """, seat.Token);
 
         answer.Status.ShouldBe(400);
-        Encoding.UTF8.GetString(answer.Body).ShouldBe("The request body is not the JSON this route reads.");
+        Refusal.Of(answer).ShouldBe(new Refusal("Request.NotJson", "The request body is not the JSON this route reads."));
     }
 
     [Theory]

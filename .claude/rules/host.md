@@ -19,6 +19,9 @@ paths:
 - A token, a seat key, an invitation or a join code is compared with `FixedTime.Same`, never `==`, `!=` or
   `string.Equals`: an ordinal comparison's time tells how much of a guess is right (`SecretComparisonTests`, #862).
 - Expected failures answer a stable, namespaced error code (`Lobby.TooManyGames`), never an exception's text.
+- A refusal a player's page can read is `StudioResponse.OfProblem` (`{ error, message }`), the `HttpHost` guards
+  included: the page shows a line of text as a proxy's, by its status. Text is left to a page opened in a tab
+  (`TableServer.PageRefused`), `TableFiles` and the operator's `AdminApi` (`PlayerRefusalTests`, #1357).
 - A list of records in a posted body can hold `null`: `System.Text.Json` lets `[null]` into a `List<T>` of records.
   Refuse it by name with a 400 and the route's code, or skip it on purpose, as `FeedbackApi` does for errors. Never
   let it become a `NullReferenceException` answered 500. Its test posts `[null]` (#883):

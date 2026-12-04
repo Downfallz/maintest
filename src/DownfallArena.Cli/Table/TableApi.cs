@@ -197,7 +197,7 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
 
         if (Holder(token) is not { } holder)
         {
-            return StudioResponse.OfPlainText(403, $"Every request carries the seat's own '{TokenHeader}'.");
+            return StudioResponse.OfProblem(403, "Seat.TokenRequired", $"Every request carries the seat's own '{TokenHeader}'.");
         }
 
         if (Arrived(holder) && Record is { } record)
@@ -219,25 +219,25 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
         {
             return method == "POST"
                 ? await NoteAsync(holder, body)
-                : StudioResponse.OfPlainText(404, $"No such route: {method} {path}");
+                : StudioResponse.OfProblem(404, "Seat.NoRoute", $"No such route: {method} {path}");
         }
 
         if (!path.StartsWith(SeatPrefix, StringComparison.Ordinal))
         {
-            return StudioResponse.OfPlainText(404, $"No such route: {path}");
+            return StudioResponse.OfProblem(404, "Seat.NoRoute", $"No such route: {path}");
         }
 
         var segments = path[SeatPrefix.Length..].Split('/');
         if (TableSeat.SlotOf(segments[0]) is not { } slot)
         {
-            return StudioResponse.OfPlainText(404, $"'{segments[0]}' is neither player1 nor player2.");
+            return StudioResponse.OfProblem(404, "Seat.Unknown", $"'{segments[0]}' is neither player1 nor player2.");
         }
 
         // The token names a seat, so asking for another one is refused whatever the path says. In hotseat both
         // tokens sit in one browser, which is why this is checked rather than assumed.
         if (slot != holder.Slot)
         {
-            return StudioResponse.OfPlainText(403, $"This token is {holder.Name}'s; it cannot read or act for {TableSeat.NameOf(slot)}.");
+            return StudioResponse.OfProblem(403, "Seat.NotYours", $"This token is {holder.Name}'s; it cannot read or act for {TableSeat.NameOf(slot)}.");
         }
 
         return (method, segments) switch
@@ -249,7 +249,7 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
             ("POST", [_, "concede"]) => await ConcedeAsync(holder),
             ("POST", [_, "reaction"]) => await ReactAsync(holder, body),
             ("PUT", [_, "seen"]) => await SeenAsync(holder, body),
-            _ => StudioResponse.OfPlainText(404, $"No such route: {method} {path}"),
+            _ => StudioResponse.OfProblem(404, "Seat.NoRoute", $"No such route: {method} {path}"),
         };
     }
 
@@ -270,7 +270,7 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
     {
         if (Negotiate is not { } negotiate)
         {
-            return StudioResponse.OfPlainText(404, "The game relays nothing: read the seat's events.");
+            return StudioResponse.OfProblem(404, "Relay.None", "The game relays nothing: read the seat's events.");
         }
 
         try
@@ -280,7 +280,7 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
         catch (Exception failure) when (failure is Azure.RequestFailedException or HttpRequestException or Azure.Identity.AuthenticationFailedException)
         {
             Said($"  The relay could not be reached for a seat: {HttpHost.OneLine(failure)}");
-            return StudioResponse.OfPlainText(503, "The relay could not be reached: read the seat's events.");
+            return StudioResponse.OfProblem(503, "Relay.Unavailable", "The relay could not be reached: read the seat's events.");
         }
     }
 
@@ -442,7 +442,7 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
         var snapshot = await session.SnapshotAsync(seat.Slot);
         if (snapshot.IsFailure)
         {
-            return StudioResponse.OfPlainText(500, snapshot.Error.Message);
+            return StudioResponse.OfProblem(500, snapshot.Error.Code, snapshot.Error.Message);
         }
 
         var (waiting, board, options, opponentIntents, journaled, _) = snapshot.Value;
@@ -560,7 +560,7 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
     {
         if (!session.PlayedByItsPerson(seat.Slot))
         {
-            return StudioResponse.OfPlainText(409, $"{seat.Name} is played by a bot; it decides for itself.");
+            return StudioResponse.OfProblem(409, SeatErrors.PlayedByABot.Code, $"{seat.Name} is played by a bot; it decides for itself.");
         }
 
         // Declared before the match is ended, and held until the note is written: the session would otherwise
@@ -571,7 +571,7 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
         if (conceded.IsFailure && conceded.Error == SeatErrors.PlayedByABot)
         {
             // The seat passed to a bot while the concession waited for the match: the answer the check above gives.
-            return StudioResponse.OfPlainText(409, $"{seat.Name} is played by a bot; it decides for itself.");
+            return StudioResponse.OfProblem(409, SeatErrors.PlayedByABot.Code, $"{seat.Name} is played by a bot; it decides for itself.");
         }
 
         if (conceded.IsFailure)
@@ -621,14 +621,14 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
         // The parser counts both from 0; an editor counts lines from 1. A failure the parser did not place has neither.
         var where = exception.LineNumber is { } line ? $" at line {line + 1}, byte {exception.BytePositionInLine}" : string.Empty;
         Said($"  A request body ({what}) on {table} could not be read: {exception.GetType().Name}{where}.");
-        return StudioResponse.OfPlainText(400, "The request body is not the JSON this route reads.");
+        return StudioResponse.OfProblem(400, "Request.NotJson", "The request body is not the JSON this route reads.");
     }
 
     private async Task<StudioResponse> DecideAsync(TableSeat seat, string body)
     {
         if (seat.Person is not { } person)
         {
-            return StudioResponse.OfPlainText(409, $"{seat.Name} is played by a bot; it decides for itself.");
+            return StudioResponse.OfProblem(409, SeatErrors.PlayedByABot.Code, $"{seat.Name} is played by a bot; it decides for itself.");
         }
 
         TableDecisionBody? posted;
@@ -643,18 +643,18 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
 
         if (posted is null)
         {
-            return StudioResponse.OfPlainText(400, $"A decision names one of: {TableDecisionBody.Kinds}.");
+            return StudioResponse.OfProblem(400, "Decision.Invalid", $"A decision names one of: {TableDecisionBody.Kinds}.");
         }
 
         if (posted.ToDecision(out var problem) is not { } decision)
         {
-            return StudioResponse.OfPlainText(400, problem);
+            return StudioResponse.OfProblem(400, "Decision.Invalid", problem);
         }
 
         var snapshot = await session.SnapshotAsync(seat.Slot);
         if (snapshot.IsFailure)
         {
-            return StudioResponse.OfPlainText(500, snapshot.Error.Message);
+            return StudioResponse.OfProblem(500, snapshot.Error.Code, snapshot.Error.Message);
         }
 
         var options = snapshot.Value.Options;
@@ -782,7 +782,7 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
     {
         if (run is not { } recording)
         {
-            return StudioResponse.OfPlainText(409, "This table is not recording a session, so it has nowhere to keep a note.");
+            return StudioResponse.OfProblem(409, "Note.NotRecording", "This table is not recording a session, so it has nowhere to keep a note.");
         }
 
         TableNoteBody? posted;
@@ -797,12 +797,12 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
 
         if (posted is null)
         {
-            return StudioResponse.OfPlainText(400, $"A note names one of: {TableNoteBody.Kinds}.");
+            return StudioResponse.OfProblem(400, "Note.Invalid", $"A note names one of: {TableNoteBody.Kinds}.");
         }
 
         if (posted.ToKind(out var problem) is not { } kind)
         {
-            return StudioResponse.OfPlainText(400, problem);
+            return StudioResponse.OfProblem(400, "Note.Invalid", problem);
         }
 
         var (round, subPhase) = await WhereAsync(seat.Slot);
@@ -1049,7 +1049,7 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
     {
         if (pilot is not { } flying)
         {
-            return StudioResponse.OfPlainText(404, "This table has no pilot.");
+            return StudioResponse.OfProblem(404, "Pilot.None", "This table has no pilot.");
         }
 
         if (Mistaken(token, flying) is { } wrongToken)
@@ -1064,7 +1064,7 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
 
         if (!rest.StartsWith(PilotSeats, StringComparison.Ordinal))
         {
-            return StudioResponse.OfPlainText(404, $"No such route: {method} {PilotPrefix}{rest}");
+            return StudioResponse.OfProblem(404, "Pilot.NoRoute", $"No such route: {method} {PilotPrefix}{rest}");
         }
 
         var asked = Asked(method, rest[PilotSeats.Length..], body);
@@ -1189,7 +1189,7 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
     /// </summary>
     private static StudioResponse? Mistaken(string? token, TablePilot flying) =>
         !FixedTime.Same(token, flying.Token)
-            ? StudioResponse.OfPlainText(403, $"Piloting carries the pilot's own '{TokenHeader}', which is not a seat's.")
+            ? StudioResponse.OfProblem(403, "Pilot.TokenRequired", $"Piloting carries the pilot's own '{TokenHeader}', which is not a seat's.")
             : null;
 
     /// <summary>
@@ -1202,7 +1202,7 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
     {
         if (method != "POST" || TableSeat.SlotOf(rest.TrimEnd('/')) is not { } named)
         {
-            return SwapAsked.No(StudioResponse.OfPlainText(404, $"No such route: {method} {PilotPrefix}{PilotSeats}{rest}"));
+            return SwapAsked.No(StudioResponse.OfProblem(404, "Pilot.NoRoute", $"No such route: {method} {PilotPrefix}{PilotSeats}{rest}"));
         }
 
         TableSwapBody? posted;
@@ -1217,7 +1217,7 @@ internal sealed class TableApi(ITableSession session, IReadOnlyList<TableSeat> s
 
         if (posted?.Agent is not { Length: > 0 } agent || posted.Round is not { } wantedRound)
         {
-            return SwapAsked.No(StudioResponse.OfPlainText(400, "A swap names the agent taking the seat and the round it takes it from."));
+            return SwapAsked.No(StudioResponse.OfProblem(400, "Swap.Invalid", "A swap names the agent taking the seat and the round it takes it from."));
         }
 
         return new SwapAsked(Refusal: null, named, agent, wantedRound);

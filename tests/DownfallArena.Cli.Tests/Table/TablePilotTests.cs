@@ -412,7 +412,7 @@ public sealed class TablePilotTests : IDisposable
         var answer = await table.Api.HandleAsync("POST", "/api/pilot/seats/player1", """{"agent":""", PilotToken);
 
         answer.Status.ShouldBe(400);
-        Text(answer).ShouldBe("The request body is not the JSON this route reads.");
+        Refusal.Of(answer).ShouldBe(new Refusal("Request.NotJson", "The request body is not the JSON this route reads."));
     }
 
     private static Task<StudioResponse> Swap(Table table, string slot, string agent, int round) =>

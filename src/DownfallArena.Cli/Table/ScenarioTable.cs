@@ -44,7 +44,7 @@ internal sealed class ScenarioTable(CliOptions options, string schema, ScenarioD
             {
                 if (!FixedTime.Same(supplied, token))
                 {
-                    return StudioResponse.OfPlainText(403, "Open the practice link printed by the host.");
+                    return StudioResponse.OfProblem(403, "Practice.TokenRequired", "Open the practice link printed by the host.");
                 }
 
                 switch (method)
@@ -64,13 +64,13 @@ internal sealed class ScenarioTable(CliOptions options, string schema, ScenarioD
 
                         return State();
                     default:
-                        return StudioResponse.OfPlainText(404, "No such practice route.");
+                        return StudioResponse.OfProblem(404, "Practice.NoRoute", "No such practice route.");
                 }
             }
 
             return _run is { } run
                 ? await run.Api.HandleAsync(method, path, body, supplied, ifNoneMatch, query)
-                : StudioResponse.OfPlainText(409, "The scenario has not started.");
+                : StudioResponse.OfProblem(409, "Practice.NotStarted", "The scenario has not started.");
         }
         finally
         {

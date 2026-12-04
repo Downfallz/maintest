@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text.Json;
 using DownfallArena.Cli.Hosting;
+using DownfallArena.Cli.Studio;
 using DownfallArena.Cli.Table;
 using DownfallArena.Infrastructure.Learning;
 
@@ -620,6 +621,53 @@ public sealed class TableServerTests : IAsyncDisposable
     }
 
     /// <summary>
+    /// The host's own guards answer a seat's page as the seat routes do, in JSON with a code (#1357): a line of text
+    /// reads as a proxy's on the page, so a guard answering one would lose its sentence.
+    /// </summary>
+    [Fact]
+    public async Task A_seat_refused_for_its_account_is_said_in_json_with_a_code()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"server-accounts-{Guid.CreateVersion7():N}");
+        try
+        {
+            var url = await ServeWithAccountsAsync(root);
+            var table = await Opened();
+            var seat = $"{url}api/seat/player1";
+            var mark = await SignInAsync(url, "MarkF");
+            var bastien = await SignInAsync(url, "bastien");
+            (await Get(seat, table.Seats[0].Token, mark)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+            var nobody = await RefusalOfAsync(await Get(seat, table.Seats[0].Token));
+            var another = await RefusalOfAsync(await Get(seat, table.Seats[0].Token, bastien));
+
+            nobody.ShouldBe(new Refusal("Account.SignInRequired", "Sign in to play this seat: open the home page and continue with Google."));
+            another.ShouldBe(new Refusal("Seat.AnotherAccount", "This seat belongs to another player."));
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    /// <summary>A seat asked for while the tables are rebuilt is told to wait in JSON, as every seat refusal is (#1357).</summary>
+    [Fact]
+    public async Task A_seat_asked_for_while_the_tables_are_rebuilt_is_told_to_wait_in_json()
+    {
+        var url = Serve(OperatorGate.BehindPlatform());
+        _server!.Starting = true;
+
+        var seat = await RefusalOfAsync(await Get($"{url}api/seat/player1", "a-token-of-a-table-not-rebuilt-yet"));
+        _server.Starting = false;
+        var unknown = await RefusalOfAsync(await Get($"{url}api/seat/player1", "a-token-of-a-table-not-rebuilt-yet"));
+
+        seat.ShouldBe(new Refusal("Host.Starting", "The game is starting: its tables are being rebuilt. Try again in a moment."));
+        unknown.Error.ShouldBe("Seat.TokenRequired");
+    }
+
+    /// <summary>
     /// A host serves while it rebuilds the tables an earlier host left open, so the platform finds its port; a seat
     /// it does not hold yet is "try again", never "no such seat", which a page would read as a seat it lost.
     /// </summary>
@@ -661,6 +709,12 @@ public sealed class TableServerTests : IAsyncDisposable
         var table = await _hosted.Composer.ComposeAsync(request ?? HostedTables.OnePerson, TestContext.Current.CancellationToken);
         await _registry.AddAsync(table, place, TestContext.Current.CancellationToken);
         return table;
+    }
+
+    private static async Task<Refusal> RefusalOfAsync(HttpResponseMessage answer)
+    {
+        var body = await answer.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken);
+        return Refusal.Of(new StudioResponse((int)answer.StatusCode, answer.Content.Headers.ContentType!.ToString(), body));
     }
 
     private Task<HttpResponseMessage> Get(string url, string? token, string? cookie = null)
