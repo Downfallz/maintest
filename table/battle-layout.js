@@ -24,8 +24,9 @@ export function isPortrait(width, height) {
 // a tablet's field, 700 by 300) both failed, and the names lay on the figures beside them (#1376): there the figures
 // keep to the size that clears a name about 70 px wide across. A longer name (a long creature name, a French one) would
 // still reach the flank figure (#1400): wherever the flank figure does not stand clear below, the back row's name is
-// given the room the flank figure leaves it across (`nameRoom`, 70 px at least), and the page cuts it there
-// (`--name-room`, battle.css).
+// given the room the figures beside it leave it across (`nameRoom`: 112 px at 568 by 320, about 88 at 700 by 300),
+// and the page cuts it there (`--name-room`, battle.css). The layout's figure is a box `size` tall, higher than most
+// art: the scene keeps the room only where a drawn head reaches the name (`drawnNameRooms`).
 // The landscape formation: x and y as parts of the width and the floor, and the scale of the figure. Allies first; an
 // opponent stands at 1 - x.
 const WEDGE = [[.36, .90, 1], [.12, .78, .84], [.23, .47, .76]];
@@ -73,6 +74,22 @@ export function placements(width, height, allies = 3, enemies = 3, portrait = is
   return [...Array.from({ length: Math.min(allies, 3) }, (_, index) => column(index, false)), ...Array.from({ length: Math.min(enemies, 3) }, (_, index) => column(index, true))]
     .map(({ x, y, scale, extra }) => lifted({ x: width * x, y: floor * y, size: size * scale, hitWidth: Math.max(MIN_HIT, size * scale * .80), ...extra },
       floor * y - size * scale));
+}
+
+// The rooms `placements` gives a back row's name, kept only where a figure of the same side, as the scene draws it
+// (`head`, its picture's top on the field), rises past the name: the back row's foot and the CAPTION under it. The
+// layout's box, `size` tall, reached a back row's name at 768 by 670 (a desktop with a sheet beside the field) while
+// the flank's drawn head stood far under it, and cut `Gloom Stalker` for nothing. A head not known keeps the room.
+/** @param {{ x: number, y: number, size: number, lift?: number, head?: number, nameRoom?: number }[]} placed */
+export function drawnNameRooms(placed) {
+  return placed.map((one, index) => {
+    if (one.nameRoom === undefined) return one;
+    // Allies, then enemies, each side front, flank, back: the back row's side is the two before it.
+    const side = placed.slice(index - 2, index), foot = one.y + (one.lift ?? 0) + CAPTION;
+    if (side.length < 2 || side.some(other => other.head === undefined || other.head < foot)) return one;
+    const { nameRoom: _dropped, ...kept } = one;
+    return kept;
+  });
 }
 
 // Approach along the line between the figures. Portrait opponents stand above each other: a fixed

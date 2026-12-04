@@ -517,10 +517,10 @@
 /* A mutation's crest that stands on its own creature's name hides it while the reveal stands: its words stay for a
    screen reader, its badges and health stay in sight (docs/art/storyboards/movement.md, "A mutation's crest"). */
 #battle .creature[data-under-crest] .creature-name { opacity: 0; }
-/* A back row's name, where the flank figures in front of it do not stand clear below, keeps to the room they leave it
-   across (`--name-room`, placements in battle-layout.js): one line, centred, cut with an ellipsis. A name about 70 px
-   always fits; a longer one lay on the flank figure at 700 by 300 (#1400). `--name-spill` is how far a name may reach
-   past its caption on each side where the room allows (held sideways, 40 px). */
+/* A back row's name, where a drawn figure of its side rises past it, keeps to the room the figures beside it leave it
+   across (`--name-room`, placements and drawnNameRooms in battle-layout.js): one line, centred, cut with an ellipsis.
+   A long name lay on the flank figure at 700 by 300 (#1400). `--name-spill` is how far a name may reach past its
+   caption on each side where the room allows (held sideways, 40 px). */
 #battle .creature[style*="--name-room"] .creature-name { margin-inline: max(var(--name-spill, 0px), calc((100% - var(--name-room)) / 2)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* On a short field (a phone held sideways, 568 by 320) the back row's and the flank's badges keep one row, centred, and
    may run past the caption's sides as its stats do: wrapped in a 52 px caption they took two rows, and the back row's
@@ -2472,6 +2472,7 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
   }
   /* A name on one line, centred on its figure, its box wider than the button on both sides: at 568 px `Creature` /
      `2` stood two lines tall and lay on the chips and pills of the row above (#1391). */
+  /* Read by the `--name-room` rule too (near `[data-under-crest]`): a cut name keeps this much room past its caption. */
   #battle { --name-spill: -40px; }
   #battle .creature-name { margin-inline: var(--name-spill); white-space: nowrap; }
   /* YOUR TEAM gives way to the upkeep's chips too, as the opponent's label does: a `+2` lay on it at 844. */

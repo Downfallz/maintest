@@ -292,9 +292,14 @@ test('on the short field a tablet\'s docked sheet leaves, a back row\'s long nam
   await expect(page.locator('#battle')).toHaveAttribute('data-docked', 'true');
   const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
   expect(field.height, 'a field about 300 px tall').toBeLessThan(340);
-  // Each flank figure's drawn box, the layout's (as table/battle-layout.test.js reads it), and each back row's name's words.
+  // Each figure in front as the scene draws it: across, its button (as wide as its drawn figure); down, from the head the
+  // scene read from its picture (`--head`, from the button's top) to its feet. And each back row's name's words.
+  const drawn = Object.fromEntries(await page.locator('#actor-layer .creature').evaluateAll(nodes => nodes.map(node => {
+    const box = node.getBoundingClientRect(), head = Number.parseFloat(node.style.getPropertyValue('--head')) || 0;
+    return [node.dataset.creature, { left: box.left, right: box.right, top: box.top + head }];
+  })));
   const homes = placements(field.width, field.height);
-  const figure = one => ({ left: field.left + one.x - one.size * .4, right: field.left + one.x + one.size * .4, top: field.top + one.y - one.size, bottom: field.top + one.y });
+  const figure = (one, id) => ({ ...drawn[id], bottom: field.top + one.y });
   await expect.poll(() => page.locator('#actor-layer .creature').evaluateAll(nodes => nodes.map(node => {
     const name = node.querySelector('.caption > .creature-name'), range = document.createRange(); range.selectNodeContents(name);
     const words = range.getBoundingClientRect(), box = name.getBoundingClientRect();
@@ -306,10 +311,24 @@ test('on the short field a tablet\'s docked sheet leaves, a back row\'s long nam
     return [node.dataset.creature, { left: Math.max(words.left, box.left), right: Math.min(words.right, box.right), top: words.top, bottom: words.bottom }];
   })));
   const apart = (a, b) => a.right <= b.left + .5 || b.right <= a.left + .5 || a.bottom <= b.top + .5 || b.bottom <= a.top + .5;
-  for (const [back, flanks] of [['3', [homes[1], homes[0]]], ['6', [homes[4], homes[3]]]]) {
-    for (const flank of flanks) expect(apart(names[back], figure(flank)), `creature ${back}'s name off the figure in front of it`).toBe(true);
+  for (const [back, flanks] of [['3', [[homes[1], '2'], [homes[0], '1']]], ['6', [[homes[4], '5'], [homes[3], '4']]]]) {
+    for (const [flank, id] of flanks) expect(apart(names[back], figure(flank, id)), `creature ${back}'s name off the figure in front of it`).toBe(true);
   }
+  // Cut on the screen, whole for a screen reader: the name's words are the creature's.
+  for (const id of ['3', '6']) await expect(page.locator(`[data-creature="${id}"] .creature-name`)).toHaveText(long);
   await page.screenshot({ path: info.outputPath('long-name-700.png') });
+});
+// A desktop with the spell choice docked beside the field (768 by 670 at 1280): the layout's figure box reached a back
+// row's name and `Gloom Stalker` was cut, while the flank's drawn head stood far under it. No name is cut there.
+test('on a desktop with the spell choice docked beside the field, no creature\'s name is cut', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The sizes are set here: one project reads them.');
+  for (const [width, height] of [[1280, 800], [1440, 900], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    await signedInSeat(page);
+    await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', true);
+    await expect.poll(() => page.locator('#actor-layer .creature-name').evaluateAll(nodes => nodes.filter(node => node.scrollWidth > node.clientWidth + 1)
+      .map(node => node.textContent)), { message: `at ${width} by ${height}`, timeout: 10000 }).toEqual([]);
+  }
 });
 test('the round\'s bar keeps Settings clear of the site menu on every phone width, whatever the phase', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The widths are set here: one project reads them.');

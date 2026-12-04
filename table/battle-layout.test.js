@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NAME_ROOM, isPortrait, placements, strikeApproach, calloutSpot, insideShift, plaqueClearance, crestSpot, rimColumn, textureAt } from './battle-layout.js';
+import { NAME_ROOM, isPortrait, placements, drawnNameRooms, strikeApproach, calloutSpot, insideShift, plaqueClearance, crestSpot, rimColumn, textureAt } from './battle-layout.js';
 
 const sizes = { phone: [390, 760], phoneLandscape: [844, 300], narrow: [320, 480], desktop: [1440, 850], short: [720, 420] };
 
@@ -92,7 +92,7 @@ test('portrait rows never overlap their hit targets, even on the short stage a m
 // #1376: at 700 px a docked sheet leaves the field about 700 by 300, and the back row's names lay on the flank figures
 // in front of them. A name under its figure's feet is clear of a flank figure across or below it. #1400: a name is
 // not always about 70 px: a long one reached the flank figure. Wherever the flank figure is not clear below, the
-// back row carries the room across its name (`nameRoom`, at least NAME_ROOM), and the page cuts the name there.
+// back row carries the room across its name (`nameRoom`), and the page cuts the name there.
 // Elsewhere a name of any width clears it below.
 test('a back row\'s name of any length stays clear of the flank figure in front of it', () => {
   const clear = (width, height) => {
@@ -111,7 +111,7 @@ test('a back row\'s name of any length stays clear of the flank figure in front 
   assert.equal(placements(1280, 660)[0].size, 1280 * .205);
 });
 
-test('only the back row keeps its name to a room, never narrower than a name about 70 px', () => {
+test('only the back row keeps its name to a room, a name about 70 px at least on a phone\'s or a tablet\'s field', () => {
   for (const [width, height] of [[700, 300], [620, 300], [800, 338]]) {
     const placed = placements(width, height);
     assert.deepEqual(placed.map(one => one.nameRoom !== undefined), [false, false, true, false, false, true], `${width}x${height}`);
@@ -146,6 +146,25 @@ test('a field taller than 164 px, and a portrait stage, keep the wedge they had'
   }
   assert.ok(placements(...sizes.phone).every(one => one.badgesRow === undefined));
   assert.equal(placements(568, 164)[0].x, 568 * .405, 'a floor of 120 is short');
+});
+
+// The layout's figure is a box `size` tall: higher than most art stands. On a desktop with a sheet docked beside the field
+// (768 by 670) the box reached a back row's name while the flank's drawn head stood far under it, and `Gloom Stalker`
+// was cut to `Gloom …` for nothing. The scene, which knows each figure's drawn head, keeps a room only where a figure
+// of the same side rises past the back row's name (its foot and the 42 px under it).
+const withHeads = (placed, rise = .75) => placed.map(one => ({ ...one, head: one.y - one.size * rise }));
+test('a back row keeps its name room only where a drawn figure beside it reaches the name', () => {
+  const desk = placements(768, 670);
+  assert.ok(desk[2].nameRoom !== undefined, 'the layout\'s box reaches the name');
+  assert.ok(drawnNameRooms(withHeads(desk)).every(one => one.nameRoom === undefined), 'the drawn flank stands under it');
+  for (const [width, height] of [[700, 300], [568, 144]]) {
+    const kept = drawnNameRooms(withHeads(placements(width, height)));
+    assert.deepEqual(kept.map(one => one.nameRoom !== undefined), [false, false, true, false, false, true], `${width}x${height}`);
+  }
+  // A figure whose head is not known yet keeps the layout's room, the safe side.
+  assert.deepEqual(drawnNameRooms(placements(700, 300)), placements(700, 300));
+  // Each side on its own: a team of two has no back row, and keeps no room.
+  assert.ok(drawnNameRooms(withHeads(placements(700, 300, 2, 3))).slice(0, 2).every(one => one.nameRoom === undefined));
 });
 
 // The page cuts a name where the formation counts on it: a creature given `--name-room` (placeHitTargets) has its name

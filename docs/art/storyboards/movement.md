@@ -929,17 +929,17 @@ A sheet cannot show when the place was set within a frame; the spec reads the ch
 
 ### Intent
 
-Held sideways on the smallest phone (568 by 320), the field is 568 by 144 on `order-of-play` and at a round's end; at
-its start (`upkeep`) the dock's reserve leaves it about 134 (floor about 90, read on the build's sheet). There the player reads, for each of six creatures, a plaque over it (`+2`, `6 Precision`,
+Held sideways on the smallest phone (568 by 320), the field is 568 by 144 on `order-of-play` and at a round's end.
+At `upkeep` the dock leaves about 134 px (floor about 90, read on the build's sheet). There the player reads, for each of six creatures, a plaque over it (`+2`, `6 Precision`,
 `Defense Buff ends`) and its caption under it (name, badges, health, stats), and today the back row's plaque lies on
 the back row's own name: what the turnover or the order says covers whose it is (#1410). The fix is where the figures
-stand and how tall the back of the formation's captions are, never a word, a shade or a rule: on a short field the
+stand and how tall the back row's captions are. It changes no word and no shade. On a short field the
 formation opens into three columns a side, the back row and the flank carry their badges on one row, and the top of
 the field is left to the plaques. Nothing moves to get there: it is a place, set before the first paint.
 
 ### Today
 
-Measured by the caller on the live page (mock host, `studio/browser` fixtures) at 568 by 320, `main` at `e56eb85`;
+Measured on the live page (mock host, `studio/browser` fixtures) at 568 by 320, `main` at `e56eb85`;
 the field's top is at page y 90, its left at x 0. `placements(568, 144)` (`table/battle-layout.js`): floor 100,
 figure 58 (`floor × .58`); front row (creatures 1 and 4) x 204 and 364, y 76 (lifted from .90 of the floor), size 58;
 flank (2 and 5) x 68 and 500, y 66 (from .78), size 49; back row (3 and 6) x 131 and 437, y 44 (from .47), size 44.
@@ -962,12 +962,12 @@ A creature's button is its figure and 42 px (`CAPTION`); its bottom stands at th
   own name.
 - The captions interleave at their limit: the back row's stats 1 px over the flank's track and 1 px beside the flank's
   badges.
-- One-row badges alone do not fix it (tried by the caller): the back name comes down to 109, still under its plaque's
+- One-row badges alone do not fix it (tried in this change): the back name comes down to 109, still under its plaque's
   bottom, and the front row's name and badges then lie on the back row's stats.
 - `upkeep` also shows a dark band of about 40 px under the scene's painting at 844 and 568: `battle/src/upkeep.ts`
   reserves `header.offsetHeight + tools.offsetHeight + 12`, but held sideways the card is one row (#1406), header and
-  tools side by side, so the reserve counts the row twice. Fixed by the caller in the same change: the reserve is the
-  row's own height, the union of the two boxes. Not this storyboard's to stage; recorded here so the film reads it.
+  tools side by side, so the reserve counts the row twice. Fixed in the same change: the reserve is the
+  row's own height, the union of the two boxes. This storyboard does not stage it. It is recorded so the film can check it.
 
 ### Beats
 
@@ -998,21 +998,18 @@ The numbers (all *house*, found on a model of the measured boxes above and to be
 
   At 568 by 144 this is x 230, 51, 151 (and 338, 517, 417), unlifted y 96, 72, 61, sizes 58, 48.7, 44.1, lifts 13.9,
   11.7, 10.6 (`lifted`, unchanged), buttons' bottoms at 138, 114 and 103. Why columns: on 284 px a side, three
-  captions 95 px wide (the stats) cannot interleave in depth and still leave the top band to the plaques; side by
-  side they can. The flank stands at the field's edge, its stats 3.6 px inside it, and the back row between it and
-  the front, each column's stats 4 px clear of the next. The front row stands lowest and nearest the centre, the
-  flank and the back higher: the depth still reads front, flank, back. A person may prefer the old wedge; it cannot
-  hold the plaques at this height.
+  95 px captions cannot interleave in depth and still leave the top band to the plaques. Side by side they can. The
+  flank stands at the field's edge, its stats 3.6 px inside it; the back row stands between it and the front, each
+  column's stats 4 px clear of the next. The front row stands lowest and nearest the centre, the flank and the back
+  higher, so the depth still reads front, flank, back. The old wedge cannot hold the plaques at this height.
 - **One-row badges**: on a short field the back row's and the flank's `.creature-badges` keep one row (no wrap), centred
   on the column and allowed past the caption's sides, as the stats already are. Their caption is then about 73 px
   tall: name at the unlifted y − 28, badges − 10 to + 10, track + 15 to + 19, stats + 22 to + 45. The front row keeps
-  today's badges (they wrap when the content is wider than its caption), and one row would bring its badges 2 px over
-  the back row's stats. Its name is lower in the field than any plaque that reaches it while its badges keep one row
-  (field y 64); wrapped onto two (initiative, a shield, a condition: the build's round end) the caption is 22 px
-  taller and its name stood at about 42, which a plaque of two stacked chips (41 px) reached. Built: the front stands at
-  .96 of the floor, not the model's .92, 4 px lower (its stats still end inside the field's foot, at about 140 of
-  144), so its name stands at about 45 with two rows of badges; and a plaque that lies on its own name rises 2 px
-  over it, never above the field's top (`plaqueClearance`). The two stacked chips at 0 to 41 stand about 4 px over it.
+  today's badges, which wrap when they are wider than the caption: one row would bring them 2 px over the back row's
+  stats. With two rows of badges (initiative, a shield, a condition) the front's caption is 22 px taller, so the front
+  stands at .96 of the floor (its stats end at about 140 of 144) and its name at about 45. A plaque that lies on its
+  own name rises 2 px over it, never above the field's top (`plaqueClearance`): two stacked chips at 0 to 41 stand
+  about 4 px over the front's name.
 - **`formationRoom`** reads the formation it places: on a short field its flank's and back's x and y (`aside` .175,
   `below` .11), not the tall formation's. At 568 by 144 across gives 192 and below nothing, so the figure stays at
   `floor × .58` = 58, as today; the rule of #1376 (a flank figure never grows over the back name) still holds, and
@@ -1021,13 +1018,15 @@ The numbers (all *house*, found on a model of the measured boxes above and to be
   figures either side leave it (`--name-room`, `table/battle.css`). The build takes the lesser of the flank's and the
   front's clearance, not the flank's alone as this storyboard first assumed: in columns the front figure is the nearer
   one. At 568 by 144 the room is 112 px (the front's: 2 × (568 × .14 − .8 × 58 / 2)); at `upkeep`'s field, about
-  117. A name of the fixtures (about 67 px) is not cut at either.
+  117. A name of the fixtures (about 67 px) is not cut at either. The layout's figure is a box `size` tall, higher
+  than most art: the scene keeps the room only where a drawn head of the same side rises past the back row's name
+  (`drawnNameRooms`). Without it a desktop with a sheet docked beside the field (768 by 670) cut `Gloom Stalker`.
 - **The plaques** keep their rules ([a turnover's plaques](#a-turnovers-plaques)): 4 px over the head, never above the
   field's top, then the least move that clears every caption by 2 px. Expected at 568 by 320 (field y; heads read
   from the art, so ± a few px): the back row's at 0 to 20 (a turnover) or 0 to 30 (an order); the flank's 2 to 22;
   the front's about 17 to 37 (built at .96), and a front plaque as wide as `Defense Buff ends` slides towards the centre to clear the
   back row's name, within the quarter it may: about 19 px by the model, 24 (± 2) on the build's film (page x 188 to
-  320 over creature 1 at 230), which reads right: the film is the number.
+  320 over creature 1 at 230), which is right: the film's figure is the one that counts.
 - **The band**: the back row's name stands at y 33 to 48: 3 px under an order's 30 px plaque, 13 under a turnover's.
 
 ### Reduced motion
@@ -1070,7 +1069,7 @@ What each picture shows, 400 ms after the plaques appear:
 - The journey's round end (creature 1, a front figure, with two `Defense Buff ends` and its badges on two rows): the
   two stacked chips at field y 0 to 41 or so, 2 px or more over its name's box.
 - Each plaque's centre within a quarter of its width of its own creature's x.
-- At `upkeep`, no dark band under the painting: the scene's painting reaches the field's foot (the caller's fix).
+- At `upkeep`, no dark band under the painting: the scene's painting reaches the field's foot (fixed in the same change).
 - 844 by 390, 390 by 844, 320 by 568 and 390 by 520: the pictures of [a turnover's plaques](#a-turnovers-plaques)
   unchanged.
 - With less motion (`node scripts/ux/journey.mjs match --width 568 --less-motion`): the same places.
@@ -1082,18 +1081,17 @@ A sheet cannot show the frame the places were set in; the spec reads the boxes, 
 - The plaques of one side still lie on each other where a plaque is wider than a column: `Defense Buff ends` (133 px)
   over the flank and the back, and the two front plaques near the centre after the front's slide; an order's place
   (about 92 px) over the back and the front by about 10 px on the build's film (8 on the enemy side), and the two front
-  places abutting at the centre, edge to edge. Six such plaques cannot stand side by side in 568 px; no
-  line above asks it, as at 320 (the same item under [a turnover's plaques](#a-turnovers-plaques)). The pages' words,
-  or plaques of a side laid out together, are the fix; an issue is to be opened.
+  places abutting at the centre, edge to edge. Six such plaques cannot stand side by side in 568 px; nothing
+  above requires it, as at 320 (the same item under [a turnover's plaques](#a-turnovers-plaques)). The pages' words,
+  or plaques of a side laid out together, are the fix (#1416).
 - The back row's plaque, clamped at the field's top, covers the top of its own creature's head: the exception
   [A word over a figure](../battle-craft.md#a-word-over-a-figure) already allows on a short stage, chosen over a plaque
   on a name. The build's film corrects the size: under an order's 30 px plaque, with its own name at 33 to 48 on the
   figure's body (field y 6 to 50), nothing of the back row's figure is seen on `order-of-play` but a sliver beside its
-  name; under a turnover's 20 px, about 13 px of it. A person may find a back row read by its name alone for that
-  screen too little; the fix would be a shorter order plaque, the page's, not a place.
+  name; under a turnover's 20 px, about 13 px of it. On that screen the back row is read by its name alone. A shorter order plaque, the page's, would show more of it.
 - The acting creature's tag (`.creature-tag`, `ACTING`) stands 6 px over its caption and is not a caption part: the
   clearance does not read it, and an order's plaque may lie on it. On the build's film (`order-of-play`, the flank's)
-  it stands just under the plaque, touching, readable; before the change the plaque lay on it.
+  it stands just under the plaque, touching it, and is readable; before the change the plaque lay on it.
 - A back-row creature with more than one condition widens its one row of badges (about 19 px each): past two, its row
   reaches the front row's name. Measured only for one.
 - A landscape field under 568 px wide, or with a floor under 99 (a field under 143 px), is not held: the columns touch,
