@@ -1211,6 +1211,7 @@ const barFoot = () => {
   document.body.style.setProperty('--bar-foot', `${Math.round(Math.max(0, ...feet))}px`);
 };
 const bars = new ResizeObserver(barFoot);
+// A window crossing 520 px tall moves the bar without resizing it, which the observer does not see.
 addEventListener('resize', barFoot);
 for (const node of document.querySelectorAll<HTMLElement>('#battle .hud-top, .battle-page .home-header')) bars.observe(node);
 // A held Step or a text receipt has no running Phaser tween, but rotation still cancels it. A resize that
