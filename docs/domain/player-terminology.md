@@ -91,7 +91,7 @@ rulebook's word: `This is a mutation round.`, `Next mutation round: 5`. The host
 
 At a round's end the field writes a plaque over each creature a condition left (`endedChip` in
 `table/effect-chips.js`). At 320 px a row's three plaques share the width of three creatures, about 93 px each, so a
-plaque says a condition's short word and `ends`, not its whole name (#1396): `Def+ ends`. What a screen reader speaks
+plaque says a condition's short word and `off`, not its whole name and `ends` (#1396): `Def+ off`. What a screen reader speaks
 and History keep the whole name (`Defense Buff ends`); the rulebook names the condition in full.
 
 The page names no effect (`TablePageContentTests`). The host serves each condition's short word with its cue
@@ -114,9 +114,10 @@ column below. A condition the host gives no word keeps its whole name.
 becomes immune to stun reads `Immune` on its plaque, under the stun's icon (`IMMUNE_PLAQUE` in `table/terms.js`); a
 screen reader, History and the round's summary keep `Immune to stun`.
 
-The widest plaque is `Regen ends`, about 95 px at 320, a little wider than its creature's 93 px column: the gutters
-between columns still leave about 10 px between three of them side by side. `battle-playback.spec.js` ("stand
-apart") holds that gap to 2 px at least. A new word is measured the same way, the widest repeated along a row,
+The widest plaque is `Regen off`, about 92 px at 320 in the CI runner's fallback font (DejaVu Sans), which sets it
+about 13% wider than Inter does. Three of them side by side leave about 13 px between them (`Regen ends`, at 105 px, left
+none: the CI run of #1414 measured an overlap). `battle-playback.spec.js` ("stand apart") holds that gap to 2 px at
+least. A new word is measured the same way, the widest repeated along a row,
 not counted in characters. The FR column is the word a French table will use; the table is English today, and the
 French words are measured when it is built.
 

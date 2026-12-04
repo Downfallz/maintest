@@ -315,7 +315,7 @@ test('the own closing cast, meaningful aftermath and combined next upkeep are re
   // On the round's last action frame, nothing of the next round's board: creature 2 as the strike left it.
   assert.equal(h.queue.model().board.creatures.find(one => one.id === '2').health, 13);
   assert.equal(h.queue.model().board.creatures[0].energy, 5); assert.equal(h.queue.model().board.creatures[0].knownSpells, undefined);
-  assert.deepEqual(h.queue.model().paced.markers.map(one => [one.id, one.lines.map(line => line.text)]), [['1', ['Def+ ends']]]);
+  assert.deepEqual(h.queue.model().paced.markers.map(one => [one.id, one.lines.map(line => line.text)]), [['1', ['Def+ off']]]);
   h.queue.advance(); assert.equal(h.queue.model().receipt.category, 'Round start'); assert.equal(h.queue.model().board.round, 3);
   assert.match(h.queue.model().summary, /\+2 energy.*1 → 3/); assert.match(h.queue.model().summary, /No ongoing ticks/);
   assert.doesNotMatch(h.queue.model().summary, /unknown|not recorded/); assert.equal(h.queue.model().receipt.sections.length, 2);
@@ -360,7 +360,7 @@ test('a round end read in two events keeps the short words of the host on its pl
   h.receive([cleanupEvent(4), { sequence: 5, event: { kind: 'StunImmunityGained', roundId: 2, creatures: [1] } }], {},
     { effects: [{ kind: 'DefenseBuff', glyph: '◇', harmful: false, plaque: 'Def+' }] });
   assert.equal(h.queue.model().receipt.category, 'Round end');
-  assert.deepEqual(h.queue.model().paced.markers.map(one => [one.id, one.lines.map(line => line.text)]), [['1', ['Def+ ends', 'Immune']]]);
+  assert.deepEqual(h.queue.model().paced.markers.map(one => [one.id, one.lines.map(line => line.text)]), [['1', ['Def+ off', 'Immune']]]);
 });
 test('the player\'s own skip handles queued upkeep notices but never claims they were explicitly read', () => {
   const handled = []; const queue = createBattlePlayback({ onChange() {}, schedule() {}, onUpkeepHandled: round => handled.push(round) });

@@ -177,7 +177,7 @@ test('a round\'s end plaque over a creature at the field\'s edge stands whole in
   await expect(plaques).toHaveCount(3); await page.clock.runFor(400);
   const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
   for (const plaque of await plaques.all()) {
-    await expect(plaque.locator('.chip-value')).toHaveText('Def+ ends');
+    await expect(plaque.locator('.chip-value')).toHaveText('Def+ off');
     const box = await plaque.evaluate(node => node.getBoundingClientRect().toJSON());
     expect(box.left).toBeGreaterThanOrEqual(field.left + 4 - .5); expect(box.right).toBeLessThanOrEqual(field.right - 4 + .5);
   }
@@ -185,8 +185,8 @@ test('a round\'s end plaque over a creature at the field\'s edge stands whole in
   expect(h.errors).toEqual([]);
 });
 // #1396: at 320 px the three plaques of one row overlapped each other, `Defense Buff ends` being wider than a
-// creature's column. A plaque says the short word the host serves; the widest of them (`Regen ends`, measured
-// against the others at 320) repeated along a row stands apart, inside the field.
+// creature's column. A plaque says the short word the host serves and `off`; the widest of them (`Regen off`,
+// measured against the others at 320, in the runner's wider fallback font too) repeated along a row stands apart.
 test('a round\'s end plaques of one row stand apart from each other', async ({ page }, info) => {
   test.setTimeout(60000);
   const h = await mount(page);
@@ -201,7 +201,7 @@ test('a round\'s end plaques of one row stand apart from each other', async ({ p
   await expect(page.locator('#round-phase .round-short')).toHaveText('END');
   const plaques = page.locator('.creature-effect:not([hidden]) .effect-chip');
   await expect(plaques).toHaveCount(3); await page.clock.runFor(400);
-  await expect(plaques.locator('.chip-value')).toHaveText(['Regen ends', 'Regen ends', 'Regen ends']);
+  await expect(plaques.locator('.chip-value')).toHaveText(['Regen off', 'Regen off', 'Regen off']);
   const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
   const boxes = (await plaques.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()))).sort((a, b) => a.left - b.left);
   expect(boxes[0].left).toBeGreaterThanOrEqual(field.left + 4 - .5); expect(boxes[2].right).toBeLessThanOrEqual(field.right - 4 + .5);
@@ -240,7 +240,7 @@ test('a round\'s end plaques stand just over their own creature\'s head', async 
   }));
   for (const id of ['1', '3', '5']) {
     const holder = page.locator(`[data-creature="${id}"] .creature-effect`);
-    await expect(holder.locator('.chip-value')).toHaveText('Def+ ends');
+    await expect(holder.locator('.chip-value')).toHaveText('Def+ off');
     const box = await holder.evaluate(node => node.getBoundingClientRect().toJSON());
     expect(heads[id] - box.bottom, `creature ${id}'s plaque over its head`).toBeGreaterThanOrEqual(2);
     expect(heads[id] - box.bottom, `creature ${id}'s plaque over its head`).toBeLessThanOrEqual(12);

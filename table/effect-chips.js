@@ -33,12 +33,12 @@ export function tickChip(row) {
 /**
  * A condition that ended in the aftermath, or a stun immunity gained, as a chip. The plaque says the condition's
  * short word, which the host serves with its cue (`plaque`, #1396): at 320 px a row's three plaques share the width
- * of three creatures. The text keeps the whole name, for screen readers and History.
+ * of three creatures, so it says `off`, not `ends`. The text keeps the whole name, for screen readers and History.
  */
 export function endedChip(condition, effects = []) {
   const whole = words(condition ?? 'Condition');
   const plaque = effects.find(cue => cue.kind === condition)?.plaque || whole;
-  return { kind: 'ends', condition, value: `${plaque} ends`, text: `${whole} ends` };
+  return { kind: 'ends', condition, value: `${plaque} off`, text: `${whole} ends` };
 }
 // The chip's icon is the stun's, so its word need not say it.
 export function immuneChip() {

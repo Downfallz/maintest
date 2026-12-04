@@ -917,9 +917,10 @@ A sheet cannot show when the place was set within a frame; the spec reads the ch
   2 px margin off a caption and the quarter.
 - The three plaques of one row overlapped each other at 320 (by 480, 568 and 740: `Defense Buff ends` was wider than
   a column): `plaqueClearance` reads the captions, not the other plaques. The owner chose shorter words over a
-  staggered row (#1396): a plaque says the short word the host serves with the condition's cue (`Def+ ends`), from
-  the terminology's "Plaques" table. At 320 by 740 the widest, `Regen ends` (about 95 px), repeated along a row stands
-  about 10 px apart; at 390 about 33 (`battle-playback.spec.js`, "stand apart", holds 2 px at least).
+  staggered row (#1396): a plaque says the short word the host serves with the condition's cue and `off` (`Def+ off`), from
+  the terminology's "Plaques" table. At 320 by 740 the widest, `Regen off`, repeated along a row stands
+  about 13 px apart in the runner's DejaVu Sans; at 390 about 36 (`battle-playback.spec.js`, "stand apart", holds
+  2 px at least). `Regen ends` stood 10 px apart in Inter and overlapped in DejaVu Sans.
 - The 4 px margin inside the field is *house*; the plaque could take the field's 8 px gutter instead.
 - Where the plaques stand over their creature at 1280 px is built (M3, #1323): 2 to 12 px over the head.
 - A shift that brings a plaque over the next creature's column is possible only for a plaque wider than its creature
