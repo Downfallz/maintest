@@ -91,7 +91,9 @@ seen after signing in (#973, point 3).
    `AccountSessions.Read` (signature and age, no renewal, no store read). A host without accounts serves the one
    unmarked copy of today, so G2 reads a missing mark as today's behaviour. Left to G2: a guest's session reads `in`
    (the mark says a session exists, not a member's), and a guest keeps the panel (UX15), so G2 treats `in` as
-   "hold the panel back until `/api/me`", as today, never as "no panel".
+   "hold the panel back until `/api/me`", as today, never as "no panel". The page is `no-cache`, not `no-store`, so
+   the back-forward cache can bring back a lobby whose mark is stale: G2 reads `/api/me` again on a `pageshow` that is
+   `persisted`, as `lobby.js` already does for its busy flag.
 2. **G2, the sign-in panel from the first paint.** `table/lobby.html`, `table/lobby.css`, `table/account.js`, through
    `/ux-pass` on the sign-in panel and its brief in `docs/art/journeys/doors.md`. Tests: `account.test.js` (the
    mark read, `/api/me` the last word), `lobby-home.spec.js` (signed out: the panel in the first paint; signed in:

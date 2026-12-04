@@ -660,7 +660,7 @@ public sealed class TableServerTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task A_forged_or_expired_session_reads_out()
+    public async Task A_session_with_a_forged_signature_reads_out()
     {
         var root = Path.Combine(Path.GetTempPath(), $"server-mark-{Guid.CreateVersion7():N}");
         try
@@ -669,11 +669,115 @@ public sealed class TableServerTests : IAsyncDisposable
             var cookie = await SignInAsync(url, "bastien");
             var forged = cookie[..^4] + (cookie.EndsWith("AAAA", StringComparison.Ordinal) ? "BBBB" : "AAAA");
 
-            (await MarkOfAsync(await Get(url + "lobby", token: null, forged))).ShouldBe("out");
-            (await MarkOfAsync(await Get(url + "lobby", token: null, $"{AccountSessions.Cookie}=s1.nobody.1.0.abc"))).ShouldBe("out");
+            var answer = await Get(url + "lobby", token: null, forged);
 
+            (await MarkOfAsync(answer)).ShouldBe("out");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task A_cookie_this_host_never_signed_reads_out()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"server-mark-{Guid.CreateVersion7():N}");
+        try
+        {
+            var url = await ServeWithAccountsAsync(root);
+
+            var answer = await Get(url + "lobby", token: null, $"{AccountSessions.Cookie}=s1.nobody.1.0.abc");
+
+            (await MarkOfAsync(answer)).ShouldBe("out");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task A_session_past_its_lifetime_reads_out()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"server-mark-{Guid.CreateVersion7():N}");
+        try
+        {
+            var url = await ServeWithAccountsAsync(root);
+            var cookie = await SignInAsync(url, "bastien");
             _clock.Now += AccountSessions.Lifetime;
-            (await MarkOfAsync(await Get(url + "lobby", token: null, cookie))).ShouldBe("out");
+
+            var answer = await Get(url + "lobby", token: null, cookie);
+
+            (await MarkOfAsync(answer)).ShouldBe("out");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task A_guest_session_reads_in()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"server-mark-{Guid.CreateVersion7():N}");
+        try
+        {
+            var url = await ServeWithAccountsAsync(root);
+            using var none = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
+            var made = await _client.PostAsync($"{url}api/account/guest", none, TestContext.Current.CancellationToken);
+            made.StatusCode.ShouldBe(HttpStatusCode.OK);
+            var guest = made.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+
+            var answer = await Get(url + "lobby", token: null, guest);
+
+            (await MarkOfAsync(answer)).ShouldBe("in", "the mark says a session exists; /api/me says it is a guest's");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task A_copy_of_one_mark_is_not_answered_304_once_the_player_signed_in()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"server-mark-{Guid.CreateVersion7():N}");
+        try
+        {
+            var url = await ServeWithAccountsAsync(root);
+            var signedOutTag = (await Get(url + "lobby", token: null)).Headers.ETag!.Tag;
+            var cookie = await SignInAsync(url, "bastien");
+            using var asked = new HttpRequestMessage(HttpMethod.Get, url + "lobby");
+            asked.Headers.Add("Cookie", cookie);
+            asked.Headers.TryAddWithoutValidation("If-None-Match", signedOutTag);
+
+            var answer = await _client.SendAsync(asked, TestContext.Current.CancellationToken);
+
+            (await MarkOfAsync(answer)).ShouldBe("in");
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task A_copy_of_the_same_mark_is_answered_304()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"server-mark-{Guid.CreateVersion7():N}");
+        try
+        {
+            var url = await ServeWithAccountsAsync(root);
+            var cookie = await SignInAsync(url, "bastien");
+            var signedInTag = (await Get(url + "lobby", token: null, cookie)).Headers.ETag!.Tag;
+            using var asked = new HttpRequestMessage(HttpMethod.Get, url + "lobby");
+            asked.Headers.Add("Cookie", cookie);
+            asked.Headers.TryAddWithoutValidation("If-None-Match", signedInTag);
+
+            var answer = await _client.SendAsync(asked, TestContext.Current.CancellationToken);
+
+            answer.StatusCode.ShouldBe(HttpStatusCode.NotModified);
         }
         finally
         {
@@ -739,8 +843,12 @@ public sealed class TableServerTests : IAsyncDisposable
         answer.Headers.Vary.ToList().ShouldBe(["Accept-Encoding"]);
     }
 
-    [Fact]
-    public async Task Every_other_page_keeps_its_one_copy_for_a_signed_in_player()
+    [Theory]
+    [InlineData("battle")]
+    [InlineData("rules")]
+    [InlineData("play")]
+    [InlineData("lobby.js")]
+    public async Task Every_other_page_keeps_its_one_copy_for_a_signed_in_player(string page)
     {
         var root = Path.Combine(Path.GetTempPath(), $"server-mark-{Guid.CreateVersion7():N}");
         try
@@ -748,13 +856,11 @@ public sealed class TableServerTests : IAsyncDisposable
             var url = await ServeWithAccountsAsync(root);
             var cookie = await SignInAsync(url, "bastien");
 
-            foreach (var page in new[] { "battle", "rules", "play", "lobby.js" })
-            {
-                var answer = await Get(url + page, token: null, cookie);
-                (await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldNotContain("data-session", Case.Sensitive, page);
-                answer.Headers.Vary.ToList().ShouldBe(["Accept-Encoding"], page);
-                answer.Headers.CacheControl!.Private.ShouldBeFalse(page);
-            }
+            var answer = await Get(url + page, token: null, cookie);
+
+            (await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldNotContain("data-session");
+            answer.Headers.Vary.ToList().ShouldBe(["Accept-Encoding"]);
+            answer.Headers.CacheControl!.Private.ShouldBeFalse();
         }
         finally
         {

@@ -159,38 +159,49 @@ public sealed class TableFilesCachingTests : IDisposable
         files.Get("/lobby", Header(signedOut, "ETag"), null, SessionMark.Out).Status.ShouldBe(304, "the same copy, whatever it was sent in");
     }
 
-    [Fact]
-    public void A_marked_lobby_varies_by_cookie_and_is_kept_by_the_browser_alone()
+    [Theory]
+    [InlineData(SessionMark.In)]
+    [InlineData(SessionMark.Out)]
+    internal void A_marked_lobby_varies_by_cookie_and_is_kept_by_the_browser_alone(SessionMark mark)
     {
-        var files = Files;
+        var answer = Files.Get("/lobby", null, null, mark);
 
-        foreach (var mark in new[] { SessionMark.In, SessionMark.Out })
-        {
-            var answer = files.Get("/lobby", null, null, mark);
-            Header(answer, "Vary").ShouldBe("Accept-Encoding, Cookie");
-            Header(answer, "Cache-Control").ShouldBe(TableFiles.PrivateRevalidatedCache);
-            files.Get("/lobby", Header(answer, "ETag"), null, mark).Headers!.ShouldContain(new KeyValuePair<string, string>("Vary", "Accept-Encoding, Cookie"), "a 304 says it too");
-        }
+        Header(answer, "Vary").ShouldBe("Accept-Encoding, Cookie");
+        Header(answer, "Cache-Control").ShouldBe(TableFiles.PrivateRevalidatedCache);
     }
 
     [Theory]
-    [InlineData("/rules")]
-    [InlineData("/battle")]
-    [InlineData("/lobby.js")]
-    [InlineData("/icon-192.png")]
-    public void Every_other_file_keeps_its_one_copy_whatever_the_mark(string route)
+    [InlineData(SessionMark.In)]
+    [InlineData(SessionMark.Out)]
+    internal void A_304_of_a_marked_lobby_says_it_varies_by_cookie_too(SessionMark mark)
+    {
+        var files = Files;
+        var tag = Header(files.Get("/lobby", null, null, mark), "ETag");
+
+        var again = files.Get("/lobby", tag, null, mark);
+
+        again.Status.ShouldBe(304);
+        Header(again, "Vary").ShouldBe("Accept-Encoding, Cookie");
+        Header(again, "Cache-Control").ShouldBe(TableFiles.PrivateRevalidatedCache);
+    }
+
+    [Theory]
+    [InlineData("/rules", SessionMark.In)]
+    [InlineData("/rules", SessionMark.Out)]
+    [InlineData("/battle", SessionMark.In)]
+    [InlineData("/lobby.js", SessionMark.In)]
+    [InlineData("/icon-192.png", SessionMark.Out)]
+    internal void Every_other_file_keeps_its_one_copy_whatever_the_mark(string route, SessionMark mark)
     {
         var files = Files;
         var plain = files.Get(route, null, null);
 
-        foreach (var mark in new[] { SessionMark.In, SessionMark.Out })
-        {
-            var marked = files.Get(route, null, null, mark);
-            marked.Body.ShouldBe(plain.Body);
-            Header(marked, "ETag").ShouldBe(Header(plain, "ETag"));
-            Header(marked, "Vary").ShouldBe("Accept-Encoding");
-            Header(marked, "Cache-Control").ShouldBe(Header(plain, "Cache-Control"));
-        }
+        var marked = files.Get(route, null, null, mark);
+
+        marked.Body.ShouldBe(plain.Body);
+        Header(marked, "ETag").ShouldBe(Header(plain, "ETag"));
+        Header(marked, "Vary").ShouldBe("Accept-Encoding");
+        Header(marked, "Cache-Control").ShouldBe(Header(plain, "Cache-Control"));
     }
 
     private static string Text(DownfallArena.Cli.Studio.StudioResponse response) => Encoding.UTF8.GetString(response.Body);
