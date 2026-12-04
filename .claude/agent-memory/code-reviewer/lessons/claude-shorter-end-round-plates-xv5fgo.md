@@ -1,0 +1,1 @@
+- A character bound stands in for a pixel bound and does not hold: `Stun immune` (11 chars) is 104 px at 320, over the 93 px column; two adjacent ones overlap by 1.6 px. The spec's row (`Regen ends`, `Stun immune`, `Bleed ends`) is not the widest. Probe the widest word repeated across the row (#1396, dcc7bf4).

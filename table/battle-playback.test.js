@@ -305,7 +305,8 @@ test('the own closing cast, meaningful aftermath and combined next upkeep are re
   const h = harness(); h.queue.setMode('step'); h.receive([]);
   const latest = view().board; latest.roundNumber = 3; latest.phase = 'Planning'; latest.subPhase = 'Evolution';
   latest.allies[0].knownSpells = ['future-spell']; latest.allies[0].energy = 99;
-  h.receive([event(4), cleanupEvent(5), energyEvent(6), upkeepEvent(7)], { board: latest });
+  // The plaque's short word is the host's, served with the effect's cue (#1396).
+  h.receive([event(4), cleanupEvent(5), energyEvent(6), upkeepEvent(7)], { board: latest }, { effects: [{ kind: 'DefenseBuff', glyph: '◇', harmful: false, plaque: 'Def+' }] });
   assert.equal(h.queue.model().board.round, 2); assert.equal(h.queue.model().board.creatures[0].energy, 5);
   assert.equal(h.queue.model().board.creatures[0].knownSpells, undefined);
   h.drain();

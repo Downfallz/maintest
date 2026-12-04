@@ -90,10 +90,13 @@ rulebook's word: `This is a mutation round.`, `Next mutation round: 5`. The host
 ## Plaques
 
 At a round's end the field writes a plaque over each creature a condition left (`endedChip` in
-`table/effect-chips.js`), and a condition a spell lays reads on the creature as it lands (`outcomeChip`). At 320 px a
-row's three plaques share the width of three creatures, so a plaque says a condition's short word, not its whole name
-(#1396): `Def+ ends`, `Def+ 2`. What a screen reader speaks, History and the rulebook keep the whole name
-(`Defense Buff ends`).
+`table/effect-chips.js`). At 320 px a row's three plaques share the width of three creatures, about 93 px each, so a
+plaque says a condition's short word and `ends`, not its whole name (#1396): `Def+ ends`. What a screen reader speaks
+and History keep the whole name (`Defense Buff ends`); the rulebook names the condition in full.
+
+The page names no effect (`TablePageContentTests`): the host serves each condition's short word with its cue
+(`EffectCue.Plaque`, in `CatalogueProjection`), and `PackageTagsTests` holds what `/api/catalogue` serves to the EN
+column below. A condition the host gives no word keeps its whole name.
 
 | Condition (`effect.kind`) | Whole name | Plaque EN | Plaque FR |
 | --- | --- | --- | --- |
@@ -107,9 +110,13 @@ row's three plaques share the width of three creatures, so a plaque says a condi
 | `Bleed` | Bleed | **Bleed** | **Saign.** |
 | `Stun` | Stun | **Stun** | **Stun** |
 
-A condition that ends reads its short word and `ends` (`Def+ ends`), in French `fin de` and the word (`fin de Déf+`).
-A creature that becomes immune to stun reads `Stun immune`, in French `Anti-Stun`. A plaque stays within 11
-characters, the width of a creature's column at 320 px; a condition this table does not name keeps its own words.
+`EN` is energy, as in the round start's `+2 EN`. A `+` is a buff, a `−` (the minus sign) a debuff. A creature that
+becomes immune to stun reads `Immune` on its plaque, under the stun's icon; everywhere else it stays `Immune to stun`.
+
+The widest plaque is `Regen ends`, about 95 px at 320: three of them side by side stand apart
+(`battle-playback.spec.js`, "stand apart"). A new word is measured the same way, the widest repeated along a row,
+not counted in characters. The FR column is the word a French table will use; the table is English today, and the
+French words are measured when it is built.
 
 ## Tempo
 

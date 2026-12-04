@@ -1041,7 +1041,7 @@ they are seen.
 
 ### Words
 
-- **Order**: the bar's `03` over `END`; the order row, every place played; the plaques (`Defense Buff ends`);
+- **Order**: the bar's `03` over `END`; the order row, every place played; the plaques (`Def+ ends`, #1396);
   the dock's card: `ROUND SUMMARY · 1 MORE`, `Round end`, `2 conditions ended`.
 - **Budget**: 79 words at 320 px and 95 at 390, as filmed on 2026-11-28; nothing is added here. M1's film of
   2026-12-01 (the walk without the network away, #1337): 78 words at 320 px, 94 at 390 and 102 at 1280.

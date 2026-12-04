@@ -185,15 +185,15 @@ test('a round\'s end plaque over a creature at the field\'s edge stands whole in
   expect(h.errors).toEqual([]);
 });
 // #1396: at 320 px the three plaques of one row overlapped each other, `Defense Buff ends` being wider than a
-// creature's column. A plaque says the terminology's short word; the widest three stand apart, inside the field.
+// creature's column. A plaque says the short word the host serves; the widest of them (`Regen ends`, measured
+// against the others at 320) repeated along a row stands apart, inside the field.
 test('a round\'s end plaques of one row stand apart from each other', async ({ page }, info) => {
   test.setTimeout(60000);
   const h = await mount(page);
   await page.locator('#settings').click(); await page.selectOption('#playback-preference', 'step'); await page.getByRole('button', { name: 'Close settings' }).click();
-  const cleanup = { sequence: 11, event: { kind: 'ConditionsExpired', roundId: 2,
-    expired: { 1: [{ effect: { kind: 'Regeneration', amountPerRound: 1 } }], 3: [{ effect: { kind: 'Bleed', amountPerRound: 2 } }] } } };
-  const immune = { sequence: 12, event: { kind: 'StunImmunityGained', roundId: 2, creatures: [2] } };
-  await h.publish([entry(10, { actor: 4, targets: [1] }), cleanup, immune], { board: { ...h.state.view.board, roundNumber: 3, phase: 'Planning', subPhase: 'Evolution', timeline: [] },
+  const ended = { effect: { kind: 'Regeneration', amountPerRound: 1 } };
+  const cleanup = { sequence: 11, event: { kind: 'ConditionsExpired', roundId: 2, expired: { 1: [ended], 2: [ended], 3: [ended] } } };
+  await h.publish([entry(10, { actor: 4, targets: [1] }), cleanup], { board: { ...h.state.view.board, roundNumber: 3, phase: 'Planning', subPhase: 'Evolution', timeline: [] },
     waitingFor: 'Evolution', waitingAsked: 6, options: { evolution: { remaining: 2, choices: [] } } });
   await expect(page.locator('#battle')).toHaveAttribute('data-sequence', '10');
   await stages(page, [WINDUP_MS, IMPACT_MS]);
@@ -201,7 +201,7 @@ test('a round\'s end plaques of one row stand apart from each other', async ({ p
   await expect(page.locator('#round-phase .round-short')).toHaveText('END');
   const plaques = page.locator('.creature-effect:not([hidden]) .effect-chip');
   await expect(plaques).toHaveCount(3); await page.clock.runFor(400);
-  await expect(plaques.locator('.chip-value')).toHaveText(['Regen ends', 'Stun immune', 'Bleed ends']);
+  await expect(plaques.locator('.chip-value')).toHaveText(['Regen ends', 'Regen ends', 'Regen ends']);
   const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
   const boxes = (await plaques.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()))).sort((a, b) => a.left - b.left);
   expect(boxes[0].left).toBeGreaterThanOrEqual(field.left + 4 - .5); expect(boxes[2].right).toBeLessThanOrEqual(field.right - 4 + .5);
