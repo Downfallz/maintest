@@ -236,14 +236,16 @@ for (const [width, height] of [[390, 520], [320, 480], [844, 390], [568, 320], [
   // Held sideways the spell choice docks over the bar for a guest (no member's header): Settings is pressed as a keyboard would.
   await page.locator('#settings').dispatchEvent('click'); await page.selectOption('#playback-preference', 'step'); await page.getByRole('button', { name: 'Close settings' }).dispatchEvent('click');
   const ended = { effect: { kind: 'DefenseBuff', amount: 2 } };
-  const cleanup = { sequence: 11, event: { kind: 'ConditionsExpired', roundId: 2, expired: Object.fromEntries([1, 2, 3, 4, 5, 6].map(id => [id, [ended]])) } };
+  // At 568 a front creature carries two plaques stacked, its badges on two rows: the lower one stood 2 px from its name.
+  const second = width === 568 ? { 1: [ended, { effect: { kind: 'Bleed', amount: 1 } }] } : {};
+  const cleanup = { sequence: 11, event: { kind: 'ConditionsExpired', roundId: 2, expired: { ...Object.fromEntries([1, 2, 3, 4, 5, 6].map(id => [id, [ended]])), ...second } } };
   await h.publish([entry(10, { actor: 4, targets: [1] }), cleanup], { board: { ...h.state.view.board, roundNumber: 3, phase: 'Planning', subPhase: 'Evolution', timeline: [] },
     waitingFor: 'Evolution', waitingAsked: 6, options: { evolution: { remaining: 2, choices: [] } } });
   await expect(page.locator('#battle')).toHaveAttribute('data-sequence', '10');
   await stages(page, [WINDUP_MS, IMPACT_MS]);
   await page.locator('#playback-next').click();
   await expect(page.locator('#round-phase .round-short')).toHaveText('END');
-  await expect(page.locator('.creature-effect:not([hidden]) .effect-chip')).toHaveCount(6); await page.clock.runFor(400);
+  await expect(page.locator('.creature-effect:not([hidden]) .effect-chip')).toHaveCount(width === 568 ? 7 : 6); await page.clock.runFor(400);
   const creatures = await page.locator('#actor-layer .creature').evaluateAll(nodes => nodes.map(node => ({ id: node.dataset.creature,
     chips: [...node.querySelectorAll(':scope > .creature-effect .effect-chip')].map(chip => chip.getBoundingClientRect().toJSON()),
     // What each part of a caption draws, not its block: a name's block is as wide as the creature's column.

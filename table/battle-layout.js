@@ -34,7 +34,7 @@ const WEDGE = [[.36, .90, 1], [.12, .78, .84], [.23, .47, .76]];
 // (#1410). Each side opens into three columns instead, the back row low enough that its tallest plaque, an order's
 // place, stands over its name; the back row's and the flank's badges keep one row (`badgesRow`, battle.css)
 // (docs/art/storyboards/movement.md, "The formation on a short field").
-const COLUMNS = [[.405, .92, 1], [.09, .72, .84], [.265, .61, .76]];
+const COLUMNS = [[.405, .96, 1], [.09, .72, .84], [.265, .61, .76]];
 export const SHORT_FLOOR = 120;
 export const NAME_ROOM = 70;
 const NAME_HALF = NAME_ROOM / 2, DRAWN = .80;
@@ -197,10 +197,17 @@ export function insideShift(left, right, fieldLeft, fieldRight, margin = 4) {
  * @param {{ left: number, top: number, right: number, bottom: number }} plaque
  * @param {{ left: number, top: number, right: number, bottom: number }[]} captions
  * @param {number} own
- * @param {{ left: number, right: number }} field
+ * @param {{ left: number, right: number, top?: number }} field
  * @param {number} [margin]
  */
 export function plaqueClearance(plaque, captions, own, field, margin = 2) {
+  // A plaque on its own caption (two stacked over a front creature whose badges took two rows, #1410) first rises 2 px
+  // over its name, never above the field's top (`field.top`), and searches from there.
+  const rise = Math.min(0, Math.max((field.top ?? Number.NEGATIVE_INFINITY) - plaque.top, own - margin - plaque.bottom));
+  if (rise < 0) {
+    const risen = plaqueClearance({ ...plaque, top: plaque.top + rise, bottom: plaque.bottom + rise }, captions, own, field, margin);
+    return { dx: risen.dx, dy: risen.dy + rise };
+  }
   const hits = (dx, dy) => captions.filter(caption => Math.min(plaque.right + dx, caption.right) - Math.max(plaque.left + dx, caption.left) > -margin
     && Math.min(plaque.bottom + dy, caption.bottom) - Math.max(plaque.top + dy, caption.top) > -margin);
   if (!hits(0, 0).length) return { dx: 0, dy: 0 };
@@ -247,6 +254,6 @@ export function crestSpot(home, crest, scale, field, inset, captions = {}) {
   const x = Math.min(Math.max(home.x, width / 2 + 4), field.width - width / 2 - 4);
   const bottom = Math.min(Math.max(tip, top + height), field.height);
   const box = { left: x - width / 2, top: bottom - height, right: x + width / 2, bottom };
-  const { dx, dy } = plaqueClearance(box, captions.others ?? [], own, { left: 0, right: field.width });
+  const { dx, dy } = plaqueClearance(box, captions.others ?? [], own, { left: 0, right: field.width, top });
   return { x: x + dx, y: bottom + dy - height / 2, scale: size };
 }

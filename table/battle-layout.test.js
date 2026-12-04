@@ -128,7 +128,7 @@ test('only the back row keeps its name to a room, never narrower than a name abo
 test('a short landscape field stands each side in three columns, the back row low enough for its plaque', () => {
   const placed = placements(568, 144);
   assert.deepEqual(placed.map(one => Math.round(one.x * 10) / 10), [230, 51.1, 150.5, 338, 516.9, 417.5]);
-  assert.deepEqual(placed.slice(0, 3).map(one => Math.round(one.y + one.lift)), [92, 72, 61]);
+  assert.deepEqual(placed.slice(0, 3).map(one => Math.round(one.y + one.lift)), [96, 72, 61]);
   assert.deepEqual(placed.map(one => one.badgesRow === true), [false, true, true, false, true, true]);
   // A one-row caption's name starts about 28 px over the figure's unlifted foot (the storyboard's box model, read on the
   // page by battle-playback.spec.js): 32 px at least under the field's top, the tallest plaque's 30 and 2 to spare.
@@ -311,6 +311,17 @@ test('a plaque that would lie on another creature\'s caption comes down onto its
   assert.deepEqual(plaqueClearance(plaque, [{ ...above, top: 100, bottom: 140 }], 400, field), { dx: 0, dy: 0 });
   assert.deepEqual(plaqueClearance(plaque, [{ ...above, top: 180, bottom: 200 }], 400, field), { dx: 0, dy: 0 });
   assert.deepEqual(plaqueClearance(plaque, [], 400, field), { dx: 0, dy: 0 });
+});
+
+// #1410: at 568 by 320 a front creature's two plaques, stacked, reached down onto its own name when its badges took two
+// rows. A plaque that lies on its own caption rises clear of it, 2 px over its name, but never above the field's top.
+test('a plaque that lies on its own name rises over it, never above the field', () => {
+  const plaque = { left: 100, top: 30, right: 230, bottom: 72 };
+  assert.deepEqual(plaqueClearance(plaque, [], 66, { left: 0, right: 568, top: 0 }), { dx: 0, dy: 66 - 2 - 72 });
+  assert.deepEqual(plaqueClearance(plaque, [], 66, { left: 0, right: 568, top: 26 }), { dx: 0, dy: -4 }, 'up to the field\'s top');
+  // Risen, it still keeps off another creature's caption: the rise is where its search starts.
+  const neighbour = { left: 0, top: 10, right: 110, bottom: 40 };
+  assert.deepEqual(plaqueClearance(plaque, [neighbour], 66, { left: 0, right: 568, top: 0 }), { dx: 12, dy: -8 });
 });
 
 test('a plaque slides aside when a neighbour\'s caption reaches only its edge, and comes down no further than over its own name', () => {
