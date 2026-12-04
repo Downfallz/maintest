@@ -286,16 +286,18 @@ test('from 760 px a side sheet docks under the round\'s bar, and the bar and the
     const controls = [...document.querySelectorAll('#battle .hud-top :is(a[href], button), .home-header :is(a[href], button, .account-chip)')].filter(shown);
     return Object.fromEntries(controls.map(node => { const box = node.getBoundingClientRect(); return [node.id || node.className, [Math.round(box.left), Math.round(box.top), Math.round(box.width)]]; }));
   });
-  for (const width of [1440, 1280, 1024, 760]) {
-    await page.setViewportSize({ width, height: 800 });
+  // 510 px tall: the bar's row is 46 px there, and the member's header beside it is 60 or 74 px tall: the sheet docks
+  // under the lower of the two, never over the site's menu, the bell and the account (the code-reviewer's probe).
+  for (const [width, height] of [[1440, 800], [1280, 800], [1024, 800], [760, 800], [1280, 510], [900, 510]]) {
+    await page.setViewportSize({ width, height });
     await signedInSeat(page, { ...acting, waitingFor: null });
     await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', false);
     const rest = await places();
     await signedInSeat(page);
     await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', true);
-    await expect.poll(places, `at ${width} px`).toEqual(rest);
-    const [sheet, bar] = await Promise.all(['#combat-dialog', '#battle .hud-top'].map(one => page.locator(one).boundingBox()));
-    expect(Math.round(sheet.y), `at ${width} px`).toBe(Math.round(bar.y + bar.height));
+    await expect.poll(places, `at ${width} by ${height}`).toEqual(rest);
+    const [sheet, bar, header] = await Promise.all(['#combat-dialog', '#battle .hud-top', '.home-header'].map(one => page.locator(one).boundingBox()));
+    expect(Math.round(sheet.y), `at ${width} by ${height}`).toBe(Math.round(Math.max(bar.y + bar.height, header.y + header.height)));
   }
 });
 test('the round\'s bar keeps Settings clear of the site menu on every phone width, whatever the phase', async ({ page }, info) => {

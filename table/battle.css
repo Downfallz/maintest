@@ -2395,7 +2395,7 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
    at the field's side starts at the bar's foot (#1363). The bar gave the sheet its width, and each time the Team tempos
    sheet docked or left by itself its tools, the site's menu and the opponent's card moved with it (about 0.023 of
    shift a dock at 1280 px). The order row and the field still make room beside the sheet. `--bar-foot` is where the
-   bar ends, which the page measures (live.ts): the site's header above it is as tall as its words. Not in a window
+   bar or the member's header ends, whichever is lower, which the page measures (live.ts). Not in a window
    500 px tall at most: its header is the short landscape one, and its own rule is below. */
 @media (min-width: 760px) and (min-height: 501px) {
   body:has(#combat-dialog[open]) #battle .hud-top,

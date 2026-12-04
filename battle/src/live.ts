@@ -1204,9 +1204,14 @@ $('growth-dialog').addEventListener('close', () => { revealRead = (growth.receip
 scene.onResizeDuringPlayback = () => { if (dockMoved) { dockMoved = false; return; } playback.skip(); };
 scene.onResizeAtRest = () => { dockMoved = false; };
 // A sheet docked at the field's side on a wide screen starts at the round's bar's foot, under the bar and the site's
-// header that keep the whole width (#1363). The header is as tall as its words, so the page measures where the bar ends.
-const barFoot = () => document.body.style.setProperty('--bar-foot', `${Math.round(document.querySelector<HTMLElement>('#battle .hud-top')!.getBoundingClientRect().bottom)}px`);
+// header that keep the whole width (#1363). A member's header stands over the bar's right end, 60 or 74 px tall, and
+// a window 501 to 520 px tall gives the bar 46: the sheet starts under whichever ends lower.
+const barFoot = () => {
+  const feet = [...document.querySelectorAll<HTMLElement>('#battle .hud-top, .battle-page .home-header')].filter(node => node.checkVisibility()).map(node => node.getBoundingClientRect().bottom);
+  document.body.style.setProperty('--bar-foot', `${Math.round(Math.max(0, ...feet))}px`);
+};
 const bars = new ResizeObserver(barFoot);
+addEventListener('resize', barFoot);
 for (const node of document.querySelectorAll<HTMLElement>('#battle .hud-top, .battle-page .home-header')) bars.observe(node);
 // A held Step or a text receipt has no running Phaser tween, but rotation still cancels it. A resize that
 // keeps the orientation (a browser bar, a dragged window) re-lays out the held frame and keeps it.
