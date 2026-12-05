@@ -207,9 +207,10 @@ html #action-dialog { width: min(480px, calc(100% - 32px)); padding: 28px; }
 :root:not([data-session="out"]) .home-page[data-home="loading"] .home-footer { visibility: hidden; }
 /* The host's page says nobody is signed in (ADR 0209): the panel stands in the first paint, the footer under it and one
    way in's room held, until /api/me answers and account.js takes the mark off; `hidden` decides from then on (G2 of
-   docs/tabletop/slow-network-invitation-plan.md). A page marked `in`, or not marked, waits for /api/me as before. */
-:root[data-session="out"] #sign-in-panel[hidden] { display: flex; }
-:root[data-session="out"] #sign-in-ways[hidden] { display: grid; min-height: 44px; }
+   docs/tabletop/slow-network-invitation-plan.md). A page marked `in`, or not marked, waits for /api/me as before.
+   `!important` answers table.css's `[hidden] { display: none !important; }`, only while the mark stands. */
+:root[data-session="out"] #sign-in-panel[hidden] { display: flex !important; }
+:root[data-session="out"] #sign-in-ways[hidden] { display: grid !important; min-height: 44px; }
 .home-header .brand .eyebrow { font-size: 8px; letter-spacing: 1.6px; }
 .home-header h1 { font-size: 23px; white-space: nowrap; }
 .home-header .home-navigation { flex: none; margin-left: auto; display: flex; align-items: center; gap: 3px; }
@@ -289,7 +290,7 @@ body[data-guest="true"]:not(.battle-page) .home-header #account-name { flex: non
   .sign-in-panel:is([data-door="invited"], [data-door="left"]) { flex-direction: column; align-items: stretch; }
   /* The duel's room, held before door.js places it: the words under it do not move when it arrives (G2). */
   .sign-in-panel[data-door="invited"] > .sign-in-art:empty { aspect-ratio: 16 / 9; max-height: 50vh; }
-  .sign-in-panel .sign-in-ground.sign-in-duel { position: relative; inset: auto; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: 50vh; object-position: 50% 45%; -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent); mask-image: linear-gradient(180deg, #000 60%, transparent); }
+  .sign-in-panel .sign-in-ground.sign-in-duel { display: block; position: relative; inset: auto; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: 50vh; object-position: 50% 45%; -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent); mask-image: linear-gradient(180deg, #000 60%, transparent); }
   .sign-in-panel:is([data-door="invited"], [data-door="left"]) .sign-in-content { width: 100%; margin-top: -28px; padding-top: 0; }
 }
 .sign-in-panel .sign-in-creature { position: absolute; z-index: -1; right: 2%; bottom: 6%; width: min(46%, 550px); height: auto; max-height: 86%; object-fit: contain; object-position: right bottom; filter: drop-shadow(0 12px 8px #000a); }

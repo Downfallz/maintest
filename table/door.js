@@ -165,8 +165,8 @@ const asked = tokens => globalThis.fetch('/api/lobby/invitations', {
 /**
  * Draws the panel's words, and asks the host about an invitation when the address carries one. Returns
  * `signedOut()`, which places the paintings once the host has said nobody is signed in, so a player's home never
- * loads them (a page the host marked signed out places them at once); and `lesson(card)`, which the lobby calls when the first tutorial is about to open, to say so in the
- * name window.
+ * loads them (a page the host marked signed out places them at once); and `lesson(card)`, which the lobby calls when
+ * the first tutorial is about to open, to say so in the name window.
  */
 export function mountDoor(doc, { search = globalThis.location?.search ?? '', ask = asked, session = tabStorage(), request = accountRequest, go = link => globalThis.location.assign(link) } = {}) {
   const el = id => doc.getElementById(id);
