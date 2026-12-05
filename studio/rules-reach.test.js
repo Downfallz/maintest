@@ -77,6 +77,16 @@ const LESSONS = [
       'scripts/ux/journeys.mjs',
     ],
   },
+  {
+    issue: '#1423, a fit measured in the session\'s font says nothing of the runner\'s, DejaVu Sans',
+    words: /fit or overlap check is measured in the runner's font too.*?DejaVu Sans/,
+    paths: [
+      'table/table.css',
+      'table/battle.css',
+      'studio/browser/battle-playback.spec.js',
+      'studio/browser/lobby-home.spec.js',
+    ],
+  },
 ];
 
 test('a glob of a rule reaches the paths under it, and only those', () => {

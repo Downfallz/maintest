@@ -21,6 +21,9 @@ paths:
   S11, #1090, #1103).
 - A CSS change is checked in the cascade: a later or more specific rule can win over it, and a fit check measures
   the element itself, not a neighbour's box (#1035, #1087, UX12).
+- A width, fit or overlap check is measured in the runner's font too: the text face is a system stack
+  (`--font-text`), which a session may set in Inter and CI's Linux runner sets in DejaVu Sans, about 13% wider.
+  A fit spec forces DejaVu Sans with `page.addStyleTag`, as `lobby-home.spec.js` does (#1423).
 - A change to a visible string greps the old text in every suite: `studio/browser/` (the real-engine
   `battle.*.js` and `table.*.js` too, which only CI plays) and `scripts/ux/` (the journey walk) (#979).
 - A `<dialog>` that fades stays displayed while it leaves: a script or a spec reads `open`, never `isVisible` or
