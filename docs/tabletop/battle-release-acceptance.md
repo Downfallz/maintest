@@ -30,14 +30,14 @@ browser's text-only zoom or assistive technology.
 
 ## Asset budgets and coverage
 
-| Resource | Measured bytes on main `53af584a` | Enforced limit |
+| Resource | Measured bytes on main `f6c841f` | Enforced limit |
 | --- | ---: | ---: |
 | Art a visit loads (background and four creature bodies) | 1,528,370 | 2,097,152 |
-| Live JavaScript | 1,556,221 | 1,900,544 (raised four times from 1,638,400, below) |
-| Live JavaScript, gzip estimate | 430,283 | 524,288 |
+| Live JavaScript | 1,834,828 | 1,900,544 (raised four times from 1,638,400, below) |
+| Live JavaScript, gzip estimate | 520,865 | 573,440 (raised once from 524,288, below) |
 
 The retired three-form sheet (`creatures.webp`, 487,084 bytes) is still served but no longer loaded, so the
-budget does not count it. The live bundle uses 95% of its raw budget: the next large battle feature is
+budget does not count it. The live bundle uses 97% of its raw budget: the next large battle feature is
 expected to cross it, and raising it is a decision to record here with the measurement that motivated it.
 
 **Raised to 1,703,936 bytes (1,664 KiB), 2026-11-09.** Main measured 1,637,158 bytes of live JavaScript after the
@@ -60,6 +60,14 @@ battle's own would take most of it back out. The raw limit rises by 64 KiB; the 
 the side sheets under the round's bar, which keeps the whole width on a wide screen (#1363), measures where the bar
 and the member's header end, and brought the bundle to 1,835,371 bytes (521,071 gzip). The raw limit rises by
 64 KiB; the gzip limit (524,288) is unchanged, 3,217 bytes away: the next feature of size is expected to reach it.
+
+**Gzip limit raised to 573,440 bytes (560 KiB), 2026-12-05 (#1434).** Main measured 1,834,828 bytes of live
+JavaScript, 520,865 gzip at `f6c841f`: 3,423 bytes under the gzip limit, which had never moved, while the raw limit
+had 65,716 left. What the features added since 2026-11-09 compresses to about 32% (195,201 raw bytes, 62,616 gzip, in
+the rows above), so the raw headroom alone would add about 21 KB of gzip. The gzip limit would bind first. It rises
+by 48 KiB: 52,575 bytes of gzip hold about 164 KB of new code at 32%, the raw headroom and one more 64 KiB raise. So
+the raw limit is again the first one a new feature reaches. A later raw raise checks the gzip headroom again. The owner
+chose the raise over a lighter bundle. The bundle already carries only the battle's own pictures (#1016).
 
 The download budget does not bound GPU memory. No remote fonts or audio downloads are needed.
 
