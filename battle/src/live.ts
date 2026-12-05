@@ -27,7 +27,7 @@ import { BattleAudio, soundControl } from './audio';
 import { mutationScene } from './mutation-scene';
 import { BattleScene } from './scene';
 import type { SceneFrame } from './types';
-import { drawnPart, insideShift, plaqueClearance } from '../../table/battle-layout.js';
+import { besideHead, drawnPart, insideShift, plaqueClearance } from '../../table/battle-layout.js';
 import { creatureButton, placeHitTargets, renewCaption, speakCreature } from './targets';
 import { bootScene, renderSize } from './boot';
 import { windowFamily } from './windows';
@@ -887,8 +887,16 @@ function keepPlaquesInside() {
     const bottom = box.top - lowered + Math.max(...chips.map(chip => chip.offsetTop + chip.offsetHeight));
     // Offsets are whole pixels: a pixel each side covers their rounding, across and down (#1366: a plaque 1.2 px off a
     // name where 2 were asked, one run in four).
-    const shift = insideShift(left - 1, right + 1, field.left, field.right);
     const others = creatures.filter(other => other !== node).flatMap(other => captions.get(other) ?? []);
+    // A back row's order place on a short field stands beside its head, clear of the other figures and their places (#1430).
+    if (node.dataset.beside === 'head' && chips.length === 1 && chips[0].dataset.kind === 'order') {
+      const own = node.getBoundingClientRect(), head = own.top + (Number.parseFloat(node.style.getPropertyValue('--head')) || 0);
+      const facing = (own.left + own.right) / 2 < (field.left + field.right) / 2 ? 1 : -1;
+      const near = creatures.filter(other => other !== node).flatMap(other => [other.getBoundingClientRect(), ...plaqueBoxes(other)]);
+      const { dx, dy } = besideHead({ left, top, right, bottom }, { left: own.left, right: own.right, head }, facing, near, field);
+      return { holder, shift: dx, clear: dy };
+    }
+    const shift = insideShift(left - 1, right + 1, field.left, field.right);
     const mine = captions.get(node) ?? [];
     const own = mine.length ? Math.min(...mine.map(part => part.top)) : Number.POSITIVE_INFINITY;
     const { dx, dy } = plaqueClearance({ left: left + shift - 1, right: right + shift + 1, top: top - 1, bottom: bottom + 1 }, others, own, field);
@@ -901,6 +909,17 @@ function keepPlaquesInside() {
     if (clear) holder.style.setProperty('--clear', `${clear > 0 ? Math.ceil(clear) : Math.floor(clear)}px`); else holder.style.removeProperty('--clear');
   }
   keepTagsInside(field, creatures);
+}
+
+// The chips over another creature where they stand before their own moves: what a back row's disc beside its head clears.
+function plaqueBoxes(node: HTMLElement) {
+  const holder = node.querySelector<HTMLElement>(':scope > .creature-effect');
+  if (!holder || holder.hidden) return [];
+  // Layout offsets, as `keepPlaquesInside` reads its own: an entering chip is scaled and would measure smaller.
+  const box = holder.getBoundingClientRect();
+  const left = box.left - (Number.parseFloat(holder.style.getPropertyValue('--inside')) || 0), top = box.top - (Number.parseFloat(holder.style.getPropertyValue('--clear')) || 0);
+  return ([...holder.children] as HTMLElement[]).map(chip => ({ left: left + chip.offsetLeft, top: top + chip.offsetTop,
+    right: left + chip.offsetLeft + chip.offsetWidth, bottom: top + chip.offsetTop + chip.offsetHeight }));
 }
 
 // A docked tag is centred on its figure on one line (#1390); a figure near the field's edge would carry it across, so

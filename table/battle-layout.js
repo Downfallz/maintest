@@ -69,7 +69,8 @@ export function placements(width, height, allies = 3, enemies = 3, portrait = is
   const named = size > room.below ? { nameRoom: room.room(size) } : {};
   const column = (index, enemy) => {
     const [x, y, scale] = side[index];
-    return { x: enemy ? 1 - x : x, y, scale, extra: { ...(index === 2 ? named : {}), ...(short && index > 0 ? { badgesRow: true } : {}) } };
+    return { x: enemy ? 1 - x : x, y, scale, extra: { ...(index === 2 ? named : {}), ...(short ? { shortField: true } : {}), ...(short && index > 0 ? { badgesRow: true } : {}),
+      ...(short && index === 2 ? { besideHead: true } : {}) } };
   };
   return [...Array.from({ length: Math.min(allies, 3) }, (_, index) => column(index, false)), ...Array.from({ length: Math.min(enemies, 3) }, (_, index) => column(index, true))]
     .map(({ x, y, scale, extra }) => lifted({ x: width * x, y: floor * y, size: size * scale, hitWidth: Math.max(MIN_HIT, size * scale * .80), ...extra },
@@ -218,6 +219,28 @@ export function insideShift(left, right, fieldLeft, fieldRight, margin = 4) {
 export function drawnPart(words, block, cuts) {
   if (!cuts) return { left: words.left, top: words.top, right: words.right, bottom: words.bottom };
   return { left: Math.max(words.left, block.left), top: words.top, right: Math.min(words.right, block.right), bottom: words.bottom };
+}
+
+// Where a back row's order place stands on a short field (#1430): its number's disc (`disc`, its box) beside its figure's
+// head, not over it, where three columns leave the figure some 17 px between its head and its name. Down, its middle at
+// the head's height (`figure.head`), never above the field's top. Across, 2 px past its own hit box (`figure.left`,
+// `figure.right`) on the side it faces (`facing`, 1 right, -1 left), if the disc and 2 px either side fit before any
+// other hit box or plaque (`others`) at its height; else the other side (docs/art/storyboards/movement.md, "The
+// formation on a short field"). The move, `{ dx, dy }`.
+/**
+ * @param {{ left: number, top: number, right: number, bottom: number }} disc
+ * @param {{ left: number, right: number, head: number }} figure
+ * @param {number} facing
+ * @param {{ left: number, top: number, right: number, bottom: number }[]} others
+ * @param {{ top: number }} field
+ */
+export function besideHead(disc, figure, facing, others, field, margin = 2) {
+  const width = disc.right - disc.left, height = disc.bottom - disc.top;
+  const top = Math.max(field.top, figure.head - height / 2), bottom = top + height;
+  const at = side => side > 0 ? figure.right + margin : figure.left - margin - width;
+  const fits = left => !others.some(other => other.top < bottom && other.bottom > top && other.left < left + width + margin && other.right > left - margin);
+  const left = fits(at(facing)) ? at(facing) : at(-facing);
+  return { dx: left - disc.left, dy: top - disc.top };
 }
 
 // Where to move a plaque over a creature (`plaque`: its chips' box, `left`, `top`, `right`, `bottom`, already inside the

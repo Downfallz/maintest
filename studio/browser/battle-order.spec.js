@@ -150,6 +150,14 @@ test('on a short field the order\'s places stand apart and leave the back row\'s
     const nearest = creatures.reduce((best, other) => Math.abs(other.x - middle) < Math.abs(best.x - middle) ? other : best);
     expect(nearest.id, `creature ${one.id}'s place nearer it than any other`).toBe(one.id);
   }
+  const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
+  for (const one of creatures) expect(Math.max(one.place.right - one.place.left, one.place.bottom - one.place.top), `creature ${one.id}'s place a disc`).toBeLessThanOrEqual(28);
+  // Beside its head on the side it faces, 2 px past its own hit box, its middle at the head's height (field px, ± 2).
+  const discs = Object.fromEntries(['3', '6'].map(id => { const { place } = creatures.find(one => one.id === id);
+    return [id, [place.left - field.left, place.top - field.top].map(Math.round)]; }));
+  expect(Math.abs(discs['3'][0] - 175), `creature 3's disc at x ${discs['3'][0]}`).toBeLessThanOrEqual(2);
+  expect(Math.abs(discs['6'][0] - 367), `creature 6's disc at x ${discs['6'][0]}`).toBeLessThanOrEqual(2);
+  for (const id of ['3', '6']) expect(Math.abs(discs[id][1] - 3), `creature ${id}'s disc at y ${discs[id][1]}`).toBeLessThanOrEqual(2);
   // The back row's figure is seen whole between its head and its name: its place stands beside it, not on it.
   for (const id of ['3', '6']) {
     const one = creatures.find(other => other.id === id);
