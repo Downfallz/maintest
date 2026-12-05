@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NAME_ROOM, isPortrait, placements, drawnNameRooms, strikeApproach, calloutSpot, insideShift, plaqueClearance, crestSpot, CREST_FLOOR, rimColumn, textureAt } from './battle-layout.js';
+import { NAME_ROOM, isPortrait, placements, drawnNameRooms, strikeApproach, calloutSpot, insideShift, drawnPart, plaqueClearance, crestSpot, CREST_FLOOR, rimColumn, textureAt } from './battle-layout.js';
 
 const sizes = { phone: [390, 760], phoneLandscape: [844, 300], narrow: [320, 480], desktop: [1440, 850], short: [720, 420] };
 
@@ -386,4 +386,14 @@ test('a mutation\'s crest the receipt pushes onto its own name shrinks to fit ov
   assert.equal(crestSpot(home, crest, .6, field, 90, { own, others: [] }).scale, .6);
   // With room, it keeps its size.
   assert.equal(crestSpot({ ...home, y: 300, head: 220 }, crest, 1, field, 70, { own: { ...own, top: 280 } }).scale, 1);
+});
+
+// #1435: a back row's long name is cut to its room with an ellipsis; its words' range still spans the whole text. What
+// the plaques and the crests clear is what is drawn: across, the words inside the part's own box when the part cuts.
+test('a part that cuts its words is drawn only inside its own box across, and a part that lets them spill is drawn whole', () => {
+  const words = { left: 40, top: 120, right: 260, bottom: 135 }, block = { left: 95, top: 118, right: 207, bottom: 137 };
+  assert.deepEqual(drawnPart(words, block, true), { left: 95, top: 120, right: 207, bottom: 135 });
+  assert.deepEqual(drawnPart(words, block, false), words, 'stats wider than their caption are drawn past it');
+  const short = { left: 120, top: 120, right: 180, bottom: 135 };
+  assert.deepEqual(drawnPart(short, block, true), short, 'words that fit: their own box');
 });

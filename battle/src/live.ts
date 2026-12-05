@@ -27,7 +27,7 @@ import { BattleAudio, soundControl } from './audio';
 import { mutationScene } from './mutation-scene';
 import { BattleScene } from './scene';
 import type { SceneFrame } from './types';
-import { insideShift, plaqueClearance } from '../../table/battle-layout.js';
+import { drawnPart, insideShift, plaqueClearance } from '../../table/battle-layout.js';
 import { creatureButton, placeHitTargets, renewCaption, speakCreature } from './targets';
 import { bootScene, renderSize } from './boot';
 import { windowFamily } from './windows';
@@ -852,14 +852,16 @@ function effectChips(node: HTMLElement, chips: EffectChip[]) {
 
 // What a creature's caption draws, part by part: its name, its badges, its health, its stats, each the box of its words
 // or marks. A name or a row of badges is a block as wide as the creature's column, its words centred in it, and one box
-// around the whole caption would claim its empty corners; what only a reader hears (`.unseen`) draws nothing.
+// around the whole caption would claim its empty corners; what only a reader hears (`.unseen`) draws nothing. A name cut
+// to its room draws only inside its own box: its words' range spans the whole text (#1435).
 function captionParts(node: HTMLElement) {
-  const range = document.createRange();
   // A health track draws its bar, not words: its own box.
-  return [...node.querySelectorAll<HTMLElement>('.caption > :not(.unseen)')].map(part => {
-    if (part.matches('.health-track')) return part.getBoundingClientRect();
-    range.selectNodeContents(part); return range.getBoundingClientRect(); })
-    .filter(box => box.width && box.height).map(box => ({ left: box.left, top: box.top, right: box.right, bottom: box.bottom }));
+  return [...node.querySelectorAll<HTMLElement>('.caption > :not(.unseen)')].map(part => part.matches('.health-track') ? part.getBoundingClientRect() : drawnWords(part))
+    .filter(box => box.right > box.left && box.bottom > box.top).map(box => ({ left: box.left, top: box.top, right: box.right, bottom: box.bottom }));
+}
+function drawnWords(part: HTMLElement) {
+  const range = document.createRange(); range.selectNodeContents(part);
+  return drawnPart(range.getBoundingClientRect(), part.getBoundingClientRect(), getComputedStyle(part).overflowX !== 'visible');
 }
 
 // A plaque over a creature at the field's edge (a round's end at 320 px, #1313) is shifted sideways, the least that keeps
@@ -1105,12 +1107,11 @@ scene.readCaptions = () => {
     top: box.top - field.top, right: box.right - field.left, bottom: box.bottom - field.top });
   const captions = Object.fromEntries([...nodes].map(([id, node]) => [id, captionParts(node).map(inField)]));
   // A name is read even while a crest hides it (opacity keeps its box): its words' box, the same whether it shows.
-  const range = document.createRange();
   const names = Object.fromEntries([...nodes].flatMap(([id, node]) => {
     const name = node.querySelector<HTMLElement>('.caption > .creature-name');
     if (!name) return [];
-    range.selectNodeContents(name); const box = range.getBoundingClientRect();
-    return box.width && box.height ? [[id, inField(box)]] : [];
+    const box = drawnWords(name);
+    return box.right > box.left && box.bottom > box.top ? [[id, inField(box)]] : [];
   }));
   return { captions, names };
 };

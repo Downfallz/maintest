@@ -207,6 +207,19 @@ export function insideShift(left, right, fieldLeft, fieldRight, margin = 4) {
   return 0;
 }
 
+// What a part of a caption draws (#1435): its words' box (`words`, a range around them), but where the part cuts what
+// overflows it (`cuts`: a back row's name cut to its room with an ellipsis), only the share inside its own box
+// (`block`) across. A part that lets its words spill (the stats, wider than the caption) is drawn whole.
+/**
+ * @param {{ left: number, top: number, right: number, bottom: number }} words
+ * @param {{ left: number, right: number }} block
+ * @param {boolean} cuts
+ */
+export function drawnPart(words, block, cuts) {
+  if (!cuts) return { left: words.left, top: words.top, right: words.right, bottom: words.bottom };
+  return { left: Math.max(words.left, block.left), top: words.top, right: Math.min(words.right, block.right), bottom: words.bottom };
+}
+
 // Where to move a plaque over a creature (`plaque`: its chips' box, `left`, `top`, `right`, `bottom`, already inside the
 // field) so it covers no other creature's caption (`captions`: what their names, badges, health and stats draw), with
 // `margin` px to spare: the least move, `{ dx, dy }`. On a short stage the row above hangs its captions where this
