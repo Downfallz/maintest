@@ -290,6 +290,26 @@ export function plaquesApart(plaques, field, margin = 2) {
   return moved.map(dx => Math.abs(dx) < 1e-9 ? 0 : dx);
 }
 
+// Which plaques still lie on each other (`[i, j]`, `i < j`), each moved across by `moved` (`plaquesApart`): nearer than
+// `margin` px across and down. Where the row is wider than the field allows, as an order's six places at 568 by 320 in
+// a wider font, the page narrows them (#1416).
+/**
+ * @param {{ left: number, top: number, right: number, bottom: number }[]} plaques
+ * @param {number[]} [moved]
+ * @param {number} [margin]
+ * @returns {[number, number][]}
+ */
+export function plaquesTouching(plaques, moved = [], margin = 2) {
+  const at = plaques.map((plaque, i) => ({ ...plaque, left: plaque.left + (moved[i] ?? 0), right: plaque.right + (moved[i] ?? 0) }));
+  /** @type {[number, number][]} */
+  const pairs = [];
+  for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) {
+    const a = at[i], b = at[j];
+    if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > -margin + 1e-6 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -margin) pairs.push([i, j]);
+  }
+  return pairs;
+}
+
 // Where a mutation's crest stands over its creature (`home`, with its `head`, the picture's opaque top at rest): its
 // pointer's tip 4 px over the head, centred on the creature, whole inside the field (`field`, `width` and `height`) and
 // under the receipt that floats over the field's top (`inset`). `crest` is its size at scale 1, pointer included, and

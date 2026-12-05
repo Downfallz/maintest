@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NAME_ROOM, isPortrait, placements, drawnNameRooms, strikeApproach, calloutSpot, insideShift, plaqueClearance, plaquesApart, crestSpot, rimColumn, textureAt } from './battle-layout.js';
+import { NAME_ROOM, isPortrait, placements, drawnNameRooms, strikeApproach, calloutSpot, insideShift, plaqueClearance, plaquesApart, plaquesTouching, crestSpot, rimColumn, textureAt } from './battle-layout.js';
 
 const sizes = { phone: [390, 760], phoneLandscape: [844, 300], narrow: [320, 480], desktop: [1440, 850], short: [720, 420] };
 
@@ -420,4 +420,18 @@ test('three plaques in a row part from the middle out, each kept 2 px from the n
   const lefts = [100, 150, 200].map((left, i) => left + moved[i]);
   assert.ok(lefts[1] - (lefts[0] + 60) >= 1.9 && lefts[2] - (lefts[1] + 60) >= 1.9, `apart: ${moved}`);
   assert.ok(Math.abs(moved[1]) < .5, `the middle one stays, its neighbours part from it: ${moved}`);
+});
+
+// #1416: in the runner's DejaVu Sans the six places of an order (92 to 102 px) do not fit in 568 px, even moved apart.
+// Where two still touch, the page shows each place's disc alone (`data-places="disc"`): the owner's choice.
+test('two plaques still on each other once moved apart are named, so the page can narrow them', () => {
+  const field = { left: 0, right: 568 }, at = (left, width) => ({ left, top: 0, right: left + width, bottom: 30, anchor: left + width / 2 });
+  const fits = [at(8, 86), at(103, 96), at(187, 86)];
+  assert.deepEqual(plaquesTouching(fits, plaquesApart(fits, field)), []);
+  const wide = [at(4, 102), at(60, 102), at(116, 102)];
+  // Three 102 px plaques over 112 px of creatures: as far apart as their quarters allow, two still touch.
+  assert.deepEqual(plaquesTouching(wide, plaquesApart(wide, field)), [[0, 1]]);
+  // Unmoved, and nearer than the margin across and down.
+  assert.deepEqual(plaquesTouching([at(0, 50), at(51, 50)]), [[0, 1]]);
+  assert.deepEqual(plaquesTouching([at(0, 50), { ...at(51, 50), top: 40, bottom: 60 }]), []);
 });

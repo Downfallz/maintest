@@ -284,7 +284,8 @@ for (const [width, height] of [[390, 520], [320, 480], [844, 390], [568, 320], [
   expect(covered).toEqual([]);
   // Nor on its own caption: the plaque stands over its own name.
   for (const one of creatures) for (const chip of one.chips) expect(one.parts.filter(part => read(chip, part, 1.5)), `creature ${one.id}`).toEqual([]);
-  // Nor on another creature's plaque (#1416): the plaques of a side are laid out together.
+  // Nor on another creature's plaque (#1416): a guard, since no round's end plaque moves apart at these sizes today
+  // (battle-order.spec.js holds the move).
   const stacked = creatures.flatMap(one => creatures.filter(other => other.id > one.id)
     .filter(other => one.chips.some(chip => other.chips.some(theirs => read(chip, theirs, 1.5)))).map(other => `${one.id} and ${other.id}`));
   expect(stacked, 'plaques apart').toEqual([]);

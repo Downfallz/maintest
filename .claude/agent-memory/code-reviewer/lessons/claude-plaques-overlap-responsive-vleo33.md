@@ -1,0 +1,2 @@
+- This sandbox resolves `system-ui`/`sans-serif` to Inter; the CI runner (ubuntu-latest) draws DejaVu Sans, wider. A layout spec with a few px of slack measured here can go red on CI: rerun it with a fonts.conf that rejects `*Inter*` and maps system-ui/sans-serif to DejaVu Sans (`FONTCONFIG_FILE=...`). #1416's 568 by 320 order spec passed on Inter and failed on DejaVu (d34915d).
+- Two shifts computed in halves and each `Math.round`ed can lose 1 px of a gap: hold the spec's tolerance against the rounding the rule allows (#1416, spec 1.5 vs storyboard's 2 ± 1).
