@@ -79,7 +79,7 @@ const LESSONS = [
   },
   {
     issue: '#1423, a fit measured in the session\'s font says nothing of the runner\'s, DejaVu Sans',
-    words: /fit or overlap check is measured in the runner's font too.*?DejaVu Sans/,
+    words: /fit or overlap check is measured in CI's font.*?forces DejaVu Sans on the text it measures/,
     paths: [
       'table/table.css',
       'table/battle.css',
