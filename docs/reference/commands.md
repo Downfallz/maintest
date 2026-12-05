@@ -596,6 +596,9 @@ The seat's view says the lesson under `practice.tutorial`:
 - The table's files are read once, sent compressed with an ETag and answered 304 when unchanged, pages and
   scripts revalidated on every load and pictures kept a day, and the service worker every page registers keeps
   one page, `/offline.html`, shown when a page cannot be loaded at all (ADR 0166), with `/offline.js`, which draws its plate (ADR 0200), and the rulebook (ADR 0191).
+- On a host that signs players in, `/` and `/lobby` say who is signed in before any script: `<html data-session="in">`
+  for a session this host signed and not past its lifetime, `"out"` otherwise, read with no store read and no renewal;
+  one copy for each, with its own ETag, sent `Vary: Accept-Encoding, Cookie` and `Cache-Control: no-cache, private` (ADR 0209).
 - `/rules` is the official rulebook (ADR 0188), open to anyone: `rules.html` reads `table/rules.json` and draws its
   contents, every part and section, the concept cards and What changed. `/rules#<id>` opens a section, a part, an
   id `rules/moved.json` redirects, or a concept card's section, at the top of the screen; the filter keeps the

@@ -126,6 +126,86 @@ public sealed class TableFilesCachingTests : IDisposable
         Header(after, "ETag").ShouldNotBe(Header(before, "ETag"));
     }
 
+    [Fact]
+    public void The_lobby_is_stamped_with_who_is_signed_in_in_its_html_element()
+    {
+        var files = Files;
+
+        Text(files.Get("/lobby", null, null, SessionMark.In)).ShouldContain("<html data-session=\"in\"");
+        Text(files.Get("/lobby", null, null, SessionMark.Out)).ShouldContain("<html data-session=\"out\"");
+    }
+
+    [Fact]
+    public void A_lobby_asked_without_a_mark_is_the_one_copy_of_today()
+    {
+        var answer = Files.Get("/lobby", null, null);
+
+        Text(answer).ShouldNotContain("data-session");
+        Header(answer, "Vary").ShouldBe("Accept-Encoding");
+        Header(answer, "Cache-Control").ShouldBe(TableFiles.RevalidatedCache);
+    }
+
+    [Fact]
+    public void Each_mark_has_its_own_tag_and_a_304_never_crosses_them()
+    {
+        var files = Files;
+        var signedIn = files.Get("/lobby", null, "br", SessionMark.In);
+        var signedOut = files.Get("/lobby", null, "br", SessionMark.Out);
+
+        Header(signedIn, "ETag").ShouldNotBe(Header(signedOut, "ETag"));
+        files.Get("/lobby", Header(signedIn, "ETag"), "br", SessionMark.Out).Status.ShouldBe(200);
+        files.Get("/lobby", Header(signedOut, "ETag"), "br", SessionMark.In).Status.ShouldBe(200);
+        files.Get("/lobby", Header(signedOut, "ETag"), "br", SessionMark.Out).Status.ShouldBe(304);
+        files.Get("/lobby", Header(signedOut, "ETag"), null, SessionMark.Out).Status.ShouldBe(304, "the same copy, whatever it was sent in");
+    }
+
+    [Theory]
+    [InlineData(SessionMark.In)]
+    [InlineData(SessionMark.Out)]
+    internal void A_marked_lobby_varies_by_cookie_and_is_kept_by_the_browser_alone(SessionMark mark)
+    {
+        var answer = Files.Get("/lobby", null, null, mark);
+
+        Header(answer, "Vary").ShouldBe("Accept-Encoding, Cookie");
+        Header(answer, "Cache-Control").ShouldBe(TableFiles.PrivateRevalidatedCache);
+    }
+
+    [Theory]
+    [InlineData(SessionMark.In)]
+    [InlineData(SessionMark.Out)]
+    internal void A_304_of_a_marked_lobby_says_it_varies_by_cookie_too(SessionMark mark)
+    {
+        var files = Files;
+        var tag = Header(files.Get("/lobby", null, null, mark), "ETag");
+
+        var again = files.Get("/lobby", tag, null, mark);
+
+        again.Status.ShouldBe(304);
+        Header(again, "Vary").ShouldBe("Accept-Encoding, Cookie");
+        Header(again, "Cache-Control").ShouldBe(TableFiles.PrivateRevalidatedCache);
+    }
+
+    [Theory]
+    [InlineData("/rules", SessionMark.In)]
+    [InlineData("/rules", SessionMark.Out)]
+    [InlineData("/battle", SessionMark.In)]
+    [InlineData("/lobby.js", SessionMark.In)]
+    [InlineData("/icon-192.png", SessionMark.Out)]
+    internal void Every_other_file_keeps_its_one_copy_whatever_the_mark(string route, SessionMark mark)
+    {
+        var files = Files;
+        var plain = files.Get(route, null, null);
+
+        var marked = files.Get(route, null, null, mark);
+
+        marked.Body.ShouldBe(plain.Body);
+        Header(marked, "ETag").ShouldBe(Header(plain, "ETag"));
+        Header(marked, "Vary").ShouldBe("Accept-Encoding");
+        Header(marked, "Cache-Control").ShouldBe(Header(plain, "Cache-Control"));
+    }
+
+    private static string Text(DownfallArena.Cli.Studio.StudioResponse response) => Encoding.UTF8.GetString(response.Body);
+
     private static byte[] Decompressed(byte[] body, string encoding)
     {
         using var input = new MemoryStream(body);
