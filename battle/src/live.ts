@@ -357,9 +357,9 @@ function status(state: string, detail?: string) {
     $('retry').hidden = false;
   } else if (!view) {
     // A recording has no seat to name: it keeps the words it had.
-    const words = replayOf(location.search) ? { title: 'Opening your board', detail: 'The game is verifying this seat and loading its current board.' }
-      : practiceOf(location.search) ? PRACTICE_WORDS
-      : loadingWords({ seat: selected?.seat ?? null, held: selected ? heldAt(selected.table.id) : [], table: selected?.table ?? null });
+    let words = loadingWords({ seat: selected?.seat ?? null, held: selected ? heldAt(selected.table.id) : [], table: selected?.table ?? null });
+    if (replayOf(location.search)) words = { title: 'Opening your board', detail: 'The game is verifying this seat and loading its current board.' };
+    else if (practiceOf(location.search)) words = PRACTICE_WORDS;
     // The link lost before the board: the card says so over the seat line, which still holds.
     opening(state === 'stale' ? { title: 'Waiting for the connection', detail: words.detail } : words);
     $('retry').hidden = state !== 'stale';

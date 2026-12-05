@@ -824,7 +824,7 @@ once the card leaves. The card leaves at once when the board stands, as it alway
 
 - **Focus**: does not move. The card takes none; `Lobby` is in the reading order after the field's title and before
   the dock. On `Try again` or the seat choice, the focus stays where it was, as today.
-- **Names**: the mark `◈` stays `aria-hidden`. The card is `role="status"` in the HTML, so its first words are read as
+- **Names**: the mark `◈` stays `aria-hidden`. The card is `aria-live="polite"` in the HTML (a live region without `role="status"`, which Sonar asks as `<output>`), so its first words are read as
   the page's content and a change, the others named or a connection's state, is told once without moving the focus
   ([A status told without moving the focus](../ux-craft.md#a-status-told-without-moving-the-focus)).
 - **Announced**: `Opening your battle with Rook` when the host answers; `#connection` says its own states, as today.

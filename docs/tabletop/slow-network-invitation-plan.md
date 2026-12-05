@@ -119,7 +119,7 @@ seen after signing in (#973, point 3).
    function's Node test (one seat, a bot, a 2v2, a seat with no name yet), a battle browser spec on the loading
    card, the bundle rebuilt. The walk from `/j/<code>` to the board on the slow profile.
 
-   *Built (2026-12-05)*: `#loading` is shown in `table/battle.html`, `role="status"`, and stays until the board stands
+   *Built (2026-12-05)*: `#loading` is shown in `table/battle.html`, a polite live region, and stays until the board stands
    and the scene is ready. Its words come from `table/battle-loading.js` (`firstWords`, `loadingWords`,
    `seatOfAddress`): an inline script after the card writes the seat line from the address before any module ("You play
    Player 2."), and `battle-loading.test.js` holds it to the module. Once the resume answer names the table, the title

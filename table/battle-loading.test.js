@@ -18,6 +18,7 @@ test('no seat is read from an address with both seats, none, or one the battle d
   assert.equal(seatOfAddress('?table=t1'), null);
   assert.equal(seatOfAddress(''), null);
   assert.equal(seatOfAddress('?table=t1&seat=dealer'), null);
+  assert.equal(seatOfAddress('?table=t1&seat=constructor'), null);
   // A recording and a practice say their own words.
   assert.equal(seatOfAddress('?replay=r1&seat=player2'), null);
   assert.equal(seatOfAddress('?scenario=sc-one&player2=key'), null);
@@ -93,7 +94,7 @@ test('the first paint shows the card with the seat the address names, a practice
 });
 
 test('battle.html\'s first paint says what the module says, before any module arrives', () => {
-  for (const search of ['?player2=key&table=t1', '?player1=key', '?table=t1&seat=player2', '?table=t1', '', '?player1=a&player2=b', '?replay=r1&seat=player2', '?scenario=sc-one', '?scenario=sc-one&player2=key']) {
+  for (const search of ['?player2=key&table=t1', '?player1=key', '?table=t1&seat=player2', '?table=t1', '', '?player1=a&player2=b', '?replay=r1&seat=player2', '?scenario=sc-one', '?scenario=sc-one&player2=key', '?table=t1&seat=constructor', '?table=t1&seat=dealer']) {
     const painted = firstPaint(search), said = firstWords(search);
     assert.equal(painted.hidden, said.hidden, search);
     if (!said.hidden) assert.deepEqual([painted.title, painted.detail], [said.title, said.detail], search);

@@ -28,7 +28,8 @@ function watchInPage() {
   const look = () => {
     const card = document.getElementById('loading');
     const words = card?.checkVisibility() ? `${document.getElementById('load-title')?.textContent} | ${document.getElementById('load-detail')?.textContent}` : '';
-    const play = location.pathname === '/play' ? ((document.getElementById('phase')?.checkVisibility() ? document.getElementById('phase').textContent : '')) : '';
+    const phase = document.getElementById('phase');
+    const play = location.pathname === '/play' && phase?.checkVisibility() ? phase.textContent : '';
     const ready = document.getElementById('battle')?.dataset.ready === 'true';
     const now = `${location.pathname} ${words} ${play} ${ready}`;
     if (now !== last) { globalThis.__arrivalSeen?.({ at: Math.round(performance.timeOrigin + performance.now()), path: location.pathname, card: words || null, play: play || null, ready }); last = now; }
@@ -70,7 +71,7 @@ async function oneRun(browser, set, run, out) {
     const pressed = Date.now();
     const shots = [];
     for (let tries = 0; tries < 400; tries++) {
-      const last = moments.filter(one => one.path === '/battle').at(-1);
+      const last = moments.findLast(one => one.path === '/battle');
       // The first run is pictured: at each change of the card's words, and a second apart between them.
       if (run === 0 && out) {
         const key = `${last?.card}`;
@@ -83,14 +84,15 @@ async function oneRun(browser, set, run, out) {
       await page.waitForTimeout(100);
     }
     const battle = moments.filter(one => one.path === '/battle' && one.at >= pressed - 5000);
-    const at = test => { const found = battle.find(test); return found ? found.at - pressed : null; };
+    const at = test => { const found = battle.find(one => test(one)); return found ? found.at - pressed : null; };
+    const board = battle.find(one => one.ready && !one.card);
     return {
       play: [...new Set(moments.filter(one => one.path === '/play' && one.play).map(one => one.play))],
       cardSeenMs: at(one => one.card),
       seatNamedMs: at(one => /You play/.test(one.card ?? '')),
       inviterNamedMs: at(one => new RegExp(FRIEND).test(one.card ?? '')),
       boardMs: at(one => one.ready && !one.card),
-      linkToBoardMs: battle.find(one => one.ready && !one.card) ? battle.find(one => one.ready && !one.card).at - started : null,
+      linkToBoardMs: board ? board.at - started : null,
       cards: [...new Set(battle.map(one => one.card ?? '(no card)'))],
     };
   } finally {

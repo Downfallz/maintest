@@ -35,7 +35,7 @@
       <aside id="growth-receipt" class="motion-arrive" hidden aria-label="Mutations revealed"><span class="growth-receipt-mark" aria-hidden="true"></span><p class="growth-receipt-text"><strong>Mutations revealed</strong><span id="growth-receipt-summary"></span><span id="growth-receipt-next" hidden></span></p><button type="button" data-growth-open data-growth-mode="reveal" aria-describedby="growth-announcement">See</button><span id="growth-announcement" role="status"></span><button id="growth-dismiss" type="button">Continue</button></aside>
       <div id="actor-layer" role="group" aria-label="Inspect creatures"></div>
       
-      <div id="loading" role="status"><span class="loading-mark motion-breath" aria-hidden="true">◈</span><strong id="load-title">Opening your battle</strong><p id="load-detail"></p><div id="seat-choices"></div><button id="retry" type="button" hidden>Try again</button><a id="access-link" href="/">Lobby</a></div>
+      <div id="loading" aria-live="polite"><span class="loading-mark motion-breath" aria-hidden="true">◈</span><strong id="load-title">Opening your battle</strong><p id="load-detail"></p><div id="seat-choices"></div><button id="retry" type="button" hidden>Try again</button><a id="access-link" href="/">Lobby</a></div>
       <!-- The card's first words, before any module arrives (G3 of docs/tabletop/slow-network-invitation-plan.md): the
            seat the address names, a practice, or no card for a recording. The line starts empty, so no frame shows
            words the address contradicts. battle-loading.js says them again once the bundle runs; battle-loading.test.js holds these words
@@ -45,9 +45,10 @@
           const query = new URLSearchParams(location.search), say = (id, words) => { document.getElementById(id).textContent = words; };
           if (query.has('replay')) { document.getElementById('loading').hidden = true; return; }
           if (query.has('scenario')) { say('load-title', 'Opening the practice'); say('load-detail', 'Setting the board at the top of its round…'); return; }
-          const seats = ['player1', 'player2'].filter(seat => query.get(seat)), named = query.get('seat');
-          const seat = seats.length ? (seats.length === 1 ? seats[0] : null) : (['player1', 'player2'].includes(named) ? named : null);
-          say('load-detail', seat ? `You play ${seat === 'player1' ? 'Player 1' : 'Player 2'}.` : 'Verifying the seats saved in this browser…');
+          const names = { player1: 'Player 1', player2: 'Player 2' }, seats = Object.keys(names).filter(seat => query.get(seat));
+          let seat = seats.length === 1 ? seats[0] : null;
+          if (!seats.length && Object.hasOwn(names, query.get('seat') ?? '')) seat = query.get('seat');
+          say('load-detail', seat ? `You play ${names[seat]}.` : 'Verifying the seats saved in this browser…');
         })();
       </script>
     </section>
