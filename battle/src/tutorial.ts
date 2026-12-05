@@ -1,4 +1,4 @@
-import { coachCard, coachHint, finishedSeries, guestEnd, leavePath, leavingSkips, nextLesson, progressPath, tutorialBand, tutorialBrief, tutorialOf } from '../../table/battle-tutorial.js';
+import { coachCard, coachHint, finishedSeries, guestEnd, leavePath, resultLeave, leavingSkips, nextLesson, progressPath, tutorialBand, tutorialBrief, tutorialOf } from '../../table/battle-tutorial.js';
 import { iconElement } from '../../table/icons.js';
 import { NO_CONCEPTS, RULES_BOOK, loadConcepts } from '../../table/concepts.js';
 
@@ -176,7 +176,9 @@ export function tutorialControls(onChange: () => void, request: (path: string, o
    */
   const ending = () => {
     const lesson = tutorialOf(latest);
-    return lesson ? { again, done: lesson.done === true, eyebrow: `${tutorialBand(lesson).eyebrow} · COMPLETE`, last: Number.isInteger(lesson.of) && lesson.order >= lesson.of, finished: finishedSeries(lesson) } : null;
+    // A guest's way out is the way to keep its tutorials (#1298); the header's navigation marks a guest.
+    return lesson ? { again, done: lesson.done === true, eyebrow: `${tutorialBand(lesson).eyebrow} · COMPLETE`, finished: finishedSeries(lesson),
+      leave: resultLeave(lesson, { guest: document.body.dataset.guest === 'true' }) } : null;
   };
   // On the smallest phone the band's place in the series takes Restart's place in the header, and the card offers it (#728).
   el('coach-restart').addEventListener('click', () => el('practice-restart').click());

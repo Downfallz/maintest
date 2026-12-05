@@ -17,7 +17,8 @@ export function battleTargetState(model, id) {
 
 // What a creature's tag says while targets are chosen. A stun is the one condition only the tag shows, and
 // it decides a target as much as legality does, so it keeps the tag behind the state's mark; the border
-// and the spoken label still carry the state in full.
+// and the spoken label still carry the state in full. Held sideways under 620 px the tag is not drawn: the name
+// carries the mark, and the stun reads as its star on the badges (battle.css, #1418).
 export function battleTargetTag(state, creature) {
   if (!state) return null;
   if (!creature.isAlive) return { tag: state.label, spoken: `Defeated. ${state.spoken}` };

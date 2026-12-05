@@ -4,7 +4,7 @@ import { BattleHorizon } from './battle-horizon';
 import { BattleGround } from './ground';
 import { CritMark } from './crit-mark';
 import { RimCover } from './rim-cover';
-import { placements, strikeApproach } from '../../table/battle-layout.js';
+import { drawnNameRooms, placements, strikeApproach } from '../../table/battle-layout.js';
 import { CREATURE_ART, figureArt, figureGeometry, figureHead } from '../../table/battle-art.js';
 import { MOTION_SCALE, playbackRate } from '../../table/battle-timing.js';
 import { DEFEATED_ALPHA, WEIGHTS, blowWeight, breath, lossOf, punches, traumaOf } from '../../table/battle-motion.js';
@@ -410,10 +410,11 @@ export class BattleScene extends Phaser.Scene implements Restful {
     for (const figure of this.figures.values()) this.followCues(figure);
     // Each creature's head as its picture stands at home, for the words written over it: the crests here, and the
     // page's plaques (#1323, #1375).
-    const placed = positions.map((home, index) => {
+    // A back row's name keeps its room only where a drawn head beside it reaches the name (#1400).
+    const placed = drawnNameRooms(positions.map((home, index) => {
       const figure = this.figures.get(this.state.creatures[index].id)!;
       return { ...home, head: figureHead(figure.art, home, figure.scale) };
-    });
+    }));
     const homes = new Map(this.state.creatures.map((one, i) => [one.id, placed[i]]));
     this.upkeepMarkers.present(this.state.upkeep, homes, this.reduced);
     this.onLayout(placed);

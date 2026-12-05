@@ -69,28 +69,32 @@ public static class CatalogueProjection
             .OrderBy(type => type.Name, StringComparer.Ordinal)
             .Select(Mark)];
 
-    /// <summary>The set of effects is closed (ADR 0012), so each kind is marked here, as the combat rules name it.</summary>
-    private static readonly Dictionary<Type, (string Glyph, bool Harmful)> Marks = new()
+    /// <summary>
+    /// The set of effects is closed (ADR 0012), so each kind is marked here, as the combat rules name it. A condition
+    /// also gets its plaque's short word, the EN column of player-terminology.md's "Plaques" table (#1396): at 320 px
+    /// three of them side by side share the width of three creatures.
+    /// </summary>
+    private static readonly Dictionary<Type, (string Glyph, bool Harmful, string Plaque)> Marks = new()
     {
-        [typeof(Damage)] = ("♥", true),
-        [typeof(Heal)] = ("♥", false),
-        [typeof(Bleed)] = ("♥", true),
-        [typeof(Regeneration)] = ("♥", false),
-        [typeof(EnergyGain)] = ("ϟ", false),
-        [typeof(EnergyDrain)] = ("ϟ", true),
-        [typeof(EnergyRegeneration)] = ("ϟ", false),
-        [typeof(DefenseBuff)] = ("◇", false),
-        [typeof(DamageBuff)] = ("⚔", false),
-        [typeof(DefenseDebuff)] = ("◇", true),
-        [typeof(InitiativeBuff)] = ("↟", false),
-        [typeof(InitiativeDebuff)] = ("↟", true),
-        [typeof(Stun)] = ("⊘", true),
+        [typeof(Damage)] = ("♥", true, ""),
+        [typeof(Heal)] = ("♥", false, ""),
+        [typeof(Bleed)] = ("♥", true, "Bleed"),
+        [typeof(Regeneration)] = ("♥", false, "Regen"),
+        [typeof(EnergyGain)] = ("ϟ", false, ""),
+        [typeof(EnergyDrain)] = ("ϟ", true, ""),
+        [typeof(EnergyRegeneration)] = ("ϟ", false, "EN+"),
+        [typeof(DefenseBuff)] = ("◇", false, "Def+"),
+        [typeof(DamageBuff)] = ("⚔", false, "Dmg+"),
+        [typeof(DefenseDebuff)] = ("◇", true, "Def−"),
+        [typeof(InitiativeBuff)] = ("↟", false, "Init+"),
+        [typeof(InitiativeDebuff)] = ("↟", true, "Init−"),
+        [typeof(Stun)] = ("⊘", true, "Stun"),
     };
 
     private static EffectCue Mark(Type effect) =>
         Marks.TryGetValue(effect, out var mark)
-            ? new EffectCue(effect.Name, mark.Glyph, mark.Harmful)
-            : new EffectCue(effect.Name, string.Empty, Harmful: false);
+            ? new EffectCue(effect.Name, mark.Glyph, mark.Harmful, mark.Plaque)
+            : new EffectCue(effect.Name, string.Empty, Harmful: false, string.Empty);
 
     /// <summary>
     /// One package as its card. Ordered by level and then by id, which is the order a player reads a family

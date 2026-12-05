@@ -2317,6 +2317,9 @@ test('a guest\'s home features its next lesson, asks it to keep its tutorials, a
   await expect(page.locator('#account-menu summary')).toHaveAttribute('aria-label', 'Account: playing as a guest');
   await expect(page.locator('#account-name')).toHaveText('Guest');
   await expect(page.locator('#account-name')).toBeVisible();
+  // An account the guest already has keeps its own tutorials: the panel says so before any way in (#1299).
+  await expect(page.locator('#sign-in-loss')).toHaveText('Signing in to an account you already have loses these tutorials.');
+  await expect(page.locator('#sign-in-loss')).toBeVisible();
   expect(state.privateReads).toEqual([]);
   // What a guest's page may ask: what GuestRoutes lets a guest call (ADR 0207), and the reads the page makes on load,
   // before /api/me has said who is signed in, which the host refuses a guest once and are not asked again.
@@ -2324,6 +2327,21 @@ test('a guest\'s home features its next lesson, asks it to keep its tutorials, a
   const onLoad = ['/api/lobby', '/api/lobby/page/open/1', '/api/lobby/negotiate', '/api/lobby/events', '/api/feedback'];
   expect(state.requested.filter(path => path.startsWith('/api/') && !allowed(path) && !onLoad.includes(path))).toEqual([]);
   for (const path of onLoad) expect(state.requested.filter(one => one === path).length, path).toBeLessThanOrEqual(1);
+});
+
+test('a guest back from Discord or Microsoft as an account is told its tutorials are kept, once (#1299)', async ({ page }) => {
+  const state = await home(page, { account: guest, tutorials: guestSeries(true) });
+  await expect(page.locator('#sign-in-panel')).toHaveAttribute('data-door', 'guest');
+
+  // A provider's return page sends the tab back to a home loaded afresh, now signed in as the account the guest became.
+  state.account = { id: guest.id, username: 'Bastien' };
+  await page.goto('/table/lobby.html');
+  await expect(page.locator('#lobby-status')).toHaveText('Signed in as Bastien. Your tutorials are kept.');
+  await expect(page.locator('#sign-in-loss')).toBeHidden();
+
+  await page.reload();
+  await expect(page.locator('#sign-in-panel')).toBeHidden();
+  await expect(page.locator('#lobby-status')).not.toContainText('Signed in as');
 });
 
 test('a guest signing out is asked first, the safe answer focused, and lands on the plain door with no goodbye', async ({ page }) => {

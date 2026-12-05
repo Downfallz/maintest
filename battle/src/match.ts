@@ -131,7 +131,7 @@ async function playAgain(plan: NonNullable<Rematch>) {
  * complete, and Play again and Leave the tutorial take the places of Rematch and Lobby.
  */
 export function matchControls(controller: Controller, beforeOpen: () => void, rematch: () => Rematch = () => null,
-  cues: () => Parameters<typeof resultCardElement>[1] = () => [], tutorial: () => { again: () => void; done: boolean; eyebrow: string; last: boolean; finished: boolean } | null = () => null) {
+  cues: () => Parameters<typeof resultCardElement>[1] = () => [], tutorial: () => { again: () => void; done: boolean; eyebrow: string; finished: boolean; leave: { label: string; link: string; filled: boolean; line: string | null } } | null = () => null) {
   const result = el<HTMLDialogElement>('match-dialog'), concede = el<HTMLDialogElement>('concede-dialog');
   // The result opens on the ground the last blow left, above the verdict (S11); the painting loads when it opens.
   wearResultHead(document);
@@ -158,11 +158,17 @@ export function matchControls(controller: Controller, beforeOpen: () => void, re
     result.dataset.tutorial = String(Boolean(lesson));
     el('match-again').hidden = !lesson; el('match-leave').hidden = !lesson; el('match-lobby').hidden = Boolean(lesson);
     // The last tutorial done: Leave the tutorial, to the lobby, is the filled way on (UX8), and the result says the
-    // series is finished only when the host lists every other tutorial done.
-    const lastDone = Boolean(lesson?.done && lesson.last), finished = Boolean(lastDone && lesson?.finished);
+    // series is finished only when the host lists every other tutorial done. A guest's way on is the way to keep its
+    // tutorials, in Leave's place, with the line that says why (#1298).
+    const leave = lesson?.leave, filled = Boolean(leave?.filled), finished = Boolean(filled && lesson?.done && lesson.finished);
     text('match-series', finished ? 'You finished every tutorial.' : '');
     el('match-series').hidden = !finished;
-    el('match-leave').classList.toggle('primary', lastDone); el('match-again').classList.toggle('primary', !lastDone);
+    text('match-keep', leave?.line ?? '');
+    el('match-keep').hidden = !leave?.line;
+    const leaveLink = el<HTMLAnchorElement>('match-leave');
+    text('match-leave', leave?.label ?? 'Leave the tutorial');
+    leaveLink.href = leave?.link ?? '/';
+    leaveLink.classList.toggle('primary', filled); el('match-again').classList.toggle('primary', !filled);
     el<HTMLButtonElement>('match-again').disabled = model.busy;
     return lesson;
   }

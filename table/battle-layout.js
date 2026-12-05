@@ -19,21 +19,35 @@ export function isPortrait(width, height) {
   return width < 620 && height > width * .65;
 }
 
-// A back row's name hangs under its figure at its own width, whatever the field: the roster's longest, `Creature 3`
-// in the display face at 16 px with its .5 px tracking, is 72 px, a pixel to spare each side (`NAME_HALF`, #1400).
-// The flank figure in front of it, .11 of the width aside and .31 of the floor below, may grow over that name only
-// where it stands clear of it below. On a short, narrow field (a sheet docked under a tablet's field, 700 by 300) both
-// failed, and the names lay on the figures beside them (#1376): there the figures keep to the size that clears the
-// name across. A longer name is drawn no wider than that room (`nameRoom`).
-// The landscape formation: x and y as parts of the width and the floor, and the scale of the figure. Allies first.
-const FORMATION = [[.36, .90, 1], [.12, .78, .84], [.23, .47, .76], [.64, .90, 1], [.88, .78, .84], [.77, .47, .76]];
-const [, [flankX, flankY, flankScale], [backX, backY]] = FORMATION;
-const NAME_HALF = 37, DRAWN = .80, FLANK = { aside: backX - flankX, below: flankY - backY, scale: flankScale };
-function formationRoom(width, floor) {
-  const across = (width * FLANK.aside - NAME_HALF) * 2 / (DRAWN * FLANK.scale);
+// A back row's name hangs under its figure. The flank figure in front of it, .11 of the width aside and .31 of the floor
+// below, may grow over that name only where it stands clear of it below. On a short, narrow stage (a sheet docked under
+// a tablet's field, 700 by 300) both failed, and the names lay on the figures beside them (#1376): there the figures
+// keep to the size that clears a name about 70 px wide across. A longer name (a long creature name, a French one) would
+// still reach the flank figure (#1400): wherever the flank figure does not stand clear below, the back row's name is
+// given the room the figures beside it leave it across (`nameRoom`: 112 px at 568 by 320, about 88 at 700 by 300),
+// and the page cuts it there (`--name-room`, battle.css). The layout's figure is a box `size` tall, higher than most
+// art: the scene keeps the room only where a drawn head reaches the name (`drawnNameRooms`).
+// The landscape formation: x and y as parts of the width and the floor, and the scale of the figure. Allies first; an
+// opponent stands at 1 - x.
+const WEDGE = [[.36, .90, 1], [.12, .78, .84], [.23, .47, .76]];
+// A short field (a floor of SHORT_FLOOR or less: a phone held sideways, 568 by 320, leaves 144 px) has no room for the
+// wedge: a back row's caption, about 73 px under its foot, reached the field's top, and its plaque lay on its own name
+// (#1410). Each side opens into three columns instead, the back row low enough that its tallest plaque, an order's
+// place, stands over its name; the back row's and the flank's badges keep one row (`badgesRow`, battle.css)
+// (docs/art/storyboards/movement.md, "The formation on a short field").
+const COLUMNS = [[.405, .96, 1], [.09, .72, .84], [.265, .61, .76]];
+export const SHORT_FLOOR = 120;
+export const NAME_ROOM = 70;
+const NAME_HALF = NAME_ROOM / 2, DRAWN = .80;
+function formationRoom(width, floor, [[frontX, , frontScale], [flankX, flankY, flankScale], [backX, backY]]) {
+  const flank = { aside: backX - flankX, below: flankY - backY, scale: flankScale };
+  const across = (width * flank.aside - NAME_HALF) * 2 / (DRAWN * flank.scale);
   // A lift of a quarter of its size at most (`lifted`) raises the flank's head that much nearer the name.
-  const below = (floor * FLANK.below - CAPTION) / (FLANK.scale + .24);
-  return Math.max(across, below);
+  const below = (floor * flank.below - CAPTION) / (flank.scale + .24);
+  // The room across a back row's name, centred on its figure, between the drawn edges of the figures either side of
+  // it: the flank's and the front's. In the wedge the flank's is the nearer; in the columns, the front's.
+  const room = size => 2 * Math.min(width * flank.aside - DRAWN * flank.scale * size / 2, width * (frontX - backX) - DRAWN * frontScale * size / 2);
+  return { size: Math.max(across, below), below, room };
 }
 
 export function placements(width, height, allies = 3, enemies = 3, portrait = isPortrait(width, height)) {
@@ -48,20 +62,39 @@ export function placements(width, height, allies = 3, enemies = 3, portrait = is
     // Allies rise only into the gap above them, never over the enemies' captions; enemies only into the sky.
     return [...row(floor * .95, allies, floor * .5 - size - CAPTION), ...row(floor * .45, enemies, floor * .45 - size)];
   }
-  const size = Math.min(width * .205, floor * .58, formationRoom(width, floor));
-  const room = nameRoom(width, floor, size);
-  return [...FORMATION.slice(0, allies), ...FORMATION.slice(3, 3 + enemies)]
-    .map(([x, y, scale]) => lifted({ x: width * x, y: floor * y, size: size * scale, hitWidth: Math.max(MIN_HIT, size * scale * .80),
-      ...(y === backY && room !== null ? { nameRoom: room } : {}) }, floor * y - size * scale));
+  const short = floor <= SHORT_FLOOR, side = short ? COLUMNS : WEDGE;
+  const room = formationRoom(width, floor, side);
+  const size = Math.min(width * .205, floor * .58, room.size);
+  // Where the flank figure's head rises past the back row's name, the name keeps to the room across.
+  const named = size > room.below ? { nameRoom: room.room(size) } : {};
+  const column = (index, enemy) => {
+    const [x, y, scale] = side[index];
+    return { x: enemy ? 1 - x : x, y, scale, extra: { ...(index === 2 ? named : {}), ...(short && index > 0 ? { badgesRow: true } : {}) } };
+  };
+  return [...Array.from({ length: Math.min(allies, 3) }, (_, index) => column(index, false)), ...Array.from({ length: Math.min(enemies, 3) }, (_, index) => column(index, true))]
+    .map(({ x, y, scale, extra }) => lifted({ x: width * x, y: floor * y, size: size * scale, hitWidth: Math.max(MIN_HIT, size * scale * .80), ...extra },
+      floor * y - size * scale));
 }
 
-// How wide a back row's name may be drawn: the room across between its column and the flank figure in front of it,
-// where that figure reaches the name's height; null where it stands clear below (#1400). The formation keeps the room
-// at 74 px at least (`NAME_HALF`); a longer name (a French one, a long creature name) is cut short to it rather than
-// drawn on the flank figure. The page draws the name no wider (`--name-room`, battle.css).
-function nameRoom(width, floor, size) {
-  if (floor * FLANK.below - CAPTION >= size * (FLANK.scale + .24)) return null;
-  return (width * FLANK.aside - DRAWN * FLANK.scale * size / 2) * 2;
+// The rooms `placements` gives a back row's name, kept only where a figure of the same side, as the scene draws it
+// (`head`, its picture's top on the field), rises past the name: the back row's foot and the CAPTION under it. The
+// layout's box, `size` tall, reached a back row's name at 768 by 670 (a desktop with a sheet beside the field) while
+// the flank's drawn head stood far under it, and cut `Gloom Stalker` for nothing. A head not known keeps the room.
+/**
+ * @template {{ y: number, lift?: number, head?: number, nameRoom?: number }} T
+ * @param {T[]} placed
+ * @returns {T[]}
+ */
+export function drawnNameRooms(placed) {
+  return placed.map((one, index) => {
+    if (one.nameRoom === undefined) return one;
+    // Allies, then enemies, each side front, flank, back: the back row's side is the two before it.
+    const side = placed.slice(index - 2, index), foot = one.y + (one.lift ?? 0) + CAPTION;
+    if (side.length < 2 || side.some(other => other.head === undefined || other.head < foot)) return one;
+    const kept = { ...one };
+    delete kept.nameRoom;
+    return kept;
+  });
 }
 
 // Approach along the line between the figures. Portrait opponents stand above each other: a fixed
@@ -186,10 +219,17 @@ export function insideShift(left, right, fieldLeft, fieldRight, margin = 4) {
  * @param {{ left: number, top: number, right: number, bottom: number }} plaque
  * @param {{ left: number, top: number, right: number, bottom: number }[]} captions
  * @param {number} own
- * @param {{ left: number, right: number }} field
+ * @param {{ left: number, right: number, top?: number }} field
  * @param {number} [margin]
  */
 export function plaqueClearance(plaque, captions, own, field, margin = 2) {
+  // A plaque on its own caption (two stacked over a front creature whose badges took two rows, #1410) first rises 2 px
+  // over its name, never above the field's top (`field.top`), and searches from there.
+  const rise = Math.min(0, Math.max((field.top ?? Number.NEGATIVE_INFINITY) - plaque.top, own - margin - plaque.bottom));
+  if (rise < 0) {
+    const risen = plaqueClearance({ ...plaque, top: plaque.top + rise, bottom: plaque.bottom + rise }, captions, own, field, margin);
+    return { dx: risen.dx, dy: risen.dy + rise };
+  }
   const hits = (dx, dy) => captions.filter(caption => Math.min(plaque.right + dx, caption.right) - Math.max(plaque.left + dx, caption.left) > -margin
     && Math.min(plaque.bottom + dy, caption.bottom) - Math.max(plaque.top + dy, caption.top) > -margin);
   if (!hits(0, 0).length) return { dx: 0, dy: 0 };
@@ -213,8 +253,7 @@ export function plaqueClearance(plaque, captions, own, field, margin = 2) {
 // pointer's tip 4 px over the head, centred on the creature, whole inside the field (`field`, `width` and `height`) and
 // under the receipt that floats over the field's top (`inset`). `crest` is its size at scale 1, pointer included, and
 // `scale` the largest it may take. On a short stage the receipt pushes the crest down: it shrinks, to `CREST_FLOOR` of
-// its full size at most (its words' floor: the one-line crest's numeral at 11 px, #1398), so it stays over its own
-// creature's name (`captions.own`, a box) rather than on it. Then, as a plaque does, it
+// its full size at most (its words' floor: the one-line crest's numeral at 11 px, #1398), so it stays over its own creature's name (`captions.own`, a box) rather than on it. Then, as a plaque does, it
 // moves the least that keeps it off any other creature's caption (`captions.others`): down onto its own creature, or
 // aside (`plaqueClearance`, #1375, docs/art/storyboards/movement.md, "A mutation's crest").
 /**
@@ -229,58 +268,14 @@ export const CREST_FLOOR = 11 / 12;
 export function crestSpot(home, crest, scale, field, inset, captions = {}) {
   const top = inset + 2, tip = (home.head ?? home.y - home.size * .98) - 4;
   const own = captions.own?.top ?? field.height;
-  // Pushed down past its own name by the receipt: as small as fits between the two, never under the floor, where its
-  // numeral is 11 px. Where even that does not fit, it lies on its own name, and on no other.
+  // Pushed down past its own name by the receipt: as small as fits between the two, never under its floor
+  // (`CREST_FLOOR`), where its numeral is still 11 px. Where even that does not fit, it lies on its own name, and on no other.
   const fits = (own - 2 - top) / crest.height;
   const size = tip - crest.height * scale < top && fits < scale ? Math.max(Math.min(scale, CREST_FLOOR), fits) : scale;
   const width = crest.width * size, height = crest.height * size;
   const x = Math.min(Math.max(home.x, width / 2 + 4), field.width - width / 2 - 4);
   const bottom = Math.min(Math.max(tip, top + height), field.height);
   const box = { left: x - width / 2, top: bottom - height, right: x + width / 2, bottom };
-  const { dx, dy } = plaqueClearance(box, captions.others ?? [], own, { left: 0, right: field.width });
+  const { dx, dy } = plaqueClearance(box, captions.others ?? [], own, { left: 0, right: field.width, top });
   return { x: x + dx, y: bottom + dy - height / 2, scale: size };
-}
-
-// The height a docked card's parts take together (`parts`, each its `top` and `height` in the card): from the highest
-// top to the lowest foot. Stacked, that is their sum; side by side on one row (held sideways), the taller one. A sum of
-// parts laid side by side reserved a band of field no card covered (#1410).
-/** @param {{ top: number, height: number }[]} parts */
-export function dockSpan(parts) {
-  if (!parts.length) return 0;
-  return Math.max(...parts.map(part => part.top + part.height)) - Math.min(...parts.map(part => part.top));
-}
-
-// Where a plaque over a creature stands when the field's top leaves it no room over its own caption (#1410, a phone held
-// sideways, 568 by 320; docs/art/storyboards/movement.md, "A turnover's plaques"): `plaque` is its chips' box as the
-// field's top holds it, `own` its creature's caption, `top` (its tag's top where it carries one, its name's otherwise),
-// `name` (the name's box) and `badges` (the top of its first row under the name). A plaque within `margin` px of that
-// top stands on its own name instead: its centre on the name's line, its foot `margin` px over the badges at most, its
-// top never above the field's (`fieldTop`), which wins. `null` where it has the room. `limit` is the line it may then
-// come down to, off other captions (`plaqueClearance`'s `own`), and `under` whether it covers its name, which the page
-// then hides while it stands.
-/**
- * @param {{ left: number, top: number, right: number, bottom: number }} plaque
- * @param {{ top: number, name: { left: number, top: number, right: number, bottom: number } | null, badges: number }} own
- * @param {number} fieldTop
- * @param {number} [margin]
- */
-export function onOwnName(plaque, own, fieldTop, margin = 2) {
-  if (!own.name || plaque.bottom <= own.top - margin) return null;
-  const height = plaque.bottom - plaque.top, line = (own.name.top + own.name.bottom) / 2;
-  const top = Math.max(fieldTop, Math.min(line - height / 2, own.badges - margin - height));
-  const under = Math.min(plaque.right, own.name.right) > Math.max(plaque.left, own.name.left)
-    && Math.min(top + height, own.name.bottom) > Math.max(top, own.name.top);
-  return { dy: top - plaque.top, limit: own.badges, under };
-}
-
-// Whether two creatures' plaques come within `margin` px of each other (`plaques`, each a creature's chips' boxes, with
-// whether one is a place in the order): where a place crosses another, every place shows its rank alone (#1410).
-/**
- * @param {{ order: boolean, chips: { left: number, top: number, right: number, bottom: number }[] }[]} plaques
- * @param {number} [margin]
- */
-export function placesCross(plaques, margin = 2) {
-  return plaques.some((one, at) => plaques.slice(at + 1).some(other => (one.order || other.order)
-    && one.chips.some(a => other.chips.some(b => Math.min(a.right, b.right) - Math.max(a.left, b.left) > -margin
-      && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -margin))));
 }

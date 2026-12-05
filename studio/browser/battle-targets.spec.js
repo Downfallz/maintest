@@ -163,6 +163,69 @@ test('held sideways the targets dock keeps the field, and the prompt to pick is 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => note.evaluate(node => node.getBoundingClientRect().width)).toBeGreaterThan(100);
 });
+// Held sideways (and on a short upright phone) the top row of targets reaches the field's top, and its names lay under `OPPONENT · MEDIUM` at 568 by
+// 320 (#1409): the opponent's label gives way while targets are chosen, as it does to the upkeep's chips, and comes
+// back once the cast is left. Hidden by visibility, so nothing around it moves.
+test('held sideways the opponent label gives way while targets are chosen', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The sizes are set here: one project reads them.');
+  await mount(page);
+  const label = page.locator('#enemy-label');
+  const seen = () => label.evaluate(node => getComputedStyle(node).display !== 'none' && getComputedStyle(node).visibility !== 'hidden');
+  await page.setViewportSize({ width: 568, height: 320 });
+  await expect.poll(seen).toBe(true);
+  await choose(page);
+  await expect(page.locator('#battle')).toHaveAttribute('data-combat', 'targets');
+  for (const [width, height] of [[568, 320], [844, 390], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(seen).toBe(false);
+    expect(await label.evaluate(node => getComputedStyle(node).display)).not.toBe('none');
+  }
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.locator('#combat-back').click();
+  await expect(page.locator('#battle')).toHaveAttribute('data-combat', 'spells');
+  await expect.poll(seen).toBe(true);
+});
+// Held sideways at 568 by 320 the field is 122 px tall, and its two rows of names stand 25 px apart: a pill over a name
+// had no room. The top row's pills stood above the field, on the order row, and Creature 2's lay on Creature 3's name
+// (`…ature 3`, #1418). Each target's mark (+ to choose, ✓ chosen), on its own pill or on its name, stays inside the
+// field and off every other name. A badge row more (a stun's star, a defense) still lifts a name: the brief's
+// "The defense on its own row".
+test('held sideways at 568 every target keeps its mark inside the field and off the names', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The sizes are set here: one project reads them.');
+  const h = await mount(page);
+  for (const spell of h.view.options.action.spells) spell.legalTargets = { candidates: [1, 2, 3, 4, 5, 6], minTargets: 1, maxTargets: 2 };
+  await notify(page);
+  await page.setViewportSize({ width: 568, height: 320 });
+  await choose(page);
+  await expect(page.locator('#battle')).toHaveAttribute('data-combat', 'targets');
+  await target(page, 4).click();
+  await expect(target(page, 4)).toHaveAttribute('data-target-state', 'selected');
+  const read = () => page.evaluate(() => {
+    const box = node => { const r = node.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
+    const shown = node => getComputedStyle(node).display !== 'none' && getComputedStyle(node).visibility !== 'hidden' && node.textContent.trim() !== '';
+    const names = [...document.querySelectorAll('#actor-layer .creature')].map(node => {
+      const range = document.createRange(); range.selectNodeContents(node.querySelector('.creature-name'));
+      return { id: node.dataset.creature, ...box(range) };
+    });
+    return { field: box(document.querySelector('#phaser-mount canvas')), creatures: [...document.querySelectorAll('#actor-layer .creature[data-target-state]')].map(node => {
+      const tag = node.querySelector('.creature-tag'), name = node.querySelector('.creature-name'), onTag = shown(tag);
+      // The mark's carrier: the pill when it is drawn, the name when the name is the pill.
+      const mark = (onTag ? tag.textContent : getComputedStyle(name, '::before').content).replace(/^"|"$/g, '').trim()[0] ?? '';
+      return { id: node.dataset.creature, state: node.dataset.targetState, mark, pill: box(onTag ? tag : name), onTag };
+    }), names };
+  });
+  await expect.poll(async () => {
+    const { field, creatures, names } = await read();
+    const lies = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const outside = one => one.pill.top < field.top - 1 || one.pill.bottom > field.bottom + 1 || one.pill.left < field.left - 1 || one.pill.right > field.right + 1;
+    return creatures.filter(one => one.state === 'legal' || one.state === 'selected').flatMap(one => [
+      ...(one.state === 'legal' && one.mark !== '+' ? [`${one.id} shows no +`] : []),
+      ...(one.state === 'selected' && one.mark !== '✓' ? [`${one.id} shows no ✓`] : []),
+      ...(outside(one) ? [`${one.id}'s mark leaves the field`] : []),
+      ...names.filter(name => name.id !== one.id && lies(one.pill, name)).map(name => `${one.id}'s mark lies on ${name.id}'s name`),
+    ]);
+  }).toEqual([]);
+});
 test('an interrupted connection stays visible beside the estimate and prevents confirmation until refreshed', async ({ page }) => {
   const h = await mount(page); await choose(page); await target(page, 4).click();
   h.seatStatus = 503; await notify(page);

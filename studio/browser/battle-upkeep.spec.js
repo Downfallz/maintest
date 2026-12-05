@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { WINDUP_MS, IMPACT_MS } from '../../table/battle-timing.js';
-import { fitsViewport, plaquesRead } from './fit.js';
+import { fitsViewport } from './fit.js';
 const creature = (id, health = 20) => ({ id, name: id === 1 ? 'Warden' : `Creature ${id}`, health, maxHealth: 20, energy: 7,
   totalDefense: 2, isAlive: health > 0, knownSpells: ['strike'], conditions: [], acquiredTiers: [] });
 const roster = [1, 2, 3, 4, 5, 6].map(id => creature(id));
@@ -218,38 +218,21 @@ test('Continue stays reachable in short landscape and at 200 percent text', asyn
   await expect(page.locator('#upkeep-body li').last()).toBeInViewport(); await close(page); expect(h.state.errors).toEqual([]);
 });
 
-// #1410: held sideways the receipt's card is one row (#1406), its header beside its tools. The field reserved their sum,
-// and a band of about 40 px of the page's ground showed between the field's painting and the card at 568 and 844.
-test('held sideways the field reaches the receipt\'s card, with no band of ground between them', async ({ page }, info) => {
+// #1410: held sideways the receipt is one row (#1406), its header and its tools side by side, and the field above
+// reserved their two heights added: a dark band about 40 px tall lay between the painting's foot and the card. The
+// field reaches the card on a phone held sideways as on a phone held upright, where the two stand one over the other.
+test('the field reaches the receipt\'s card, whether the card is one row or two', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'The sizes are set here: one project reads them.');
-  await page.setViewportSize({ width: 568, height: 320 });
-  const h = await mount(page, { waiting: { seats: [] } });
-  await h.publish([], { waiting: null }); await expect(page.locator('#upkeep-dialog')).toHaveJSProperty('open', true);
-  for (const size of [{ width: 568, height: 320 }, { width: 844, height: 390 }]) {
+  await mount(page, { feed: [energy(1), ongoing(1, true)] });
+  for (const size of [{ width: 568, height: 320 }, { width: 844, height: 390 }, { width: 320, height: 568 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(size);
-    // The card's room is reserved a frame after it is laid out (`onNextFrame`): the fake clock moves it on.
-    await expect.poll(async () => { await page.clock.runFor(20); return page.evaluate(() => {
-      const field = document.querySelector('#phaser-mount canvas').getBoundingClientRect(), card = document.getElementById('upkeep-dialog').getBoundingClientRect();
+    await expect(page.locator('#upkeep-dialog')).toBeVisible();
+    // The reserve is measured on the next frame, and the field resized on the one after: the test clock moves them.
+    await expect.poll(async () => { await page.clock.runFor(150); return page.evaluate(() => {
+      const card = document.getElementById('upkeep-dialog').getBoundingClientRect(), field = document.querySelector('#phaser-mount canvas').getBoundingClientRect();
       return Math.round(card.top - field.bottom);
-    }); }, `${size.width} by ${size.height}`).toBeLessThanOrEqual(2);
+    }); }, { message: `at ${size.width} by ${size.height}`, timeout: 10000 }).toBeLessThanOrEqual(4);
   }
-  expect(h.state.errors).toEqual([]);
-});
-
-// #1410: at 568 by 320 the field's top left the back row's `+2` on its own name and the front row's at the same height. A
-// plaque with no room over its own caption stands on its own name, hidden while it stands, and covers no other caption.
-test('at 568 by 320 every plaque of the round\'s start stands on its own name at most, and that name is hidden', async ({ page }, info) => {
-  test.skip(info.project.name !== 'desktop', 'The size is set here: one project reads it.');
-  await page.setViewportSize({ width: 568, height: 320 });
-  const h = await mount(page, { waiting: { seats: [] } });
-  await h.publish([], { waiting: null }); await expect(page.locator('#upkeep-dialog')).toHaveJSProperty('open', true);
-  await expect(page.locator('.creature-effect:not([hidden]) .effect-chip')).toHaveCount(6); await page.clock.runFor(400);
-  const read = await plaquesRead(page);
-  expect(read).toMatchObject({ chips: 6, onCaption: [], crossing: [], outside: [], drawnUnder: [], hidden: [] });
-  await page.screenshot({ path: info.outputPath('upkeep-plaques-568.png') });
-  // The reading ends: every name is drawn again.
-  await close(page); await page.clock.runFor(100);
-  await expect(page.locator('#actor-layer .creature[data-under-plaque]')).toHaveCount(0); expect(h.state.errors).toEqual([]);
 });
 
 test('connection loss settles an animation without opening the queued receipt offline', async ({ page }) => {

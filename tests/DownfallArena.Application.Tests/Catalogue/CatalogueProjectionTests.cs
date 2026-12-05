@@ -128,10 +128,26 @@ public sealed class CatalogueProjectionTests
         var kinds = typeof(Effect).Assembly.GetTypes().Where(type => type.IsSealed && typeof(Effect).IsAssignableFrom(type)).Select(type => type.Name);
         cues.Select(cue => cue.Kind).ShouldBe(kinds, ignoreOrder: true);
         cues.ShouldAllBe(cue => cue.Glyph.Length > 0);
-        cues.Single(cue => cue.Kind == nameof(Bleed)).ShouldBe(new EffectCue(nameof(Bleed), "♥", Harmful: true));
-        cues.Single(cue => cue.Kind == nameof(Regeneration)).ShouldBe(new EffectCue(nameof(Regeneration), "♥", Harmful: false));
-        cues.Single(cue => cue.Kind == nameof(DefenseDebuff)).ShouldBe(new EffectCue(nameof(DefenseDebuff), "◇", Harmful: true));
-        cues.Single(cue => cue.Kind == nameof(Stun)).ShouldBe(new EffectCue(nameof(Stun), "⊘", Harmful: true));
+        cues.Single(cue => cue.Kind == nameof(Bleed)).ShouldBe(new EffectCue(nameof(Bleed), "♥", Harmful: true, "Bleed"));
+        cues.Single(cue => cue.Kind == nameof(Regeneration)).ShouldBe(new EffectCue(nameof(Regeneration), "♥", Harmful: false, "Regen"));
+        cues.Single(cue => cue.Kind == nameof(DefenseDebuff)).ShouldBe(new EffectCue(nameof(DefenseDebuff), "◇", Harmful: true, "Def−"));
+        cues.Single(cue => cue.Kind == nameof(Stun)).ShouldBe(new EffectCue(nameof(Stun), "⊘", Harmful: true, "Stun"));
+    }
+
+    /// <summary>
+    /// A condition's plaque at a round's end says its short word (#1396): at 320 px a row's three plaques share the
+    /// width of three creatures. An instant effect never ends, so it has none.
+    /// </summary>
+    [Fact]
+    public void Every_condition_is_served_with_its_plaque_word_and_an_instant_effect_with_none()
+    {
+        var cues = View.Effects;
+
+        var lasting = typeof(Effect).Assembly.GetTypes().Where(type => type.IsSealed && typeof(LastingEffect).IsAssignableFrom(type)).Select(type => type.Name).ToHashSet();
+        cues.Where(cue => lasting.Contains(cue.Kind)).ShouldAllBe(cue => cue.Plaque.Length > 0);
+        cues.Where(cue => !lasting.Contains(cue.Kind)).ShouldAllBe(cue => cue.Plaque.Length == 0);
+        cues.Single(cue => cue.Kind == nameof(DefenseBuff)).Plaque.ShouldBe("Def+");
+        cues.Single(cue => cue.Kind == nameof(EnergyRegeneration)).Plaque.ShouldBe("EN+");
     }
 
     [Fact]
