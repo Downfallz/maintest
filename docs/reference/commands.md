@@ -1361,12 +1361,13 @@ node scripts/ux/arrival.mjs --out <folder> [--runs 3]
 ```
 
 The invited friend's way in on the slow phone of `ux/journey.mjs --paint` (G3 of
-`docs/tabletop/slow-network-invitation-plan.md`): a table opened by Rook, the walker signed in, the link opened, Take
-the place pressed, then `/battle` until its board stands. Each change of the loading card's words and of `/play`'s
-status line is kept, frame by frame. Writes `arrival.json` (each run's moments from `/battle`'s commit, `cardSeenMs`,
+`docs/tabletop/slow-network-invitation-plan.md`). The script opens a table as Rook, signs the walker in, opens the
+link, presses Take the place, then follows `/battle` until the board stands. It keeps each change of the loading card's
+words and of `/play`'s status line, frame by frame, sent out of the page as it happens, so `/play`'s last frames are
+kept when it leaves for `/battle`. Writes `arrival.json` (each run's moments from `/battle`'s commit, `cardSeenMs`,
 `seatNamedMs`, `inviterNamedMs`, `boardMs`, `linkToBoardMs`, and the median, fastest and slowest of each) and a
 picture of the first run at each change and every second. Needs the walk's build (`missing()`); exits 1 without
-`--out` or with `--runs` under 1. Compare two readings made on one machine, in one session.
+`--out`, with a flag in place of a value, or with `--runs` under 1. Compare two readings made on one machine, in one session.
 
 ### ux/acceptance.mjs
 

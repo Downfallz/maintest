@@ -72,6 +72,9 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const text = (id: string, value: string) => { if ($(id).textContent !== value) $(id).textContent = value; };
 // The loading card's words while the board is on its way (G3): a practice says it is one; a seat names itself and,
 // once the host described its table, the other players.
+// Once a board has stood on this page, the battle is open: a return to the tab or from the back/forward cache asks it
+// again behind no card, as it always has (G3's review).
+let boardStood = false;
 const heldAt = (table: string): string[] => heldSeats.filter(one => one.table.id === table).map(one => one.seat);
 const opening = (words: { title: string; detail: string }) => { text('load-title', words.title); text('load-detail', words.detail); };
 // The small word under the round's number (docs/art/journeys/match.md, `second-round`): plain while it names a
@@ -353,7 +356,9 @@ function status(state: string, detail?: string) {
     text('access-link', state === 'signin' ? 'Sign in' : 'Lobby');
     $('retry').hidden = false;
   } else if (!view) {
-    const words = practiceOf(location.search) ? PRACTICE_WORDS
+    // A recording has no seat to name: it keeps the words it had.
+    const words = replayOf(location.search) ? { title: 'Opening your board', detail: 'The game is verifying this seat and loading its current board.' }
+      : practiceOf(location.search) ? PRACTICE_WORDS
       : loadingWords({ seat: selected?.seat ?? null, held: selected ? heldAt(selected.table.id) : [], table: selected?.table ?? null });
     // The link lost before the board: the card says so over the seat line, which still holds.
     opening(state === 'stale' ? { title: 'Waiting for the connection', detail: words.detail } : words);
@@ -693,7 +698,7 @@ function render() {
   else if (arriving) instruction = 'Opening the game…';
   text('instruction', instruction);
   $('instruction').hidden = Boolean(action.error || planning.model().error || replay.error);
-  if (view && ready && !rendererFailed) $('loading').hidden = true;
+  if (view && ready && !rendererFailed) { $('loading').hidden = true; boardStood = true; }
   // What this seat has been shown so far, kept for the next time the page opens on it.
   // A turn order not yet read holds the mark below it, so a seat that leaves before Continue is shown it on return.
   const unreadOrder = orderReveal.model().unread;
@@ -1006,8 +1011,8 @@ function choose(choice: Choice) {
   selected = choice;
   // A muted player is not offered Report or suggest (#717): the host is asked again for the seat now on screen.
   void feedbackUI.ask();
-  // The card stays over the field until the board stands (render), naming the seat and who it plays with (G3).
-  $('loading').hidden = false;
+  // Opening, the card stays over the field until the board stands (render), naming the seat and who it plays with (G3).
+  $('loading').hidden = boardStood;
   if (!practiceOf(location.search)) opening(loadingWords({ seat: choice.seat, held: heldAt(choice.table.id), table: choice.table }));
   $('seat-choices').replaceChildren(); $('retry').hidden = true;
   text('perspective', seatName(choice.seat).toUpperCase());

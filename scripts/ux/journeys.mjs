@@ -543,7 +543,10 @@ async function openingHeld(walk, invitation) {
   try {
     await page.goto(invitation);
     await page.getByRole('button', { name: /Take the place/ }).click({ timeout: 30000 });
-    await reached;
+    // A page that never asks for the board (a refused resume, a seat to choose) fails here, named, not at the walk's end.
+    let timer;
+    const late = new Promise((_, refuse) => { timer = setTimeout(() => refuse(new Error('The battle never asked for its board: no opening to film.')), 30000); });
+    await Promise.race([reached, late]).finally(() => clearTimeout(timer));
     await page.locator('#loading').waitFor();
     await walk.screen('opening', { staged: true });
   } finally {

@@ -151,6 +151,14 @@ test('the loading card names the seat from the first paint, then who it plays wi
   open.seat();
   await expect(page.locator('#battle')).toHaveAttribute('data-connection', 'live');
   await expect(page.locator('#loading')).toBeHidden();
+  // Back to the tab, the board asked again and held: the battle is not opening, so the card stays away.
+  gates.seat = new Promise(resolve => { open.seat = resolve; });
+  const visibility = hidden => page.evaluate(value => { Object.defineProperty(document, 'hidden', { configurable: true, value }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
+  await visibility(true); await visibility(false);
+  await expect(page.locator('#connection')).toHaveText('Connecting…');
+  await expect(page.locator('#loading')).toBeHidden();
+  open.seat();
+  await expect(page.locator('#battle')).toHaveAttribute('data-connection', 'live');
 });
 
 test('the board is drawn from the chosen seat: its side, its round, its cursor', async ({ page }) => {

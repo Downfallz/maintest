@@ -524,6 +524,9 @@ test('the arrival\'s film refuses no folder, and a count of runs that is not one
   const refused = spawnSync(process.execPath, [script], { encoding: 'utf8' });
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /--out/);
+  const flag = spawnSync(process.execPath, [script, '--out', '--runs', '3'], { encoding: 'utf8' });
+  assert.equal(flag.status, 1);
+  assert.match(flag.stderr, /--out/);
   const none = spawnSync(process.execPath, [script, '--out', 'nowhere', '--runs', '0'], { encoding: 'utf8' });
   assert.equal(none.status, 1);
   assert.match(none.stderr, /--runs/);

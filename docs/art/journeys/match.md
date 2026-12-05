@@ -720,10 +720,9 @@ Every state but the invited friend's wait is read in `battle/src/live.ts` and `t
 ### Job
 
 The friend pressed Take the place on /play, or a player opened a game from the lobby, and the board is on its way:
-about 13 s on the slow profile (`boardMs` 13253 before the build, 13481 after, from /battle's commit; 17.2 and 17.5 s
-from the invitation link; the median of three runs). The screen tells them, from its
-first paint, that their battle is opening, which seat they play, then with whom, so a wait that long reads as an
-arrival and not as a blank field. Today the card is `hidden` in the HTML and hidden again by `discover()` and
+about 13 s on the slow profile from /battle's commit (median of three runs): 13253 ms before the build, 13481 ms
+after. From the invitation link it takes 17.2 s, then 17.5 s. From its first paint the screen says that the battle is
+opening, which seat the player has, then with whom. A wait that long reads as an arrival, not as a blank field. Today the card is `hidden` in the HTML and hidden again by `discover()` and
 `choose()`, so on this way in it was never seen (`cardSeenMs` null before the build): the film shows the bar, the order row's `Waiting
 for a board` then `Set once the match begins`, an empty field and the dock's `Connecting…` for the whole wait.
 
@@ -735,10 +734,9 @@ for a board` then `Set once the match begins`, an empty field and the dock's `Co
 
 - **Order**: over the field, the card's title, then the seat line, then `Lobby`; around it the frame as it stands
   (the round's `—`, the order row's line, the dock's `Connecting…`, or `Opening the game…` from the lobby, UX9).
-- **Budget**: 22 words at 320 and 390 px; 20 built at both (the walk's measures, `Opening your battle with Medium (bot)`),
-  7 before (counted on the film at 390: `ROUND`, `Order`, `Waiting for a
-  board`, `Connecting…`; then `Order`, `Set once the match begins`, `Connecting…`). The card adds at most 12
-  with one other player (`Opening your battle with Rook`, `You play Player 2.`, `Lobby`), or 11 with no seat known.
+- **Budget**: 22 words at most, at 320 and 390 px. Built: 20 at both (the walk's measures, with `Opening your battle
+  with Medium (bot)`). Before: 7 (counted on the film at 390: `ROUND`, `Order`, `Waiting for a board`, `Connecting…`;
+  then `Order`, `Set once the match begins`, `Connecting…`).
 
 The words, from a pure function in `table/battle-loading.js` (tested on Node), which the inline script after the
 card repeats for the first paint and `table/battle-loading.test.js` holds to the function's:
@@ -758,7 +756,8 @@ card repeats for the first paint and `table/battle-loading.test.js` holds to the
   `seat=player1` or `seat=player2`. Once the host answers, the chosen seat writes the line whatever the address said.
   `/play` sent the friend to `/battle?table=<id>` with no key when the browser keeps storage (`battleAddress` in
   `table/invitation.js`), so the first paint of the invited way named no seat (the film after the first build).
-  `battleAddress` now writes `seat=<seat>` beside `table=` when it leaves out the key of one held seat, as
+  `battleAddress` now writes `seat=<seat>` beside `table=` when the browser keeps one seat and the address leaves out
+  its key, as
   `seatPath` in `table/battle-seats.js` already does. The battle reads it for the card alone: the seats are still
   verified by the host.
 - **The others**: the table's seats in the host's resume answer (`choice.table.seats`), less the chosen seat and
@@ -767,8 +766,8 @@ card repeats for the first paint and `table/battle-loading.test.js` holds to the
   friend by the name the host gives it. The seat choice joins all the seats with ` vs `, the player's own among them;
   "with" names only the others, so they are joined with `and`, as the lobby's names are.
 - **The title**: no full stop, as today's `Opening your battle`: it is a heading. The seat line is a sentence.
-- **The link**: `Lobby` in the HTML, as the script has always set it, not `Open tables`: the word no longer
-  changes once the bundle runs.
+- **The link**: `Lobby` in the HTML, the word the script has always set, not `Open tables`, so the word does not change
+  once the bundle runs.
 - **Unchanged**: the connection's own words (`Sign in to continue`, `Seat access is no longer valid`, `This match
   was ended`, `Connection interrupted`, `The renderer was interrupted`), the seat choice (`Choose your seat`), `No
   seat available` and `Review your invitation`. `Opening your board` / `The game is verifying this seat and loading
@@ -792,7 +791,8 @@ the canvas's, empty until the board stands.
 - **Loaded**: the host answered and one seat is chosen: the title names the others, the seat line stays, the bar
   draws the opponent's medallion and the order row says `Set once the match begins`. The card stays until the board
   stands and the scene is ready (`render()` hides it then); `choose()` no longer hides it, nor `discover()` at its
-  start.
+  start. Once a board has stood on the page, the battle is open: a return to the tab, or from the back/forward cache,
+  asks for the board again behind no card, as before.
 - **Waiting**: the whole screen is a wait, with no press: from the first paint to the host's resume answer, then to
   the board.
 - **Error**: the resume answer fails: `Connection interrupted`, the reach line, `Try again`; a 401: `Sign in to
@@ -800,7 +800,8 @@ the canvas's, empty until the board stands.
   not seen.
 - **Offline**: the page itself comes from the network (the service worker keeps only `/rules` and the offline
   page), so no card shows without it. A link lost before the board: `Waiting for the connection` over the seat line,
-  and `Try again`. Read, not seen.
+  and `Try again`; a recording keeps `The game is verifying this seat and loading its current board.` under it. Read,
+  not seen.
 
 ### Motion
 
@@ -844,15 +845,20 @@ once the card leaves. The card leaves at once when the board stands, as it alway
 ### Left
 
 - **The seat in /play's address.** The plan reads "The seat is in the address (`p1`, `p2`, …)": the keys are `player1`
-  and `player2`, and a browser that keeps storage was sent to `/battle?table=<id>` with none. Built: `battleAddress`
-  writes `seat=` beside `table=` for one kept seat; the name of a seat is no key to it.
+  and `player2`. Built: a browser that keeps storage is sent to `/battle?table=<id>&seat=<seat>` for one kept seat, where
+  it had no seat at all. A seat's name is not its key.
+- **A seat said, then corrected.** The first paint trusts the address. Two rare ways say the seat, then something else:
+  a browser that holds both seats at that table (`You play Player 2.`, then `Choose your seat`), and a `/battle` link
+  whose key is an invitation not yet accepted (`You play Player 2.`, then `Review your invitation`). Accepted: the
+  host decides, and the card says what it decided once it answers.
 - **The card's exit.** It leaves at once when the board stands. A fade (`opacity`, `--motion-fast`, `--motion-exit`,
   [A window that enters and leaves](../ux-craft.md#a-window-that-enters-and-leaves)) needs the card kept displayed
   while it fades, and every spec that waits for it hidden reads it at once: a pass of its own if the owner wants it.
 - **The others joined by `and`**: not by the seat choice's ` vs `, and a seat the browser also holds left out: the
   brief's choice, since "with" names only the others.
-- **The mark's breath**: the wait's only motion, the brief's choice, after [Room held while it
-  loads](../ux-craft.md#room-held-while-it-loads)'s spinner for a wait of 2 to 10 s. The owner may prefer the mark still
+- **The mark's breath**: the wait's only motion, the brief's choice. It follows the pattern [Room held while it
+  loads](../ux-craft.md#room-held-while-it-loads), which gives a spinner for a wait of 2 to 10 s. The kit's
+  `.motion-breath` is written for a picture; here it breathes the glyph `◈`. The owner may prefer the mark still
   (the words alone change), or no mark.
 - **A player named `Player`**: read as no name, since the host says `Player` for a seat with no account's
   name. A person who chose it is not named in the title.

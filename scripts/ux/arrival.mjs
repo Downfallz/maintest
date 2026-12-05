@@ -19,10 +19,11 @@ import { buildShowcase, missing, raiseSet, root } from './set.mjs';
 
 const VIEWPORT = { width: 390, height: 844 };
 
-/** Kept in the page: each change of what the battle's card shows, and of what /play says, a frame at a time. */
+/**
+ * Each change of what the battle's card shows, and of what /play says, a frame at a time, sent out of the page as it
+ * happens: a page that navigates away (/play once its seat is taken) loses nothing it saw.
+ */
 function watchInPage() {
-  const seen = [];
-  globalThis.__arrival = seen;
   let last = '';
   const look = () => {
     const card = document.getElementById('loading');
@@ -30,7 +31,7 @@ function watchInPage() {
     const play = location.pathname === '/play' ? ((document.getElementById('phase')?.checkVisibility() ? document.getElementById('phase').textContent : '')) : '';
     const ready = document.getElementById('battle')?.dataset.ready === 'true';
     const now = `${location.pathname} ${words} ${play} ${ready}`;
-    if (now !== last) { seen.push({ at: Math.round(performance.timeOrigin + performance.now()), path: location.pathname, card: words || null, play: play || null, ready }); last = now; }
+    if (now !== last) { globalThis.__arrivalSeen?.({ at: Math.round(performance.timeOrigin + performance.now()), path: location.pathname, card: words || null, play: play || null, ready }); last = now; }
     requestAnimationFrame(look);
   };
   requestAnimationFrame(look);
@@ -55,34 +56,32 @@ async function oneRun(browser, set, run, out) {
   const context = await browser.newContext({ viewport: VIEWPORT, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   try {
     await context.addInitScript(`(${installSeatViews})(window, ${JSON.stringify({ seats: ['player1', 'player2'] })});`);
+    const moments = [];
+    await context.exposeBinding('__arrivalSeen', (_source, moment) => { moments.push(moment); });
     await context.addInitScript(watchInPage);
     const page = await context.newPage();
     await account({ set }, page, `${WALKER}${run}`);
     await slowPhone(page);
-    const moments = [];
-    const keep = async () => { moments.push(...await page.evaluate(() => globalThis.__arrival ?? []).catch(() => [])); };
     const started = Date.now();
     await page.goto(invited.link, { waitUntil: 'commit', timeout: 120000 });
     await page.getByRole('button', { name: /Take the place/ }).waitFor({ timeout: 120000 });
-    await keep();
     await page.getByRole('button', { name: /Take the place/ }).click();
     await page.waitForURL(/\/battle/, { waitUntil: 'commit', timeout: 120000 });
     const pressed = Date.now();
     const shots = [];
     for (let tries = 0; tries < 400; tries++) {
-      const now = await page.evaluate(() => globalThis.__arrival ?? []).catch(() => null);
+      const last = moments.filter(one => one.path === '/battle').at(-1);
       // The first run is pictured: at each change of the card's words, and a second apart between them.
-      if (now && run === 0 && out) {
-        const last = now.at(-1), key = `${last?.card}`;
+      if (run === 0 && out) {
+        const key = `${last?.card}`;
         if (last && (shots.at(-1)?.key !== key || Date.now() - shots.at(-1).at >= 1000)) {
           shots.push({ key, at: Date.now() });
           await page.screenshot({ path: join(out, `arrival-${String(shots.length).padStart(2, '0')}-${Date.now() - pressed}ms.png`) });
         }
       }
-      if (now?.at(-1)?.ready && !now.at(-1).card) break;
+      if (last?.ready && !last.card) break;
       await page.waitForTimeout(100);
     }
-    await keep();
     const battle = moments.filter(one => one.path === '/battle' && one.at >= pressed - 5000);
     const at = test => { const found = battle.find(test); return found ? found.at - pressed : null; };
     return {
@@ -102,8 +101,10 @@ async function oneRun(browser, set, run, out) {
 
 async function main() {
   const given = process.argv.slice(2);
-  const out = given.includes('--out') ? given[given.indexOf('--out') + 1] : null;
-  const runs = given.includes('--runs') ? Number(given[given.indexOf('--runs') + 1]) : 3;
+  // A flag's value is the next argument, never another flag (`--out --runs 3` names no folder).
+  const value = flag => { const next = given.includes(flag) ? given[given.indexOf(flag) + 1] : null; return next?.startsWith('--') ? null : next; };
+  const out = value('--out');
+  const runs = given.includes('--runs') ? Number(value('--runs')) : 3;
   if (!out) throw new Error('Name a folder: --out <folder>.');
   if (!Number.isInteger(runs) || runs < 1) throw new Error('--runs counts the runs: a whole number, 1 or more.');
   const lacking = missing();

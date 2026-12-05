@@ -254,9 +254,9 @@ The access walk finds the same lines all five times. Under less motion, nothing 
 walk had nothing to press by script: every control was in a player's reach.
 
 `opening` joined the walk with G3 of [the invited friend on a slow network](../../tabletop/slow-network-invitation-plan.md)
-(2026-12-05), walked on its build: the battle's loading card once the host has named the table, the board's first read
-held while it is filmed, so it is marked staged. Its one animation is the mark's breath; axe found `#actor-layer`'s name
-on a `div` with no role while the field is empty, now a `group`.
+(2026-12-05), walked on its build, with the board's first read held while the loading card is filmed, so the row is
+marked staged. Its one animation is the mark's breath. axe flagged `#actor-layer`, a `div` with a name and no role while
+the field is empty; it now has `role="group"`.
 
 At 320 by 568:
 

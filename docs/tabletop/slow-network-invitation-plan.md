@@ -25,7 +25,7 @@ only saying the battle is loading.
 | The slow profile's measures | Before UX7, sign-in-panel: first paint 0.7 s, largest paint 4.7 s (the ground), shift 0.04 (`docs/art/journeys/baseline.md`, the first paints on a slow phone: 1.6 Mbit/s, 150 ms, the processor 4 times slower). How long the header stands alone before `/api/me` answers is not measured: the paint runs record first and largest paints, not the panel's arrival. G2 measures it before and after. |
 | The inviter on the panel | `POST /api/lobby/invitations` with the key `next` carries, asked after `/api/me` (ADR 0116, ADR 0129). Under 1280 px the title holds its longest form's room (#1157, `LONGEST_NAME` in `table/door.js`); from 1280 px it does not, and a late long name can still move the sign-in. |
 | The battle's first frames | `#loading` is `hidden` in `table/battle.html`, so before the bundle runs the frame shows no card (UX9's **Left**: "Battle view" for about half a second). Then the script says "Opening your battle / Verifying the seats saved in this browser…" and asks `POST /api/lobby/resume` (`table/battle-seats.js`). Once one seat is chosen it says "Opening your board / The game is verifying this seat and loading its current board." (`battle/src/live.ts`). No inviter, no seat. |
-| What the battle already knows | The seat is in the address (`p1`, `p2`, …) from the first line of script. The resume answer's table lists its seats with their players' names (`choice.table.seats`, read for the seat choice's buttons), before the board is asked. |
+| What the battle already knows | The seat's key is in the address (`player1=`, `player2=`) when the browser keeps nothing; a browser that keeps its seats was sent to `/battle?table=<id>` with none (G3 adds `seat=`). The resume answer's table lists its seats with their players' names (`choice.table.seats`, read for the seat choice's buttons), before the board is asked. |
 | The match's brief | `docs/art/journeys/match.md`, **First paint**: the bar with `—`, the order row's "Waiting for a board", the dock's "Opening the game…" (UX9). It says nothing of the loading card's words. |
 
 ## The shape
@@ -125,7 +125,7 @@ seen after signing in (#973, point 3).
    Player 2."), and `battle-loading.test.js` holds it to the module. Once the resume answer names the table, the title
    names the others: "Opening your battle with Rook", a bot as "Hard (bot)", several as "A, B and C"; an open seat, one
    the host calls "Player" and a seat this browser also holds are not named. A practice says "Opening the practice"
-   from the first paint; a recording paints no card. The friend's address was not `/battle?p2=<key>`: a browser that
+   from the first paint; a recording paints no card. The friend's address is not `/battle?player2=<key>`, as this plan first said: a browser that
    keeps storage is sent to `/battle?table=<id>`, so `battleAddress` now adds `seat=<seat>` for one kept seat. The
    mark breathes (the kit's ambience); `Open tables` is `Lobby` in the HTML; `#actor-layer` is a named `group`. The
    brief is `opening` in `docs/art/journeys/match.md`, filmed by the match walk with the board's first read held.
