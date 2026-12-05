@@ -735,14 +735,17 @@ the slow profile (390 by 844, 1.6 Mbit/s, 150 ms, the processor 4 times slower),
   within the 2.5 s aimed at; the first paint 984 ms (968 to 1116). The panel was first seen at 2072 ms (2049 to
   2202). Aimed at: the panel first seen with the first paint, give or take a frame, on a page marked `out`; the
   ground no later than before G2 and under 2.5 s, since it is asked when `door.js` runs instead of after
-  `/api/me`.
+  `/api/me`. Measured after G2, the same runs on the same machine: the panel first seen at 917 ms (901 to 934),
+  with the first paint, 984 ms; the ground 2188 ms. A signed-in home (table/home) never showed the panel in five
+  runs.
 - **Shift**: 0 before G2 in the paint runs, 0.00 in the walk, because the panel arrived whole, footer and all.
   Aimed at: 0 on the public host with one way in, now that the panel is drawn first: its room, one way in's 44 px,
   the footer under it, the invited title's longest room and, under 1280 px, the duel's 16:9 room are in the first
   paint. What can still move, each under **Left**: a host listing two or three ways in grows the row when
   `/api/me` answers; the developer's host, which the walk and the paint runs use, puts its form in the held row,
   and the form is taller (aimed under 0.1, the baseline's threshold); a link the host answers as the visitor's
-  own seat turns the invited door plain; a host that cannot be reached takes the held row away.
+  own seat turns the invited door plain; a host that cannot be reached takes the held row away. Measured after G2
+  on the developer's host: 0.01 in each of five runs, the form taller than the held row.
 
 ### Left
 
