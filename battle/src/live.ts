@@ -27,7 +27,7 @@ import { BattleAudio, soundControl } from './audio';
 import { mutationScene } from './mutation-scene';
 import { BattleScene } from './scene';
 import type { SceneFrame } from './types';
-import { insideShift, plaqueClearance } from '../../table/battle-layout.js';
+import { insideShift, plaqueClearance, plaquesApart, plaquesTouching } from '../../table/battle-layout.js';
 import { creatureButton, placeHitTargets, renewCaption, speakCreature } from './targets';
 import { bootScene, renderSize } from './boot';
 import { windowFamily } from './windows';
@@ -870,12 +870,38 @@ function captionParts(node: HTMLElement) {
 function keepPlaquesInside() {
   const field = document.querySelector('#phaser-mount canvas')?.getBoundingClientRect();
   const creatures = [...document.querySelectorAll<HTMLElement>('#actor-layer .creature')];
-  // Every box is read before any shift is written, so the page lays out once, not once a creature.
+  // An order's places are measured with their words first; a row that still does not fit, moved apart, shows each
+  // place's disc alone and is measured again (#1416, the owner's choice): in a wide font six places do not fit in 568 px.
+  const layer = $('actor-layer');
+  const ordered = creatures.some(node => node.querySelector(':scope > .creature-effect:not([hidden]) > .effect-chip[data-kind="order"]'));
+  delete layer.dataset.places;
+  let laid = layPlaques(field, creatures);
+  if (ordered && laid.touching) { layer.dataset.places = 'disc'; laid = layPlaques(field, creatures); }
+  for (const one of laid.shifts) writePlaque(one);
+  keepTagsInside(field, creatures);
+}
+
+// Writes where a plaque goes, in whole pixels. Moved apart, it rounds away from its neighbour, so two halves rounded
+// towards each other keep the margin; the rest of its shift was rounded before the move apart (layPlaques), so a plaque
+// that does not move keeps its margin too. Down up to the next pixel, up (off its own name, #1410) to the one before:
+// either way the whole margin is kept.
+function writePlaque({ holder, shift, apart, clear }: { holder: HTMLElement | null; shift: number; apart: number; clear: number }) {
+  if (!holder) return;
+  let across = shift;
+  if (apart > 0) across = Math.ceil(shift); else if (apart < 0) across = Math.floor(shift);
+  if (across) holder.style.setProperty('--inside', `${across}px`); else holder.style.removeProperty('--inside');
+  const down = clear > 0 ? Math.ceil(clear) : Math.floor(clear);
+  if (down) holder.style.setProperty('--clear', `${down}px`); else holder.style.removeProperty('--clear');
+}
+
+// Where each plaque goes, read before any is written, so the page lays out once, not once a creature: inside the field,
+// off the other captions, then apart from the other plaques; and whether two still lie on each other.
+function layPlaques(field: DOMRect | undefined, creatures: HTMLElement[]) {
   const captions = new Map(creatures.map(node => [node, captionParts(node)]));
   const shifts = creatures.map(node => {
     const holder = node.querySelector<HTMLElement>(':scope > .creature-effect');
     const chips = holder ? [...holder.children] as HTMLElement[] : [];
-    if (!holder || holder.hidden || !chips.length || !field?.width) return { holder, shift: 0, clear: 0 };
+    if (!holder || holder.hidden || !chips.length || !field?.width) return { holder, shift: 0, apart: 0, clear: 0, plaque: null };
     const box = holder.getBoundingClientRect();
     const shifted = Number.parseFloat(holder.style.getPropertyValue('--inside')) || 0;
     const lowered = Number.parseFloat(holder.style.getPropertyValue('--clear')) || 0;
@@ -890,15 +916,21 @@ function keepPlaquesInside() {
     const mine = captions.get(node) ?? [];
     const own = mine.length ? Math.min(...mine.map(part => part.top)) : Number.POSITIVE_INFINITY;
     const { dx, dy } = plaqueClearance({ left: left + shift - 1, right: right + shift + 1, top: top - 1, bottom: bottom + 1 }, others, own, field);
-    return { holder, shift: shift + dx, clear: dy };
+    // Whole pixels before the move apart: the plaques part from the places they will be drawn at.
+    const across = Math.round(shift + dx);
+    const plaque = { left: left + across - 1, right: right + across + 1, top: top + dy - 1, bottom: bottom + dy + 1, anchor: (left + right) / 2 };
+    return { holder, shift: across, apart: 0, clear: dy, plaque };
   });
-  for (const { holder, shift, clear } of shifts) {
-    if (!holder) continue;
-    if (shift) holder.style.setProperty('--inside', `${Math.round(shift)}px`); else holder.style.removeProperty('--inside');
-    // Down up to the next pixel, up (off its own name, #1410) to the one before: either way the whole margin is kept.
-    if (clear) holder.style.setProperty('--clear', `${clear > 0 ? Math.ceil(clear) : Math.floor(clear)}px`); else holder.style.removeProperty('--clear');
-  }
-  keepTagsInside(field, creatures);
+  // Then the plaques of the field are laid out together: wider than a column (an order's place on a short field, #1416),
+  // two would lie on each other, and they part sideways. Each box already carries a pixel of rounding on each side: no
+  // margin more, and the chips stand 2 px apart.
+  const placed = shifts.filter(one => one.plaque);
+  const plaques = placed.map(one => one.plaque!);
+  const apart = field?.width ? plaquesApart(plaques, field, 0) : [];
+  placed.forEach((one, at) => { one.apart = apart[at] ?? 0; one.shift += one.apart; });
+  // Only a pair with an order's place in it narrows the places: no other plaque has a shorter form.
+  const order = placed.map(one => Boolean(one.holder?.querySelector(':scope > .effect-chip[data-kind="order"]')));
+  return { shifts, touching: plaquesTouching(plaques, apart, 0).some(([i, j]) => order[i] || order[j]) };
 }
 
 // A docked tag is centred on its figure on one line (#1390); a figure near the field's edge would carry it across, so
