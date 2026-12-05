@@ -332,6 +332,9 @@ body[data-guest="true"]:not(.battle-page) .home-header #account-name { flex: non
 .lesson-way { display: grid; gap: 6px; justify-items: start; margin-top: 8px; }
 .lesson-way[hidden], .sign-in-or[hidden] { display: none; }
 .lesson-way > button { width: min(100%, 280px); min-height: 44px; }
+/* Drawn waiting in the first paint until door.js binds its press (#1439): dimmed as a disabled button, with no hover
+   or press, which door.js gives back by lifting aria-disabled. Only here: table.js keeps a busy button undimmed. */
+.lesson-way > button[aria-disabled="true"] { opacity: .5; pointer-events: none; }
 .sign-in-panel[data-door="lesson"] .lesson-way { margin-top: 0; }
 .sign-in-actions .sign-in-or { margin-top: 10px; font-size: 14px; }
 /* A guest's keep panel (UX15): under the featured lesson, no painting, the words alone on the soot. */

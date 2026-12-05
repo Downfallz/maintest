@@ -39,7 +39,7 @@ dialog .eyebrow, .lobby-hero .eyebrow, .featured .eyebrow, .scene-head .eyebrow,
   background: var(--tex-grain), linear-gradient(var(--gold), color-mix(in srgb, var(--gold) 86%, var(--accent-wash)));
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
 }
-:is(button, a).primary:hover:not(:disabled, [aria-disabled="true"]) { border-color: transparent; background: var(--tex-grain), var(--accent-strong); }
+:is(button, a).primary:hover:not(:disabled) { border-color: transparent; background: var(--tex-grain), var(--accent-strong); }
 :is(button, a).primary:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -5px; }
 
 /* Cards and windows: grain and soot inside, a bone-tinted edge, the top right corner cut. --cut: 0px keeps a
