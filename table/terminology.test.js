@@ -153,9 +153,11 @@ function htmlText(html) {
 
 // The properties whose value a person reads as it is: a string assigned to one is a label, even of one word.
 const SHOWN = new Set(['textContent', 'innerText', 'title', 'ariaLabel', 'placeholder', 'alt']);
-// The keys of an object whose value a page draws as it is: a chip builder returns its label as `value` or `label`,
-// and a page or the battle view sets it as text later (`immuneChip`, #1426), so a string there is a label too.
-const SHOWN_KEYS = new Set(['value', 'label']);
+// The keys of an object whose value a page draws as it is: a chip builder returns its label as `value`, `label` or
+// `text`, and a page or the battle view sets it as text later (`immuneChip`, #1426), so a string there is a label too.
+// An engine value under one of these keys (an option's `value: 'Speed'`) is read as a label: name it through
+// terms.js, do not narrow the keys.
+const SHOWN_KEYS = new Set(['value', 'label', 'text']);
 
 // Every string literal of a script as { text, shown }, its interpolations blanked; comments and regular
 // expressions skipped. `shown` says the literal is assigned to a property a person reads (`x.title = 'Go'`,
@@ -250,7 +252,7 @@ function literals(source) {
           // An assignment to a shown property opens a label, `+=` included; any other assignment closes it.
           const target = previous === 'word' || (previous === '+' && source[i - 1] === '+');
           assigned = target && word[0] === '.' && SHOWN.has(word.slice(1)) ? open.length : null;
-        } else if (c === ':' && previous === 'word' && keyed && SHOWN_KEYS.has(word) && kinds.at(-1) === '{') {
+        } else if (c === ':' && assigned === null && previous === 'word' && keyed && SHOWN_KEYS.has(word) && kinds.at(-1) === '{') {
           // An object's key whose value is drawn as text opens a label, up to the next key or the closing brace.
           assigned = open.length;
         } else if (c === '(' || c === '[' || c === '{') {
@@ -364,6 +366,7 @@ test('no page, sentence or battle label says a word the EN column retired', () =
 test('no French word of a promotion\'s cut or post says a word the FR column retired', () => {
   const french = frenchSources();
   assert.ok(french.some(({ path, texts }) => path.startsWith('promo/cuts/') && texts.length > 0), 'a cut\'s French words were read');
+  assert.ok(french.some(({ path, texts }) => path.startsWith('promo/calendar/') && texts.length > 0), 'a post\'s French words were read');
   assert.deepEqual(frenchViolations(french), []);
 });
 
@@ -425,6 +428,10 @@ test('a one-word label an object holds as its value or label is read, as a chip 
   ]);
   const engine = scriptText("const d = cond ? value : 'Planning'; e = { value: names['Speed'], kind: 'Quick' }; f = { label: tempoLabel('Quick') };");
   assert.deepEqual(violations([{ path: 'engine', texts: engine }]), []);
+  assert.deepEqual(scriptText("g = { kind: 'immune', text: 'Speed' };"), ['Speed']);
+  // A key inside an assignment to a shown property leaves that assignment open after its object closes.
+  const nested = scriptText("el.title = fn({ value: v }) + 'Tier'; el.textContent = cond ? f({ label: x }) : 'Quick'; el.textContent = { value: 1 }.value || 'Package';");
+  assert.deepEqual(nested, ['Tier', 'Quick', 'Package']);
 });
 
 test('identifiers, engine values, comments, regular expressions and everyday words are not a player\'s text', () => {
