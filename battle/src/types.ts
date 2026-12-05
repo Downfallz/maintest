@@ -26,9 +26,10 @@ export const isEnemy = (state: LabState, id: string) => state.board.enemies.some
 export interface UpkeepMarker {
   id: string; name: string; side: string; lines: { text: string; tone: string }[];
 }
-// A public mutation reveal as the battlefield writes it: the gains named, or what to say when it bought no spell.
+// A public mutation reveal as the battlefield writes it: the mutation and its Stage, on one line; what it bought is
+// the receipt's and See's to say (#1398).
 export interface MutationRevealMarker {
-  id: string; mutation: string; stage: number | null; colour: string; gains: string[]; fallback: string;
+  id: string; mutation: string; stage: number | null; colour: string;
 }
 export interface SceneFrame {
   round: number | null;

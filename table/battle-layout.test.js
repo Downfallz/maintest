@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NAME_ROOM, isPortrait, placements, drawnNameRooms, strikeApproach, calloutSpot, insideShift, plaqueClearance, crestSpot, rimColumn, textureAt } from './battle-layout.js';
+import { NAME_ROOM, isPortrait, placements, drawnNameRooms, strikeApproach, calloutSpot, insideShift, plaqueClearance, crestSpot, CREST_FLOOR, rimColumn, textureAt } from './battle-layout.js';
 
 const sizes = { phone: [390, 760], phoneLandscape: [844, 300], narrow: [320, 480], desktop: [1440, 850], short: [720, 420] };
 
@@ -371,15 +371,17 @@ test('a mutation\'s crest stands just over its creature\'s head, under the recei
   assert.equal(clear.y - 25, 242);
 });
 
-test('a mutation\'s crest the receipt pushes onto its own name shrinks to fit over it, to three quarters of its size at most', () => {
+test('a mutation\'s crest the receipt pushes onto its own name shrinks to fit over it, never under its words\' floor', () => {
   const field = { width: 320, height: 336 }, crest = { width: 140, height: 50 };
   const home = { x: 160, y: 140, size: 90, head: 70 }, own = { left: 120, top: 112, right: 200, bottom: 150 };
   // The receipt ends at 60: 48 px left between it and the name, the crest 50 tall.
   const spot = crestSpot(home, crest, 1, field, 60, { own, others: [] });
   assert.equal(spot.scale, (112 - 2 - 62) / 50);
   assert.ok(spot.y + 50 * spot.scale / 2 <= 112 - 2 + 1e-9, 'over its own name');
-  // Never under three quarters, where its words still read: there it lies on its own name.
-  assert.equal(crestSpot(home, crest, 1, field, 90, { own, others: [] }).scale, .75, 'never under three quarters');
+  // Never under the floor, where its smallest word, the one-line crest's numeral (12 px), is drawn at 11 px (#1398):
+  // there it lies on its own name.
+  assert.equal(CREST_FLOOR * 12, 11);
+  assert.equal(crestSpot(home, crest, 1, field, 90, { own, others: [] }).scale, CREST_FLOOR, 'never under the floor');
   // A crest already drawn smaller than that keeps its size.
   assert.equal(crestSpot(home, crest, .6, field, 90, { own, others: [] }).scale, .6);
   // With room, it keeps its size.

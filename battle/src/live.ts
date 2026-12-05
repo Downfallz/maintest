@@ -741,8 +741,7 @@ function render() {
   const receiptNode = $('growth-receipt'), receiptBox = receiptNode.getBoundingClientRect(), stageBox = document.querySelector('#phaser-mount canvas')?.getBoundingClientRect();
   const inset = unlocks ? crestInset(receiptBox, stageBox, getComputedStyle(receiptNode).translate) : 0;
   if (unlocks) frame = { ...frame, reveal: { round: unlocks.round, inset, markers: unlocks.rows.map((row: GrowthRow) => ({
-    id: String(row.creature), mutation: row.mutation, stage: row.stage, colour: row.colour, gains: row.spells,
-    fallback: row.passives.length ? 'New passive' : row.initiative ? `${row.initiative > 0 ? '+' : ''}${row.initiative} initiative` : 'No new spell' })) } };
+    id: String(row.creature), mutation: row.mutation, stage: row.stage, colour: row.colour })) } };
   const crit = critCaster === null ? null : { id: critCaster, key: `crit:${playbackState.sequence}` };
   // Each creature's lasting conditions as its badges name them, which the scene draws on its figure (battle-auras.js).
   frame = { ...frame, crit, creatures: frame.creatures.map(one => ({ ...one,
