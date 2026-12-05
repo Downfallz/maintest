@@ -631,6 +631,7 @@
   #battle[data-combat="targets"] .command-dock { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) 90px; gap: 6px; padding: 8px 12px; }
   #battle[data-combat="targets"] .battle-actions { grid-column: 1; grid-row: 2; }
   #combat-selection { margin: 4px 0; }
+  #battle[data-combat="targets"] .creature-tag { padding: 0 6px; }
 }
 @media (max-height: 650px) and (max-width: 619px) {
   #battle[data-combat="targets"] { grid-template-rows: 44px 44px minmax(0,1fr) 200px; }
