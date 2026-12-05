@@ -1,5 +1,6 @@
 using DownfallArena.Cli.Hosting;
 using DownfallArena.Cli.Studio;
+using DownfallArena.Cli.Tests.Support;
 using DownfallArena.Domain.Matches;
 using DownfallArena.Infrastructure.Evaluation;
 using DownfallArena.Infrastructure.Resources.Authoring;
@@ -46,7 +47,7 @@ public sealed class StudioServerTests
             new BenchmarkStore(Path.Combine(content.Path, "benchmarks")),
             RuleSet.Default,
             Path.Combine(content.Path, "dst"));
-        var largest = Directory.EnumerateFiles(Path.Combine(RepositoryRoot(), "data"), "*.json", SearchOption.AllDirectories)
+        var largest = Directory.EnumerateFiles(RepositoryFiles.PathTo("data"), "*.json", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}dst{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Max(file => new FileInfo(file).Length);
 
@@ -54,16 +55,5 @@ public sealed class StudioServerTests
 
         server.MaxBodyBytes.ShouldBeGreaterThan(HttpHost.DefaultMaxBodyBytes);
         server.MaxBodyBytes.ShouldBeGreaterThan((int)largest * 4, "a content file should have room to grow before the studio refuses to save it");
-    }
-
-    private static string RepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "DownfallArena.slnx")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new InvalidOperationException("The repository root was not found above the test binaries.");
     }
 }
