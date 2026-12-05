@@ -133,7 +133,11 @@ seen after signing in (#973, point 3).
    Measured on the slow profile by `scripts/ux/arrival.mjs` (three runs, medians, from `/battle`'s commit): before, no
    card was ever seen and the field stood empty until the board, 13.3 s; after, the card at 1.08 s with the seat
    named at 1.10 s, the inviter at 4.6 s, the board at 13.5 s (17.5 s from the link). The wait is as long; it is told.
-   `/play`'s "Connecting…" was seen in no run, before or after: #973's point 3 is overtaken by ADR 0157.
+   A last film, with the review's fixes, read the same: the card at 1.05 s, the seat at 1.06 s, the inviter at 4.3 s,
+   the board at 13.0 s. Its recorder sends each moment out of the page as it happens, so `/play`'s frames up to its
+   leaving are kept (the first films lost those after the press): its status line said "An invitation to a table." in
+   all three runs and never "Connecting…". #973's point 3 is overtaken by ADR 0157.
+   Once a board has stood, a return to the tab asks for it again behind no card, as before.
 
    Left: the card's exit is at once, not a fade (the brief's **Left**); the board itself is no faster.
 

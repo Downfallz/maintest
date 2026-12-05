@@ -864,8 +864,8 @@ once the card leaves. The card leaves at once when the board stands, as it alway
   name. A person who chose it is not named in the title.
 - **#984**: it holds. The first paint names the seat, from the address, and never the game; the game's line is still the
   lobby's handing over, read when the script runs.
-- **/play's `Connecting…`**: (#973, point 3) not seen, `arrival.json` holds no /play moment before the battle. The
-  film after the build says it again.
+- **/play's `Connecting…`**: (#973, point 3) not seen. The last film keeps `/play`'s frames up to its leaving: its
+  status line said `An invitation to a table.` in all three runs, never `Connecting…`.
 
 ## The order of play revealed (`order-of-play`)
 
