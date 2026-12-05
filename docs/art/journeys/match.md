@@ -946,11 +946,10 @@ estimate once a target is chosen, and confirms.
 - **Order**: the legal creatures' `+ Target`; the dock: `Creature 2 · Brace` with its cost, the line, the
   estimate, Confirm cast. From 620 px the estimate, titled `Brace`, stands beside the heading, and the heading says
   `Creature 2` alone (M4): the spell is said once on the row. A phone stacks them and keeps both.
-- **Budget**: 92 words at 320 px (112 in the film of #1429 and #1436, 102 at the pass before, 121 before it), 110 at
-  390 (128; 118; 125). The dock's words below are not built yet (**Left**); the drop was the frame's.
+- **Budget**: 92 words at 320 px (109 after #1429 and #1436, 112 before them), 110 at 390 (125; 128). The dock's words below are not built yet (**Left**); the drop was the frame's.
 - **The tag**: (#1436) a legal creature's tag is `+ Target`, and stays `+ Target` once a single-target spell has its
-  pick: pressing another creature moves the pick there, which the gold pill on the picked one shows. Today
-  `+ Select target` and `+ Change target` are cut at 320 in DejaVu Sans (`111/103` px); `+ Target` is about 70 px
+  pick: pressing another creature moves the pick there, which the gold pill on the picked one shows. Before
+  #1436 `+ Select target` and `+ Change target` were cut at 320 in DejaVu Sans (`111/103` px); `+ Target` is about 70 px
   with its padding. `✓ Selected` and `+ Stunned` stay. The spoken label keeps its sentence: `Select a target`, and
   `Change the target` for the second case. The words go through `table/terms.js` and a row of
   `docs/domain/player-terminology.md`. One word for both is a choice: `+ Retarget` (about 86 px) would fit too, but
@@ -984,8 +983,8 @@ None: the field is the canvas.
   the painting behind; the marks 7 px (11 today); a condition's icon 8 px without its disc (17 today); 1 px between
   them. Initiative 12, defense 13 and a stun come to about 52 px: 7 + 14, 1, 7 + 14, 1, 8. Bold, or marks of 8 px
   and a star of 10, is about 56, past the caption. The mark's colour and shape still tell initiative from defense.
-  Today the back row and the flank run about 24 px past each side of the caption, and the front creatures wrap to
-  three rows (63 px) and lift their names. Read, not seen: the walk films no stun at 568;
+  Before #1429 the back row and the flank ran about 24 px past each side of the caption, and the front creatures
+  wrapped to three rows (63 px) and lifted their names; the spec's fixture now holds one row inside the caption. Read, not seen: the walk films no stun at 568;
   `studio/browser/battle-targets.spec.js` gains the stunned case (initiative 12, defense 13, a stun on every
   creature) and measures each badge inside its caption and clear of a neighbour's name and stats.
 - **Waiting**: after Confirm cast, the control says `Casting…` and `aria-busy` until the host's stream confirms.
