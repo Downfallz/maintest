@@ -620,7 +620,9 @@ account that is gone.
 ## Loading and offline (ADR 0166)
 
 The host reads each file once, sends it compressed (Brotli or gzip) with an `ETag`, and answers 304 when the
-browser's copy is current. Pages, scripts, styles and `sw.js` are revalidated on every load, so a deploy reaches
+browser's copy is current. The lobby is two copies, by who is signed in (ADR 0209): its `<html>` says
+`data-session="in"` or `"out"`, each copy has its own `ETag`, and it is sent `Vary: Accept-Encoding, Cookie` and
+`Cache-Control: no-cache, private`; a host without accounts serves its one copy, unmarked. Pages, scripts, styles and `sw.js` are revalidated on every load, so a deploy reaches
 every page at its next load; pictures and the font are kept a day. Every page with the navigation registers the
 service worker, which serves nothing from a cache but `offline.html`, shown when a page cannot be loaded at all
 (it reloads by itself when the network is back), and the rulebook (ADR 0191): `/rules`, its script and style,
@@ -827,7 +829,7 @@ again."). Only a page opened in a tab (`/session/<id>`, a missing file) and the 
 
 | Route | Who | What |
 | --- | --- | --- |
-| `/`, `/lobby` | anyone | The player lobby (ADR 0115); `/lobby?token=...` redirects to admin; `/lobby?rematch=<accountId>\|bot\|hotseat\|person&format=...` opens the create dialog on the same opponent, or on a ranked table for another player. |
+| `/`, `/lobby` | anyone | The player lobby (ADR 0115), stamped `<html data-session="in">` or `"out"` from the session cookie's signature and age, and sent `Vary: Cookie` and `private` (ADR 0209); `/lobby?token=...` redirects to admin; `/lobby?rematch=<accountId>\|bot\|hotseat\|person&format=...` opens the create dialog on the same opponent, or on a ranked table for another player. |
 | `/play` | seat | The game's doorway; `/play?replay=<id>` replays a finished session for the operator. |
 | `/battle` | seat | The battle view; `/battle?replay=<table>&seat=<seat>` a finished game's recap (ADR 0156); `/battle?scenario=<id>` a scenario's practice (ADR 0179), a tutorial with its coach and concept cards (ADR 0187). |
 | `/battle-lab` | anyone | The visual study on fictional frames (ADR 0123); with `?bench`, the effects bench. |

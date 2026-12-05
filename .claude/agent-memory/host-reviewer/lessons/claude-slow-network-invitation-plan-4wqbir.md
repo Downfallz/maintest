@@ -1,0 +1,3 @@
+# host-reviewer lessons, G1 of slow-network-invitation-plan (claude/slow-network-invitation-plan-4wqbir)
+- A page route that starts reading `request.Cookies` (TableServer.Lobby -> AccountApi.PageMark) is safe against odd Cookie headers: HttpListener's parser did not throw on six malformed shapes (empty names, `$Version`, unterminated quotes, commas, duplicates), and `AccountSessions.Read` catches the base64 failure; no need to probe again unless the reader changes (G1, 908b67d).
+- The session cookie is `Path=/; SameSite=Lax`, so a top-level navigation from a messaging app to `/lobby?next=/j/<code>` carries it; a mark read on a page sees the same cookie as `/api/me` (G1).

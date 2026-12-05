@@ -1,6 +1,9 @@
 import { expect } from '@playwright/test';
 const creature = (id, health = 20) => ({ id, name: `Creature ${id}`, health, maxHealth: 20, energy: 5, totalDefense: 2,
   currentInitiative: 7, isAlive: health > 0, isStunned: false, isStunImmune: false, knownSpells: ['strike'], conditions: [] });
+// The catalogue's effect cues as the host serves them (CatalogueProjection.Marks): a condition's plaque word with it.
+const CUES = [{ kind: 'Bleed', glyph: '♥', harmful: true, plaque: 'Bleed' }, { kind: 'DefenseBuff', glyph: '◇', harmful: false, plaque: 'Def+' },
+  { kind: 'Regeneration', glyph: '♥', harmful: false, plaque: 'Regen' }, { kind: 'InitiativeDebuff', glyph: '↟', harmful: true, plaque: 'Init−' }];
 const before = [1, 2, 3, 4, 5, 6].map(id => creature(id));
 const timeline = before.map(one => ({ creature: one.id, owner: one.id < 4 ? 'Player1' : 'Player2', speed: 'Standard' }));
 const legalTargets = { candidates: [4, 5, 6], minTargets: 1, maxTargets: 1 };
@@ -32,7 +35,7 @@ async function mount(page) {
   await page.route('**/api/**', route => {
     const request = route.request(), url = new URL(request.url()); state.requests.push({ path: url.pathname, query: url.search, method: request.method() });
     if (url.pathname === '/api/lobby/resume') return route.fulfill({ json: { tables: [{ table: { id: 'table-a', format: '3v3' }, seats: [{ seat: 'player1', token: 'seat' }] }] } });
-    if (url.pathname === '/api/catalogue') return route.fulfill({ json: { cards: [{ id: 'strike', name: 'Strike', cost: 2, critical: '35%', criticalThreshold: 14 }, { id: 'spell:summon_minions:v1', name: 'Infestation', cost: 2, visual: { family: 'necromantic', motif: 'spirits', delivery: 'cast' } }], effects: [{ kind: 'Bleed', glyph: '♥', harmful: true }] } });
+    if (url.pathname === '/api/catalogue') return route.fulfill({ json: { cards: [{ id: 'strike', name: 'Strike', cost: 2, critical: '35%', criticalThreshold: 14 }, { id: 'spell:summon_minions:v1', name: 'Infestation', cost: 2, visual: { family: 'necromantic', motif: 'spirits', delivery: 'cast' } }], effects: CUES } });
     if (url.pathname === '/api/seat/player1') {
       // An acknowledgement reaches no board, so it never says a change arrived.
       const view = state.view; return route.fulfill({ status: state.status, json: view }).then(() => { if (!url.searchParams.has('shown')) state.answered = view; });

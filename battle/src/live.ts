@@ -896,7 +896,8 @@ function keepPlaquesInside() {
   for (const { holder, shift, clear } of shifts) {
     if (!holder) continue;
     if (shift) holder.style.setProperty('--inside', `${Math.round(shift)}px`); else holder.style.removeProperty('--inside');
-    if (clear) holder.style.setProperty('--clear', `${Math.ceil(clear)}px`); else holder.style.removeProperty('--clear');
+    // Down up to the next pixel, up (off its own name, #1410) to the one before: either way the whole margin is kept.
+    if (clear) holder.style.setProperty('--clear', `${clear > 0 ? Math.ceil(clear) : Math.floor(clear)}px`); else holder.style.removeProperty('--clear');
   }
   keepTagsInside(field, creatures);
 }

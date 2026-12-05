@@ -45,7 +45,7 @@ function pacedUpkeep(entries, board, round, ordinaryRounds) {
   const receipt = upkeepReceipt(entries, round, board);
   return receipt ? { title: ROUND_START, ...upkeepDisplay(receipt.energy, receipt.ongoing, ordinaryRounds.has(round) ? '' : receipt.energyNote) } : null;
 }
-function pacedAftermath(entries, board) {
+function pacedAftermath(entries, board, cues = []) {
   const markers = new Map();
   const mark = (id, chip) => {
     const key = String(id);
@@ -57,7 +57,7 @@ function pacedAftermath(entries, board) {
   for (const entry of entries) {
     if (entry.event?.kind === 'ConditionsExpired') {
       for (const [id, conditions] of Object.entries(entry.event.expired ?? {})) {
-        for (const condition of conditions ?? []) { ended++; mark(Number(id), endedChip(condition?.effect?.kind)); }
+        for (const condition of conditions ?? []) { ended++; mark(Number(id), endedChip(condition?.effect?.kind, cues)); }
       }
     }
     if (entry.event?.kind === 'StunImmunityGained') for (const id of entry.event.creatures ?? []) { immune++; mark(id, immuneChip()); }
@@ -102,7 +102,7 @@ function living(entry, entries, board) {
     creatures: (entry.event.creatures ?? []).filter(id => !defeated.has(String(id))) } };
   return entry;
 }
-function receipts(entries, board, ordinaryRounds) {
+function receipts(entries, board, ordinaryRounds, cues = []) {
   return entries.flatMap(recorded => {
     if (!['ConditionsExpired', 'StunImmunityGained', 'RoundEnergyGranted', 'OngoingEffectsApplied'].includes(recorded.event?.kind)) return [];
     const entry = living(recorded, entries, board);
@@ -118,7 +118,7 @@ function receipts(entries, board, ordinaryRounds) {
       // earliest, which is what a page closed before it was read resumes from.
       sequence: row.sequence, first: row.sequence, round: row.round || board?.roundNumber,
       upkeepEvents, upkeep: upkeepEvents.length ? pacedUpkeep(upkeepEvents, board, row.round, ordinaryRounds) : null,
-      aftermathEvents, aftermath: aftermathEvents.length ? pacedAftermath(aftermathEvents, board) : null,
+      aftermathEvents, aftermath: aftermathEvents.length ? pacedAftermath(aftermathEvents, board, cues) : null,
       receipt: { title: row.title, category: row.category, sections: [{ title: row.title, items: row.details }] },
     }];
   });
@@ -218,7 +218,7 @@ export function createBattlePlayback({ onChange, schedule = setTimeout, cancel =
   // `shown` is the item whose result the player reads last: the result card is drawn from it, the summary is its text.
   let latest = null, queue = [], current = null, stage = 'decision', summary = '', shown = null;
   let mode = 'auto', presented = null, read = null, ordinaryRounds = new Set(), lastFramed = null;
-  let seen = null, timer = null, generation = 0, reduced = false, rate = 1, catalogue = new Map(), harmful = new Set(), bought = new Map();
+  let seen = null, timer = null, generation = 0, reduced = false, rate = 1, catalogue = new Map(), harmful = new Set(), cues = /** @type {{ kind: string, plaque?: string }[]} */ ([]), bought = new Map();
   // When each creature bought what it shows, from the reveals this seat's feed brought (ADR 0151).
   const purchases = purchaseLog();
   const emit = () => onChange();
@@ -265,16 +265,16 @@ export function createBattlePlayback({ onChange, schedule = setTimeout, cancel =
     settle(queue.at(-1) ?? null, dismissUpkeep);
   }
   function reset() {
-    cancelTimer(); latest = null; queue = []; current = null; lastFramed = null; stage = 'decision'; seen = null; presented = null; read = null; ordinaryRounds.clear(); summary = ''; shown = null; catalogue = new Map(); harmful = new Set(); bought = new Map(); purchases.reset(); emit();
+    cancelTimer(); latest = null; queue = []; current = null; lastFramed = null; stage = 'decision'; seen = null; presented = null; read = null; ordinaryRounds.clear(); summary = ''; shown = null; catalogue = new Map(); harmful = new Set(); cues = []; bought = new Map(); purchases.reset(); emit();
   }
   /**
    * `since` is the last sequence this seat was shown before the page was closed or hidden: on the first read, what
    * came after it is played as it would have been live instead of being taken as the baseline, within the same
    * bounds as any catch-up. Without it, or when it is not behind the feed, the first read is the baseline.
    */
-  function receive(view, cards, { animate = true, effects = /** @type {{ kind: string, harmful: boolean }[]} */ ([]), packages = new Map(), since = /** @type {number | null} */ (null) } = {}) {
+  function receive(view, cards, { animate = true, effects = /** @type {{ kind: string, harmful: boolean, plaque?: string }[]} */ ([]), packages = new Map(), since = /** @type {number | null} */ (null) } = {}) {
     if (!view) { reset(); return; }
-    latest = view; catalogue = cards; harmful = new Set(effects.filter(effect => effect.harmful).map(effect => effect.kind)); bought = packages;
+    latest = view; catalogue = cards; harmful = new Set(effects.filter(effect => effect.harmful).map(effect => effect.kind)); cues = effects; bought = packages;
     purchases.receive(view.feed);
     const entries = (view.feed ?? []).filter(entry => Number.isInteger(entry.sequence));
     const end = Math.max(-1, ...entries.map(entry => entry.sequence),
@@ -288,7 +288,7 @@ export function createBattlePlayback({ onChange, schedule = setTimeout, cancel =
     const unique = [...new Map(entries.filter(entry => entry.sequence > seen).map(entry => [entry.sequence, entry])).values()];
     seen = Math.max(seen, end);
     const actions = resolvedSince(unique, undefined, view.board, cards);
-    const arriving = [...actions, ...receipts(unique, view.board, ordinaryRounds)].sort((a, b) => a.sequence - b.sequence);
+    const arriving = [...actions, ...receipts(unique, view.board, ordinaryRounds, cues)].sort((a, b) => a.sequence - b.sequence);
     if (!arriving.length) { emit(); return; }
     // Legacy events have text but no trustworthy intermediate board. A long catch-up (one read bringing more
     // than the limit or crossing several rounds, a reconnection's worth) must not keep a decision behind old pictures either. Both settle
@@ -318,7 +318,7 @@ export function createBattlePlayback({ onChange, schedule = setTimeout, cancel =
       if ([ROUND_START, ROUND_END].includes(category) && previous?.receipt?.category === category && previous.round === item.round) {
         previous.upkeepEvents.push(...item.upkeepEvents); previous.aftermathEvents.push(...item.aftermathEvents);
         if (category === ROUND_START) previous.upkeep = pacedUpkeep(previous.upkeepEvents, view.board, previous.round, ordinaryRounds);
-        else previous.aftermath = pacedAftermath(previous.aftermathEvents, view.board);
+        else previous.aftermath = pacedAftermath(previous.aftermathEvents, view.board, cues);
         previous.receipt.sections.push(...item.receipt.sections); previous.sequence = item.sequence;
         // A split upkeep reads on the board that brought its last part, while that is still before combat.
         previous.snapshot = item.snapshot ?? previous.snapshot;

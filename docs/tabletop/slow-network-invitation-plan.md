@@ -1,6 +1,6 @@
 # Plan: the invited friend on a slow network
 
-Status: accepted, 2026-12-04 (the owner settled the questions at the end). Nothing here is built.
+Status: accepted, 2026-12-04 (the owner settled the questions at the end). G1 is built; G2 and G3 are not.
 
 ## What the owner asked for
 
@@ -84,6 +84,16 @@ seen after signing in (#973, point 3).
    reads `in` and is not renewed by the page; each copy has its own `ETag` and a 304 never crosses them; `Vary:
    Cookie` and `private` on the lobby, unchanged on every other page. `table/README.md#routes` and
    `docs/reference/commands.md` say it. Reviewers: `host-reviewer`, `security-reviewer`. In G1 the page does not read the mark yet.
+
+   *Built (2026-12-04)*: ADR 0209 (amends 0166). `TableFiles.Get` takes a `SessionMark`; `/lobby`, and `/` which
+   serves it, are stamped `<html data-session="in">` or `"out"`, each copy cached apart with its own `ETag`, sent
+   `Vary: Accept-Encoding, Cookie` and `Cache-Control: no-cache, private`. `AccountApi.PageMark` reads the cookie with
+   `AccountSessions.Read` (signature and age, no renewal, no store read). A host without accounts serves the one
+   unmarked copy of today, so G2 reads a missing mark as today's behaviour. Left to G2: a guest's session reads `in`
+   (the mark says a session exists, not a member's), and a guest keeps the panel (UX15), so G2 treats `in` as
+   "hold the panel back until `/api/me`", as today, never as "no panel". The page is `no-cache`, not `no-store`, so
+   the back-forward cache can bring back a lobby whose mark is stale: G2 reads `/api/me` again on a `pageshow` that is
+   `persisted`, as `lobby.js` already does for its busy flag.
 2. **G2, the sign-in panel from the first paint.** `table/lobby.html`, `table/lobby.css`, `table/account.js`, through
    `/ux-pass` on the sign-in panel and its brief in `docs/art/journeys/doors.md`. Tests: `account.test.js` (the
    mark read, `/api/me` the last word), `lobby-home.spec.js` (signed out: the panel in the first paint; signed in:

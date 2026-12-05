@@ -46,6 +46,46 @@ public sealed class PackageTagsTests : IDisposable
     }
 
     /// <summary>
+    /// A round's end plaque says a condition's short word, which the host serves with the effect's cue so the page
+    /// names no effect (#1396). The words are docs/domain/player-terminology.md's "Plaques" table, EN column.
+    /// </summary>
+    [Fact]
+    public async Task The_catalogue_carries_each_condition_s_plaque_word_as_the_terminology_writes_it()
+    {
+        var table = await Opened();
+
+        var answer = await table.Api.HandleAsync("GET", "/api/catalogue", string.Empty, table.Seats[0].Token);
+
+        answer.Status.ShouldBe(200);
+        var served = JsonDocument.Parse(Encoding.UTF8.GetString(answer.Body)).RootElement.GetProperty("effects").EnumerateArray()
+            .Where(cue => cue.GetProperty("plaque").GetString()!.Length > 0)
+            .ToDictionary(cue => cue.GetProperty("kind").GetString()!, cue => cue.GetProperty("plaque").GetString()!);
+        served.ShouldBe(PlaqueWords(), ignoreOrder: true);
+    }
+
+    // The rows of the page's "Plaques" table: `Kind` | whole name | **EN** | **FR**.
+    private static Dictionary<string, string> PlaqueWords()
+    {
+        var page = File.ReadAllLines(Path.Combine(RepositoryRoot(), "docs", "domain", "player-terminology.md"));
+        var start = Array.FindIndex(page, line => line.StartsWith("| Condition (`effect.kind`)", StringComparison.Ordinal));
+        start.ShouldBeGreaterThan(-1, "the page has its Plaques table");
+        return page.Skip(start + 2).TakeWhile(line => line.StartsWith('|'))
+            .Select(line => line.Split('|', StringSplitOptions.TrimEntries))
+            .ToDictionary(cells => cells[1].Trim('`'), cells => cells[3].Trim('*'));
+    }
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "DownfallArena.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("The repository root was not found above the test binaries.");
+    }
+
+    /// <summary>
     /// A narrow face shows each effect line as its icon and its numbers, which the host gives with the line's kind
     /// (CardMark.Figures): a mark per line, each with its numbers, a damage line's being its amount.
     /// </summary>

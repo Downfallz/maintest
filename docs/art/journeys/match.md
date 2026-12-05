@@ -84,8 +84,9 @@ What holds for every screen of the journey:
   at 11 px: `initiative` in place of the word INIT (`⌃ 6`, today `6 INIT`), `health` (`30/30`), `energy` (`2`),
   `defense` with its number when above zero. Conditions keep the battle's own marks. Undocked at 320, each caption
   is two rows of badges: initiative and defense, then health and energy (built, the word gone). The tag
-  (`ACTING`, `Select target`, `CHOOSING TEMPO`) is 11 px, above the name, on the creature it concerns. A tempo the
-  team drafted reads as its word (`INSTINCT`, `PRECISION`) without the ⚡ and ✦ glyphs: ⚡ is energy's.
+  (`ACTING`, `Select target`, `CHOOSING TEMPO`) is 11 px, above the name, on the creature it concerns; held sideways
+  under 620 px, a target's name is its pill (#1418). A tempo the team drafted reads as its word (`INSTINCT`,
+  `PRECISION`) without the ⚡ and ✦ glyphs: ⚡ is energy's.
   Health is the kit's `.motion-number`: it fades in when its value changes, and only then (today it also fades on
   the redraw after Next, unchanged: `27/30` of Creature 1 at 120 ms of the strip at 320, 0 ms at 390). Each
   creature's button is placed by a translation (`transform`), and what it carries moves with it: its caption and
@@ -278,8 +279,8 @@ Left at 1280 px:
 - The round's end's shift at 1280: the side sheet (#1363), named above. The reading card's part is built (#1364, M7).
   The header's part is settled by the pass on #1363, #1408 and #1409 (below): the header over the whole width, by the
   owner on 2026-12-04, and built: 0.22 to 0.15 on the film after. The captions' part stays.
-- `Defense Buff ends` (`round-end`) is not a word of `docs/domain/player-terminology.md`; the words are the
-  playback's, not this pass's.
+- `Defense Buff ends` (`round-end`) was not a word of `docs/domain/player-terminology.md`. Its "Plaques" table now
+  gives each condition a short word: the plaque reads `Def+ off`, a screen reader the whole name (#1396).
 - Under 1200 px the site's menu was behind a docked side sheet. Settled by the pass on #1363, #1408 and #1409 (below):
   from 760 px the header keeps the whole width over the sheet.
 - Read by the session and then by the `ux-designer`, on stills; no person on a real desktop, no screen reader, no
@@ -536,14 +537,11 @@ Left, for the owner, from this pass:
   there and reads the heading's count and the pills. A screen reader still says it: it is hidden from sight only.
 - **The estimate's caveat behind a scroll**: held sideways the caveat is below the estimate's row and nothing on the
   still says the row scrolls. Read and not seen: a finger reaches it; whether a player knows to is not known.
-- **The top row at the field's top on `targets` at 568**: in a field of 122 px, Creature 3's `+ Select target` stands at
-  the field's top edge against the order row, with its name half under the pill (`…ature 3`), and `OPPONENT · MEDIUM`
-  lies on Creature 6's name. Accepted for this pass: every control is whole and pressed without a script, and axe and
-  the overlaps find nothing. The opponent's label now gives way on `targets` too, as it does to the upkeep's chips
-  (#1409); Creature 3's `+ Select target` still stands at the field's top edge.
 - **The defense on its own row**: on `second-round`, at both widths, Creature 1's defense chip stands under its name and
   pushes the name up under `CHOOSING TEMPO`, which at 568 lies just under Creature 4's health. Tried as one row with
-  the health, it set names and health on one line (`Cre ■30/30`), and was dropped.
+  the health, it set names and health on one line (`Cre ■30/30`), and was dropped. A stun's star does the same on
+  `targets` at 568: it wraps under the initiative and lays Creature 5's name on Creature 6's. Kept on one row, the
+  badges spill instead, and the star stands on a neighbour's health (#1418's review).
 - **Chips and plaques on names at 568**: on `upkeep` Creature 3's and 6's `+2` lie on their names, and on
   `order-of-play` the place plaques (`6 Precision`, `3 Precision` over `ACTING`) lie on the back row's names. Both are
   drawn in the canvas (the `battle-designer`'s): the frame gives the field its rows, the scene lays out inside them. On
@@ -682,7 +680,7 @@ Left, for the owner, from this pass:
 
 - **One rule held sideways for the opponent's label on `targets`** (as #1412 built it): at 844 it hid a label that lay on nothing. The
   other way is a rule for windows under about 620 px wide held sideways, tuned to this walk.
-- **Creature 3's pill at the field's top on `targets` at 568** still lies on its name (`…ature 3`). The pill stands
+- **Creature 3's pill at the field's top on `targets` at 568** (settled since by #1418, below) still lies on its name (`…ature 3`). The pill stands
   over its creature's head or at the field's top (M3). In a field of 122 px it has no room above a back row. The
   next step would be the field's rows or the scene's formation on `targets`, which is the `battle-designer`'s and the
   frame's, as an issue.
@@ -698,6 +696,16 @@ Left, for the owner, from this pass:
 - **Not filmed**: 760 to 1199 px wide (the bar with a docked sheet, in full or folded by its own room), and a window
   501 to 520 px tall. Both are read in the code. A film at `--width 1024` would show the first. Also not seen: a beat at
   full speed, a screen reader, a real phone in a hand.
+
+Settled after this pass:
+
+- **The top row at the field's top on `targets` at 568** (#1418). In a field of 122 px the two rows of names stand
+  25 px apart, too close for a pill over a name. Creature 3's `+ Select target` stood at the field's top edge, against
+  the order row. Creature 2's lay on Creature 3's name (`…ature 3`). Under 620 px held sideways, a target's name is its
+  pill instead: `+ Creature 3` in an outline while it can be chosen, `✓ Creature 4` filled in gold once chosen. The
+  words `Select target` and `Stunned` are not drawn there. The dock's `0 selected · choose 1–2`, the stun's star on
+  the badges and the spoken label say the same. At 844 each pill still stands over its name. Left: a badge row more
+  still lifts a name, as in **The defense on its own row**.
 
 ## The order of play revealed (`order-of-play`)
 
@@ -1187,7 +1195,7 @@ they are seen.
 
 ### Words
 
-- **Order**: the bar's `03` over `END`; the order row, every place played; the plaques (`Defense Buff ends`);
+- **Order**: the bar's `03` over `END`; the order row, every place played; the plaques (`Def+ off`, #1396);
   the dock's card: `ROUND SUMMARY · 1 MORE`, `Round end`, `2 conditions ended`.
 - **Budget**: 79 words at 320 px and 95 at 390, as filmed on 2026-11-28; nothing is added here. M1's film of
   2026-12-01 (the walk without the network away, #1337): 78 words at 320 px, 94 at 390 and 102 at 1280.

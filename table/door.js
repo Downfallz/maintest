@@ -35,6 +35,8 @@ export function doorWords(invitation, { left = false, lesson = false, guest = fa
     return {
       eyebrow: 'Playing as a guest', title: 'Keep your tutorials.', game: '',
       account: 'Your progress is kept in this browser only. An account keeps it on every device, and opens battles against bots and players, friends and the ladder.',
+      // The page cannot know which account a provider will name, so it warns before any of them (#1299, ADR 0207).
+      loss: 'Signing in to an account you already have loses these tutorials.',
     };
   }
   // An invitation outranks the goodbye: it says why the visitor is here.
@@ -215,6 +217,8 @@ export function mountDoor(doc, { search = globalThis.location?.search ?? '', ask
     el('sign-in-game').textContent = words.game;
     el('sign-in-game').hidden = !words.game;
     el('sign-in-account').textContent = words.account;
+    const loss = el('sign-in-loss');
+    if (loss) { loss.textContent = words.loss ?? ''; loss.hidden = !words.loss; }
     el('sign-in-panel').dataset.door = doorName({ invitation, left, lesson, guest });
     const next = nameNext({ invitation, guest });
     // Never hidden, only empty: a live region shown and filled in one step is often not announced.

@@ -488,6 +488,9 @@ report. It is the end of the series too, and today says nothing of it.
 
 - **Filled action**: Leave the tutorial, first, which leads to the lobby where New battle waits (the owner's
   choice). Play again becomes an outline; Replay the match an outline; Report or suggest stays quiet.
+- **For a guest**: a guest cannot open New battle (ADR 0207, #1298), so Sign in to keep them takes Leave the
+  tutorial's place, filled, and leads to the guest's home at its keep panel (`/#keep-tutorials`). The guest's
+  line, the same as at the end of tutorials 1 to 3, stands under the outcome and says what an account keeps.
 
 ### Words
 

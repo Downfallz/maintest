@@ -31,6 +31,8 @@ internal sealed class TableServer : IDisposable
 {
     private const string SessionPrefix = "/session/";
 
+    private const string IfNoneMatch = "If-None-Match";
+
     /// <summary>Where the operator's page was before it was the admin panel; a link printed then still arrives.</summary>
     private const string FormerLobby = "/lobby";
 
@@ -241,6 +243,16 @@ internal sealed class TableServer : IDisposable
         return PageRefused(404, said);
     }
 
+    /// <summary>
+    /// The lobby's page, stamped with who is signed in on a host that signs players in (slow-network invitation plan,
+    /// G1), so the page can hold the sign-in's room from its first paint. A host without accounts serves its one copy.
+    /// </summary>
+    private StudioResponse Lobby(HttpListenerRequest request) => _files.Get(
+        "/lobby",
+        request.Headers[IfNoneMatch],
+        request.Headers["Accept-Encoding"],
+        _accounts?.PageMark(request.Cookies[AccountSessions.Cookie]?.Value));
+
     private async Task<StudioResponse> AnswerAsync(HttpListenerRequest request, string body)
     {
         // The minute's sign-in counts are said on any request after it, a page's file too, not only on the next sign-in (#1171).
@@ -259,7 +271,7 @@ internal sealed class TableServer : IDisposable
         // Old seat links keep working; an ordinary visit opens the player lobby.
         if (path == "/" && request.Url?.Query is not { Length: > 0 })
         {
-            return _files.Get("/lobby", request.Headers["If-None-Match"], request.Headers["Accept-Encoding"]);
+            return Lobby(request);
         }
 
         // Bookmarks and invitations can carry seat capabilities in their query string.
@@ -273,12 +285,12 @@ internal sealed class TableServer : IDisposable
         {
             return request.Url?.Query.Contains("token=", StringComparison.Ordinal) == true
                 ? StudioResponse.OfRedirect(AdminApi.Page + request.Url.Query)
-                : _files.Get("/lobby", request.Headers["If-None-Match"], request.Headers["Accept-Encoding"]);
+                : Lobby(request);
         }
 
         if (!path.StartsWith("/api/", StringComparison.Ordinal) && !path.StartsWith(SessionPrefix, StringComparison.Ordinal))
         {
-            return _files.Get(path, request.Headers["If-None-Match"], request.Headers["Accept-Encoding"]);
+            return _files.Get(path, request.Headers[IfNoneMatch], request.Headers["Accept-Encoding"]);
         }
 
         // Both the API and the session page go behind the same-origin fence. The session page especially: it
@@ -382,7 +394,7 @@ internal sealed class TableServer : IDisposable
         if (Practices?.ByToken(token) is { } practice)
         {
             return _accounts is not null && (await _accounts.WhoAsync(account))?.Account.Id.ToString() == practice.Account
-                ? await practice.Play.Api.HandleAsync(method, path, body, token, request.Headers["If-None-Match"], request.Url?.Query)
+                ? await practice.Play.Api.HandleAsync(method, path, body, token, request.Headers[IfNoneMatch], request.Url?.Query)
                 : StudioResponse.OfProblem(403, "Practice.NotYours", "This practice is another account's.");
         }
 
@@ -412,7 +424,7 @@ internal sealed class TableServer : IDisposable
 
         table.Touch(now);
         await LobbyApi.SeatReachedAsync(table, token);
-        return await table.Api.HandleAsync(method, path, body, token, request.Headers["If-None-Match"], request.Url?.Query);
+        return await table.Api.HandleAsync(method, path, body, token, request.Headers[IfNoneMatch], request.Url?.Query);
     }
 
     /// <summary>

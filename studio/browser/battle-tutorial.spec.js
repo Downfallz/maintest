@@ -25,7 +25,7 @@ const whoActsFirst = { title: 'Who acts first', link: '/battle?scenario=sc-repo-
 const creature = (number, health = 30) => ({ id: number, name: `Creature ${number}`, health, maxHealth: 30, energy: 4, totalDefense: number === 5 ? 2 : 0,
   currentInitiative: 5, isAlive: true, isStunned: false, isStunImmune: false, knownSpells: ['shock'], conditions: [], acquiredTiers: [] });
 
-async function mount(page, { assistedFirst = false, book = null, upkeepAtEnd = false, endsMatch = false, order: place = lesson.order, next = place < 4 ? whoActsFirst : null, othersDone = false } = {}) {
+async function mount(page, { assistedFirst = false, book = null, upkeepAtEnd = false, endsMatch = false, order: place = lesson.order, next = place < 4 ? whoActsFirst : null, othersDone = false, guest = false } = {}) {
   const state = { errors: [], writes: [], said: [], left: 0, opened: 0, listed: 0, asked: 20, answered: 0, handedBack: false };
   page.on('pageerror', error => state.errors.push(error.message));
   const order = lesson.steps.map(step => step.at.creature);
@@ -80,7 +80,8 @@ async function mount(page, { assistedFirst = false, book = null, upkeepAtEnd = f
     if (url.pathname.startsWith(`/api/tutorials/${id}/`) && request.method() === 'POST') { const what = url.pathname.split('/').at(-1); state.said.push(what); return route.fulfill({ json: { id, state: what === 'done' ? 'done' : 'skipped' } }); }
     // The series, as the home reads it: the end card no longer asks for it, the seat's view names the next lesson (#980).
     if (url.pathname === '/api/tutorials') { state.listed++; return route.fulfill({ status: 404, json: {} }); }
-    if (url.pathname === '/api/me') return route.fulfill({ json: { accounts: 'dev', account: { id: 'acct_learnerlearnerlea', username: 'Learner' } } });
+    // A guest (ADR 0207) is an account the host marks: the header marks the page with it (UX15).
+    if (url.pathname === '/api/me') return route.fulfill({ json: { accounts: 'dev', account: guest ? { id: 'acct_learnerlearnerlea', username: 'Guest-7KQ2', guest: true } : { id: 'acct_learnerlearnerlea', username: 'Learner' } } });
     if (url.pathname === '/api/catalogue') return route.fulfill({ json: { rules: { roundCap: 12, combatDeclaration: 'AtActivation' }, cards: [{ id: 'shock', name: 'Shock', cost: 2, targeting: 'One enemy', effects: ['Damage 7'] }], packages: [] } });
     // Held, the last answer is written but the view that says the lesson is done waits for the test to let it through.
     if (url.pathname.endsWith('/decision') && state.holdEnd && state.answered + 1 === order.length) state.held = view();
@@ -681,6 +682,35 @@ test('the last tutorial\'s result ends the series: Leave the tutorial is its fil
   await expect(page.locator('#battle .command-dock > #coach')).toHaveCount(0);
   // Leave the tutorial stands first.
   expect(await page.evaluate(() => document.getElementById('match-leave').getBoundingClientRect().top <= document.getElementById('match-again').getBoundingClientRect().top)).toBe(true);
+  expect(state.errors).toEqual([]);
+});
+
+test('a guest\'s last tutorial result offers the way to keep its tutorials, filled, in Leave\'s place (#1298)', async ({ page }) => {
+  test.setTimeout(120000);
+  const state = await mount(page, { endsMatch: true, order: 4, othersDone: true, guest: true });
+  await expect(page.locator('body')).toHaveAttribute('data-guest', 'true');
+  await page.locator('#practice-brief-begin').click();
+  for (let index = 0; index < lesson.steps.length; index++) await playStep(page, state, index);
+  await matchResult(page);
+  await expect(page.locator('#match-leave')).toHaveText('Sign in to keep them');
+  await expect(page.locator('#match-leave')).toHaveAttribute('href', '/#keep-tutorials');
+  await expect(page.locator('#match-leave')).toHaveClass(/primary/);
+  await expect(page.locator('#match-again')).not.toHaveClass(/primary/);
+  await expect(page.locator('#match-keep')).toHaveText(/^Your progress is kept in this browser only\./);
+  await expect(page.locator('#match-keep')).toBeVisible();
+  await fitsViewport(page, '#match-leave, #match-again, #match-replay');
+  expect(state.errors).toEqual([]);
+});
+
+test('a member\'s tutorial result keeps Leave the tutorial and says nothing of keeping', async ({ page }) => {
+  test.setTimeout(120000);
+  const state = await mount(page, { endsMatch: true, order: 4, othersDone: true });
+  await page.locator('#practice-brief-begin').click();
+  for (let index = 0; index < lesson.steps.length; index++) await playStep(page, state, index);
+  await matchResult(page);
+  await expect(page.locator('#match-leave')).toHaveText('Leave the tutorial');
+  await expect(page.locator('#match-leave')).toHaveAttribute('href', '/');
+  await expect(page.locator('#match-keep')).toBeHidden();
   expect(state.errors).toEqual([]);
 });
 

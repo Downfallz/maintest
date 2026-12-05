@@ -305,7 +305,8 @@ test('the own closing cast, meaningful aftermath and combined next upkeep are re
   const h = harness(); h.queue.setMode('step'); h.receive([]);
   const latest = view().board; latest.roundNumber = 3; latest.phase = 'Planning'; latest.subPhase = 'Evolution';
   latest.allies[0].knownSpells = ['future-spell']; latest.allies[0].energy = 99;
-  h.receive([event(4), cleanupEvent(5), energyEvent(6), upkeepEvent(7)], { board: latest });
+  // The plaque's short word is the host's, served with the effect's cue (#1396).
+  h.receive([event(4), cleanupEvent(5), energyEvent(6), upkeepEvent(7)], { board: latest }, { effects: [{ kind: 'DefenseBuff', glyph: '◇', harmful: false, plaque: 'Def+' }] });
   assert.equal(h.queue.model().board.round, 2); assert.equal(h.queue.model().board.creatures[0].energy, 5);
   assert.equal(h.queue.model().board.creatures[0].knownSpells, undefined);
   h.drain();
@@ -314,7 +315,7 @@ test('the own closing cast, meaningful aftermath and combined next upkeep are re
   // On the round's last action frame, nothing of the next round's board: creature 2 as the strike left it.
   assert.equal(h.queue.model().board.creatures.find(one => one.id === '2').health, 13);
   assert.equal(h.queue.model().board.creatures[0].energy, 5); assert.equal(h.queue.model().board.creatures[0].knownSpells, undefined);
-  assert.deepEqual(h.queue.model().paced.markers.map(one => [one.id, one.lines.map(line => line.text)]), [['1', ['Defense Buff ends']]]);
+  assert.deepEqual(h.queue.model().paced.markers.map(one => [one.id, one.lines.map(line => line.text)]), [['1', ['Def+ off']]]);
   h.queue.advance(); assert.equal(h.queue.model().receipt.category, 'Round start'); assert.equal(h.queue.model().board.round, 3);
   assert.match(h.queue.model().summary, /\+2 energy.*1 → 3/); assert.match(h.queue.model().summary, /No ongoing ticks/);
   assert.doesNotMatch(h.queue.model().summary, /unknown|not recorded/); assert.equal(h.queue.model().receipt.sections.length, 2);
@@ -351,6 +352,15 @@ test('empty cleanup has no pace step; immunity alone does', () => {
   assert.equal(h.queue.model().active, false);
   h.receive([{ sequence: 5, event: { kind: 'StunImmunityGained', roundId: 2, creatures: [2] } }]);
   assert.match(h.queue.model().summary, /immune to stun/);
+});
+// #1396: a round's end that arrives in two events (a condition ended, then a stun immunity) is one turnover: the
+// plaques rebuilt on the second still say the host's short word.
+test('a round end read in two events keeps the short words of the host on its plaques', () => {
+  const h = harness(); h.queue.setMode('step'); h.receive([]);
+  h.receive([cleanupEvent(4), { sequence: 5, event: { kind: 'StunImmunityGained', roundId: 2, creatures: [1] } }], {},
+    { effects: [{ kind: 'DefenseBuff', glyph: '◇', harmful: false, plaque: 'Def+' }] });
+  assert.equal(h.queue.model().receipt.category, 'Round end');
+  assert.deepEqual(h.queue.model().paced.markers.map(one => [one.id, one.lines.map(line => line.text)]), [['1', ['Def+ off', 'Immune']]]);
 });
 test('the player\'s own skip handles queued upkeep notices but never claims they were explicitly read', () => {
   const handled = []; const queue = createBattlePlayback({ onChange() {}, schedule() {}, onUpkeepHandled: round => handled.push(round) });

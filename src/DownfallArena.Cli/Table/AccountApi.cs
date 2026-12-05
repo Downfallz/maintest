@@ -492,6 +492,12 @@ internal sealed class AccountApi
         }
     }
 
+    /// <summary>
+    /// Who the lobby's page says is signed in (<see cref="SessionMark" />): the session cookie read by its signature and
+    /// its age, with no store read and no renewal, so a page costs what it cost before. <c>/api/me</c> decides the rest.
+    /// </summary>
+    public SessionMark PageMark(string? session) => _sessions.Read(session) is null ? SessionMark.Out : SessionMark.In;
+
     /// <summary>The account as a page is told it: its id and its name, and nothing else the host keeps.</summary>
     public static object Describe(Account account) => new { id = account.Id.Value, username = account.Username.Value, guest = account.IsGuest };
 
