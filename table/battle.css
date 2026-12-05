@@ -526,6 +526,12 @@
    may run past the caption's sides as its stats do: wrapped in a 52 px caption they took two rows, and the back row's
    name rose to the field's top, under its own plaque (#1410, placements in battle-layout.js). */
 #battle .creature[data-badges="row"] .creature-badges { flex-wrap: nowrap; }
+/* On a short field an order's place is its number's disc alone, its tempo in the disc's colour (and in the chip's
+   `.unseen` words, for a reader):
+   the number and the tempo's word were about 92 px wide, wider than a column, and lay on each other (#1416). The back
+   row's disc stands beside its head (`besideHead` in battle-layout.js, #1430). */
+#battle .creature[data-field="short"] .effect-chip[data-kind="order"] { gap: 0; padding: 1px; }
+#battle .creature[data-field="short"] .effect-chip[data-kind="order"] .chip-label { display: none; }
 /* The reveal: one readable line over the field (each creature's crest is drawn in the scene), then cards. */
 #growth-receipt {
   position: absolute; z-index: 5; top: 8px; left: 50%; transform: translateX(-50%); width: min(460px,calc(100% - 16px));

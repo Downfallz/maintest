@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NAME_ROOM, isPortrait, placements, drawnNameRooms, strikeApproach, calloutSpot, insideShift, plaqueClearance, crestSpot, CREST_FLOOR, rimColumn, textureAt } from './battle-layout.js';
+import { NAME_ROOM, isPortrait, placements, drawnNameRooms, strikeApproach, calloutSpot, insideShift, drawnPart, besideHead, plaqueClearance, crestSpot, CREST_FLOOR, rimColumn, textureAt } from './battle-layout.js';
 
 const sizes = { phone: [390, 760], phoneLandscape: [844, 300], narrow: [320, 480], desktop: [1440, 850], short: [720, 420] };
 
@@ -130,6 +130,8 @@ test('a short landscape field stands each side in three columns, the back row lo
   assert.deepEqual(placed.map(one => Math.round(one.x * 10) / 10), [230, 51.1, 150.5, 338, 516.9, 417.5]);
   assert.deepEqual(placed.slice(0, 3).map(one => Math.round(one.y + one.lift)), [96, 72, 61]);
   assert.deepEqual(placed.map(one => one.badgesRow === true), [false, true, true, false, true, true]);
+  // #1430: every place says the field is short (an order's place is its disc alone), and the back row's disc stands beside its head.
+  assert.deepEqual(placed.map(one => [one.shortField === true, one.besideHead === true]), [[true, false], [true, false], [true, true], [true, false], [true, false], [true, true]]);
   // A one-row caption's name starts about 28 px over the figure's unlifted foot (the storyboard's box model, read on the
   // page by battle-playback.spec.js): 32 px at least under the field's top, the tallest plaque's 30 and 2 to spare.
   const back = placed[2];
@@ -142,7 +144,7 @@ test('a field taller than 164 px, and a portrait stage, keep the wedge they had'
   for (const [width, height] of [[844, 214], [568, 165], [700, 300], [1280, 660]]) {
     const placed = placements(width, height);
     assert.deepEqual(placed.map(one => Math.round(one.x / width * 1e6) / 1e6), [.36, .12, .23, .64, .88, .77], `${width}x${height}`);
-    assert.ok(placed.every(one => one.badgesRow === undefined), `${width}x${height}`);
+    assert.ok(placed.every(one => one.badgesRow === undefined && one.shortField === undefined && one.besideHead === undefined), `${width}x${height}`);
   }
   assert.ok(placements(...sizes.phone).every(one => one.badgesRow === undefined));
   assert.equal(placements(568, 164)[0].x, 568 * .405, 'a floor of 120 is short');
@@ -386,4 +388,54 @@ test('a mutation\'s crest the receipt pushes onto its own name shrinks to fit ov
   assert.equal(crestSpot(home, crest, .6, field, 90, { own, others: [] }).scale, .6);
   // With room, it keeps its size.
   assert.equal(crestSpot({ ...home, y: 300, head: 220 }, crest, 1, field, 70, { own: { ...own, top: 280 } }).scale, 1);
+});
+
+// #1435: a back row's long name is cut to its room with an ellipsis; its words' range still spans the whole text. What
+// the plaques and the crests clear is what is drawn: across, the words inside the part's own box when the part cuts.
+test('a part that cuts its words is drawn only inside its own box across, and a part that lets them spill is drawn whole', () => {
+  const words = { left: 40, top: 120, right: 260, bottom: 135 }, block = { left: 95, top: 118, right: 207, bottom: 137 };
+  assert.deepEqual(drawnPart(words, block, true), { left: 95, top: 120, right: 207, bottom: 135 });
+  assert.deepEqual(drawnPart(words, block, false), words, 'stats wider than their caption are drawn past it');
+  const short = { left: 120, top: 120, right: 180, bottom: 135 };
+  assert.deepEqual(drawnPart(short, block, true), short, 'words that fit: their own box');
+});
+
+// #1430 (the owner, 2026-12-05): on a short field a back row's order place, its number's disc, stands beside its head,
+// not over it: half the disc over the head's height, never above the field's top, 2 px past its own hit box on the side
+// it faces, or on the other where that side is too narrow (docs/art/storyboards/movement.md, "The formation on a short field").
+test('a back row\'s disc stands beside its head on the side it faces, or the other where that one is too narrow', () => {
+  const field = { left: 0, top: 90, right: 568 };
+  const disc = { left: 138, top: 90, right: 164, bottom: 116 };
+  const own = { left: 129, right: 173, head: 106 };
+  const front = { left: 207, top: 40, right: 253, bottom: 250 }, flank = { left: 29, top: 60, right: 73, bottom: 250 };
+  assert.deepEqual(besideHead(disc, own, 1, [front, flank], field), { dx: 175 - 138, dy: 93 - 90 });
+  // An opponent faces left.
+  const enemy = { left: 395, right: 439, head: 106 }, theirs = { left: 404, top: 90, right: 430, bottom: 116 };
+  assert.deepEqual(besideHead(theirs, enemy, -1, [{ left: 315, top: 40, right: 361, bottom: 250 }], field), { dx: 367 - 404, dy: 3 });
+  // The facing side narrower than the disc and 2 px either side: the outer one.
+  const near = { ...front, left: 200 };
+  assert.deepEqual(besideHead(disc, own, 1, [near, flank], field), { dx: 101 - 138, dy: 3 });
+  // Never above the field's top.
+  assert.equal(besideHead(disc, { ...own, head: 95 }, 1, [front], field).dy, 0);
+  // A neighbour's plaque on the facing side, its figure's box clear: the outer one too.
+  assert.deepEqual(besideHead(disc, own, 1, [{ left: 190, top: 92, right: 216, bottom: 118 }, flank], field), { dx: 101 - 138, dy: 3 });
+  // Neither side clear: the side with more room, kept 4 px inside the field.
+  const tight = { left: 0, top: 90, right: 200 };
+  assert.deepEqual(besideHead(disc, own, 1, [{ ...front, left: 180 }, { ...flank, right: 125 }], tight), { dx: 170 - 138, dy: 3 }, 'more room facing');
+  assert.equal(besideHead({ left: 10, top: 90, right: 36, bottom: 116 }, { left: 8, right: 52, head: 106 }, -1, [], { left: 0, top: 90, right: 568 }).dx + 10, 54,
+    'the facing side would leave the field: the other side');
+  // A box astride the figure's edge leaves that side no room: with neither side clear, the other one.
+  assert.deepEqual(besideHead(disc, own, 1, [{ left: 170, top: 92, right: 215, bottom: 118 }, { ...flank, right: 110 }], field), { dx: 101 - 138, dy: 3 });
+});
+
+// Once beside its head, the disc keeps off every other creature's caption as any plaque does (`plaqueClearance`): a
+// front's stats that spill past its button to the disc move it aside. A move that would bring it back onto a figure or
+// a plaque it stood clear of is not taken: it keeps beside the head.
+test('a back row\'s disc beside its head keeps off a caption that reaches it, unless that brings it onto a figure', () => {
+  const field = { left: 0, top: 90, right: 568 };
+  const disc = { left: 138, top: 90, right: 164, bottom: 116 }, own = { left: 129, right: 173, head: 106 };
+  const front = { left: 207, top: 40, right: 253, bottom: 250 };
+  assert.deepEqual(besideHead(disc, own, 1, [front], field, { captions: [{ left: 200, top: 100, right: 260, bottom: 125 }], own: 123 }), { dx: 34, dy: 3 });
+  const nearer = { ...front, left: 205 };
+  assert.deepEqual(besideHead(disc, own, 1, [nearer], field, { captions: [{ left: 160, top: 100, right: 176, bottom: 125 }], own: 123 }), { dx: 37, dy: 3 });
 });

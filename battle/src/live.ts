@@ -27,7 +27,7 @@ import { BattleAudio, soundControl } from './audio';
 import { mutationScene } from './mutation-scene';
 import { BattleScene } from './scene';
 import type { SceneFrame } from './types';
-import { insideShift, plaqueClearance } from '../../table/battle-layout.js';
+import { besideHead, drawnPart, insideShift, plaqueClearance } from '../../table/battle-layout.js';
 import { creatureButton, placeHitTargets, renewCaption, speakCreature } from './targets';
 import { bootScene, renderSize } from './boot';
 import { windowFamily } from './windows';
@@ -852,14 +852,16 @@ function effectChips(node: HTMLElement, chips: EffectChip[]) {
 
 // What a creature's caption draws, part by part: its name, its badges, its health, its stats, each the box of its words
 // or marks. A name or a row of badges is a block as wide as the creature's column, its words centred in it, and one box
-// around the whole caption would claim its empty corners; what only a reader hears (`.unseen`) draws nothing.
+// around the whole caption would claim its empty corners; what only a reader hears (`.unseen`) draws nothing. A name cut
+// to its room (any part that hides its overflow) draws only inside its own box: its words' range spans the whole text (#1435).
 function captionParts(node: HTMLElement) {
-  const range = document.createRange();
   // A health track draws its bar, not words: its own box.
-  return [...node.querySelectorAll<HTMLElement>('.caption > :not(.unseen)')].map(part => {
-    if (part.matches('.health-track')) return part.getBoundingClientRect();
-    range.selectNodeContents(part); return range.getBoundingClientRect(); })
-    .filter(box => box.width && box.height).map(box => ({ left: box.left, top: box.top, right: box.right, bottom: box.bottom }));
+  return [...node.querySelectorAll<HTMLElement>('.caption > :not(.unseen)')].map(part => part.matches('.health-track') ? part.getBoundingClientRect() : drawnWords(part))
+    .filter(box => box.right > box.left && box.bottom > box.top).map(box => ({ left: box.left, top: box.top, right: box.right, bottom: box.bottom }));
+}
+function drawnWords(part: HTMLElement) {
+  const range = document.createRange(); range.selectNodeContents(part);
+  return drawnPart(range.getBoundingClientRect(), part.getBoundingClientRect(), getComputedStyle(part).overflowX !== 'visible');
 }
 
 // A plaque over a creature at the field's edge (a round's end at 320 px, #1313) is shifted sideways, the least that keeps
@@ -885,10 +887,19 @@ function keepPlaquesInside() {
     const bottom = box.top - lowered + Math.max(...chips.map(chip => chip.offsetTop + chip.offsetHeight));
     // Offsets are whole pixels: a pixel each side covers their rounding, across and down (#1366: a plaque 1.2 px off a
     // name where 2 were asked, one run in four).
-    const shift = insideShift(left - 1, right + 1, field.left, field.right);
     const others = creatures.filter(other => other !== node).flatMap(other => captions.get(other) ?? []);
     const mine = captions.get(node) ?? [];
     const own = mine.length ? Math.min(...mine.map(part => part.top)) : Number.POSITIVE_INFINITY;
+    // A back row's order place on a short field stands beside its head, clear of the other figures and their places
+    // (#1430); then, as every plaque, off every caption, a stats row that spills past its button included.
+    if (node.dataset.beside === 'head' && chips.length === 1 && chips[0].dataset.kind === 'order') {
+      const figure = node.getBoundingClientRect(), head = figure.top + (Number.parseFloat(node.style.getPropertyValue('--head')) || 0);
+      const facing = (figure.left + figure.right) / 2 < (field.left + field.right) / 2 ? 1 : -1;
+      const near = creatures.filter(other => other !== node).flatMap(other => [other.getBoundingClientRect(), ...plaqueBoxes(other)]);
+      const { dx, dy } = besideHead({ left, top, right, bottom }, { left: figure.left, right: figure.right, head }, facing, near, field, { captions: others, own });
+      return { holder, shift: dx, clear: dy };
+    }
+    const shift = insideShift(left - 1, right + 1, field.left, field.right);
     const { dx, dy } = plaqueClearance({ left: left + shift - 1, right: right + shift + 1, top: top - 1, bottom: bottom + 1 }, others, own, field);
     return { holder, shift: shift + dx, clear: dy };
   });
@@ -899,6 +910,17 @@ function keepPlaquesInside() {
     if (clear) holder.style.setProperty('--clear', `${clear > 0 ? Math.ceil(clear) : Math.floor(clear)}px`); else holder.style.removeProperty('--clear');
   }
   keepTagsInside(field, creatures);
+}
+
+// The chips over another creature where they stand before their own moves: what a back row's disc beside its head clears.
+function plaqueBoxes(node: HTMLElement) {
+  const holder = node.querySelector<HTMLElement>(':scope > .creature-effect');
+  if (!holder || holder.hidden) return [];
+  // Layout offsets, as `keepPlaquesInside` reads its own: an entering chip is scaled and would measure smaller.
+  const box = holder.getBoundingClientRect();
+  const left = box.left - (Number.parseFloat(holder.style.getPropertyValue('--inside')) || 0), top = box.top - (Number.parseFloat(holder.style.getPropertyValue('--clear')) || 0);
+  return ([...holder.children] as HTMLElement[]).map(chip => ({ left: left + chip.offsetLeft, top: top + chip.offsetTop,
+    right: left + chip.offsetLeft + chip.offsetWidth, bottom: top + chip.offsetTop + chip.offsetHeight }));
 }
 
 // A docked tag is centred on its figure on one line (#1390); a figure near the field's edge would carry it across, so
@@ -1105,12 +1127,11 @@ scene.readCaptions = () => {
     top: box.top - field.top, right: box.right - field.left, bottom: box.bottom - field.top });
   const captions = Object.fromEntries([...nodes].map(([id, node]) => [id, captionParts(node).map(inField)]));
   // A name is read even while a crest hides it (opacity keeps its box): its words' box, the same whether it shows.
-  const range = document.createRange();
   const names = Object.fromEntries([...nodes].flatMap(([id, node]) => {
     const name = node.querySelector<HTMLElement>('.caption > .creature-name');
     if (!name) return [];
-    range.selectNodeContents(name); const box = range.getBoundingClientRect();
-    return box.width && box.height ? [[id, inField(box)]] : [];
+    const box = drawnWords(name);
+    return box.right > box.left && box.bottom > box.top ? [[id, inField(box)]] : [];
   }));
   return { captions, names };
 };

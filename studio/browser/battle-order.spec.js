@@ -114,6 +114,78 @@ test('a tie draft keeps its interleaved places through an order reference, and r
   await page.clock.runFor(500); await expect(page.locator('#order-continue')).toBeHidden();
   await expect.poll(() => h.state.shown).toEqual([20]); expect(h.state.errors).toEqual([]);
 });
+// #1416 and #1430 (the owner, 2026-12-05): held sideways at 568 by 320 the field is 144 px tall and each side stands in
+// three columns. An order's place, its number and its tempo's word, was about 92 px wide: the back row's lay 12 px on
+// the front's, and over the back row's head it left 3 px of that figure seen above its name. On a short field the place
+// is its number alone, the tempo in its colour, and the back row's stands beside its head (docs/art/storyboards/
+// movement.md, "The formation on a short field").
+test('on a short field the order\'s places stand apart and leave the back row\'s figure seen', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The size is set here: one project reads it.');
+  await page.setViewportSize({ width: 568, height: 320 });
+  const h = await mount(page, { board: { ...board, subPhase: 'Speed', timeline: [] }, feed: [] });
+  await h.publish({ board: { ...board, subPhase: 'IntentSelection' }, waitingFor: 'Intent', waitingAsked: 21, options: {}, feed: [reveal(11)] });
+  const places = page.locator('#actor-layer .effect-chip[data-kind="order"]');
+  await expect(places).toHaveCount(6); await page.clock.runFor(400);
+  // Its tempo's word is said, not drawn: a reader hears the place whole.
+  await expect(page.locator('#actor-layer [data-creature="3"] .effect-chip[data-kind="order"] .unseen')).toHaveText('Turn 5 · Precision');
+  await expect(page.locator('#actor-layer [data-creature="3"] .effect-chip[data-kind="order"] .chip-label')).toBeHidden();
+  const creatures = await page.locator('#actor-layer .creature').evaluateAll(nodes => nodes.map(node => {
+    const box = value => ({ left: value.left, top: value.top, right: value.right, bottom: value.bottom });
+    const own = node.getBoundingClientRect(), head = Number.parseFloat(node.style.getPropertyValue('--head')) || 0;
+    const parts = [...node.querySelectorAll('.caption > :not(.unseen)')].map(part => {
+      if (part.matches('.health-track')) return box(part.getBoundingClientRect());
+      const range = document.createRange(); range.selectNodeContents(part); const words = range.getBoundingClientRect(), block = part.getBoundingClientRect();
+      const cuts = getComputedStyle(part).overflowX !== 'visible';
+      return { left: cuts ? Math.max(words.left, block.left) : words.left, top: words.top, right: cuts ? Math.min(words.right, block.right) : words.right, bottom: words.bottom };
+    }).filter(part => part.right > part.left && part.bottom > part.top);
+    return { id: node.dataset.creature, x: (own.left + own.right) / 2, place: box(node.querySelector('.effect-chip[data-kind="order"]').getBoundingClientRect()),
+      figure: { left: own.left, right: own.right, top: own.top + head, bottom: Math.min(...parts.map(part => part.top)) }, parts };
+  }));
+  const near = (a, b, margin) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > -margin && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -margin;
+  const crossing = creatures.flatMap(one => creatures.filter(other => other.id > one.id && near(one.place, other.place, 1.5)).map(other => `${one.id} and ${other.id}`));
+  expect(crossing, 'places 2 px apart').toEqual([]);
+  for (const one of creatures) {
+    expect(creatures.flatMap(other => other.parts.filter(part => near(one.place, part, 1.5)).map(() => other.id)), `creature ${one.id}'s place off every caption`).toEqual([]);
+    const middle = (one.place.left + one.place.right) / 2;
+    const nearest = creatures.reduce((best, other) => Math.abs(other.x - middle) < Math.abs(best.x - middle) ? other : best);
+    expect(nearest.id, `creature ${one.id}'s place nearer it than any other`).toBe(one.id);
+  }
+  const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
+  for (const one of creatures) expect(Math.max(one.place.right - one.place.left, one.place.bottom - one.place.top), `creature ${one.id}'s place a disc`).toBeLessThanOrEqual(28);
+  // Beside its head on the side it faces, 2 px past its own hit box, its middle at the head's height (field px, ± 2).
+  const discs = Object.fromEntries(['3', '6'].map(id => { const { place } = creatures.find(one => one.id === id);
+    return [id, [place.left - field.left, place.top - field.top].map(Math.round)]; }));
+  expect(Math.abs(discs['3'][0] - 175), `creature 3's disc at x ${discs['3'][0]}`).toBeLessThanOrEqual(2);
+  expect(Math.abs(discs['6'][0] - 367), `creature 6's disc at x ${discs['6'][0]}`).toBeLessThanOrEqual(2);
+  for (const id of ['3', '6']) expect(Math.abs(discs[id][1] - 3), `creature ${id}'s disc at y ${discs[id][1]}`).toBeLessThanOrEqual(2);
+  // The back row's figure is seen whole between its head and its name: its place stands beside it, not on it.
+  for (const id of ['3', '6']) {
+    const one = creatures.find(other => other.id === id);
+    expect(one.figure.bottom - one.figure.top, `creature ${id}'s figure seen over its name`).toBeGreaterThan(8);
+    expect(creatures.filter(other => near(other.place, one.figure, 1.5)).map(other => other.id), `creature ${id}'s figure under no place`).toEqual([]);
+  }
+  await page.screenshot({ path: info.outputPath('order-places-568x320.png') });
+  expect(h.state.errors).toEqual([]);
+});
+// #1435: a back row's long name is cut to its room with an ellipsis, but its words' range spans the whole text. Reckoned
+// at that width it reached over the front's disc, which then moved off words that are not drawn. Read from the page: the
+// front's places keep where they stand (no `--inside`, no `--clear`), and the back row's name is cut.
+test('on a short field a back row\'s cut name moves no place off the words it does not draw', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The size is set here: one project reads it.');
+  await page.setViewportSize({ width: 568, height: 320 });
+  const long = id => ({ ...creature(id), name: 'Gloom Stalker of the Deep Rift beyond the Ashen Sea' });
+  const named = { ...board, allies: [creature(1), creature(2), long(3)], enemies: [creature(4), creature(5), long(6)] };
+  const h = await mount(page, { board: { ...named, subPhase: 'Speed', timeline: [] }, feed: [] });
+  await h.publish({ board: { ...named, subPhase: 'IntentSelection' }, waitingFor: 'Intent', waitingAsked: 21, options: {}, feed: [reveal(11)] });
+  await expect(page.locator('#actor-layer .effect-chip[data-kind="order"]')).toHaveCount(6); await page.clock.runFor(400);
+  for (const id of ['3', '6']) expect(await page.locator(`[data-creature="${id}"] .creature-name`).evaluate(node => node.scrollWidth > node.clientWidth), `creature ${id}'s name cut`).toBe(true);
+  for (const id of ['1', '4']) {
+    const moved = await page.locator(`[data-creature="${id}"] > .creature-effect`).evaluate(node => [node.style.getPropertyValue('--inside'), node.style.getPropertyValue('--clear')].join(''));
+    expect(moved, `creature ${id}'s place not moved`).toBe('');
+  }
+  await page.screenshot({ path: info.outputPath('order-places-long-names-568x320.png') });
+  expect(h.state.errors).toEqual([]);
+});
 test('a fresh reveal waits until tie ordering ends, opens once and never acknowledges the next question', async ({ page }, info) => {
   const h = await mount(page, { board: { ...board, subPhase: 'Speed', timeline: [] }, feed: [] });
   await h.publish({ board: { ...board, subPhase: 'TurnOrderResolution' }, feed: [reveal(11)] });

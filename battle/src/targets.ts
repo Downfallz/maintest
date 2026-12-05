@@ -65,5 +65,8 @@ export function placeHitTargets(buttons: HTMLButtonElement[], positions: Placeme
     else node.style.setProperty('--name-room', `${Math.floor(position.nameRoom)}px`);
     // On a short field the back row's and the flank's badges keep one row: two rows lifted the name to the field's top (#1410).
     if (position.badgesRow) node.dataset.badges = 'row'; else delete node.dataset.badges;
+    // On a short field an order's place is its number's disc alone, and the back row's stands beside its head (#1416, #1430).
+    if (position.shortField) node.dataset.field = 'short'; else delete node.dataset.field;
+    if (position.besideHead) node.dataset.beside = 'head'; else delete node.dataset.beside;
   }
 }
