@@ -394,6 +394,27 @@ export function greetingFor(member, guestBefore) {
   return member.id === guestBefore ? `Signed in as ${member.username}. Your tutorials are kept.` : `Signed in as ${member.username}.`;
 }
 
+/** Where the tab keeps the guest signed in, so the home a provider's return page loads afresh still knows it (#1299). */
+export const GUEST_MARK = 'downfall.guestBefore';
+
+/**
+ * The greeting for the account now signed in, from the guest the tab last held: kept in session storage, since Discord's
+ * and Microsoft's sign-ins leave the page and come back to a home loaded afresh. The tab then holds the guest now signed
+ * in, or nothing, so the greeting is said once. `remembered` is the page's own memory, for a tab that refuses storage;
+ * `known` is false while the host cannot be reached, which leaves the mark for the read that answers.
+ */
+export function greetingAfter(session, member, guestId, remembered = null, { known = true } = {}) {
+  // The host could not be reached: nobody is known to be signed in, so the mark waits for the read that answers.
+  if (!known) return null;
+  let before = null;
+  try {
+    before = session?.getItem(GUEST_MARK) ?? null;
+    if (guestId) session?.setItem(GUEST_MARK, guestId);
+    else session?.removeItem(GUEST_MARK);
+  } catch { /* Without the tab's storage, a sign-in on this page is still greeted. */ }
+  return greetingFor(member, before ?? remembered);
+}
+
 export function mountLobby(doc, location, storage, { changes = onLobbyChange, featured = null } = {}) {
   const el = id => doc.getElementById(id);
   // Games open in the battle view (ADR 0157); only a browser that asked for the archived table opens /play.
@@ -1184,7 +1205,8 @@ if (typeof document !== 'undefined') {
     document.getElementById('featured').hidden = guestNow && !ahead;
   };
   const tutorials = mountTutorials(document, { session, plain: () => plainVisit, opening: door.lesson, listed });
-  // Signed in as a guest a moment ago: the account it became says its tutorials are kept, once (UX15).
+  // Signed in as a guest a moment ago, on this page or before a provider's return page: the account it became says its
+  // tutorials are kept, once (UX15, #1299).
   let lastGuest = null;
   const panel = document.getElementById('sign-in-panel');
   // The door for whoever is signed in (UX15): a guest's keep panel stands under the featured lesson, before Learn to
@@ -1218,6 +1240,8 @@ if (typeof document !== 'undefined') {
     async onChange(account, mode) {
       // A guest plays the tutorials and nothing else (ADR 0207): its home is the lessons and the way to sign in.
       const member = memberOf(account), guest = Boolean(account) && !member;
+      // Read before a sign-in leaves for `next`, so the mark is not said later on another visit to the home.
+      const said = greetingAfter(session, member, guest ? account.id : null, lastGuest, { known: mode !== 'unavailable' });
       if (member && next) { globalThis.location.assign(next); return true; }
       // Told after the games may have been read: the offer asks through the seat, or the account, from now on.
       if (accountsOff !== (mode === 'off')) {
@@ -1233,7 +1257,6 @@ if (typeof document !== 'undefined') {
       guestNow = guest;
       placeDoor({ guest, playable });
       if (playable || guest) featured.playable();
-      const said = greetingFor(member, lastGuest);
       lastGuest = guest ? account.id : null;
       lobby.setAccount(member, mode, { guest, said });
       // A guest has no games to read: told none after the lobby, whose change of account empties the featured space.

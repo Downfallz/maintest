@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { conceptsOf } from './concepts.js';
-import { CONTROLS, assistedQuestion, coachCard, coachHint, holdsTheNextRound, leavePath, lessonOverText, leavingSkips, finishedSeries, lessonStep, nextLesson, pastTheLesson, progressPath, tutorialBand, tutorialBrief, tutorialOf, withoutAssisted, guestEnd } from './battle-tutorial.js';
+import { CONTROLS, assistedQuestion, coachCard, coachHint, holdsTheNextRound, leavePath, lessonOverText, leavingSkips, finishedSeries, lessonStep, nextLesson, pastTheLesson, progressPath, tutorialBand, tutorialBrief, tutorialOf, withoutAssisted, guestEnd, resultLeave } from './battle-tutorial.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const concepts = conceptsOf(JSON.parse(readFileSync(join(root, 'table/rules.json'), 'utf8')));
@@ -253,4 +253,21 @@ test('at a guest\'s last lesson, nothing left to learn, signing in is the filled
 test('a member, and a lesson not done, get no ask to sign in', () => {
   assert.equal(guestEnd({ order: 1, of: 4, done: true, steps: [{}] }, { guest: false }), null);
   assert.equal(guestEnd({ order: 1, of: 4, done: false, steps: [{}] }, { guest: true }), null);
+});
+
+test('tutorial 4\'s result offers a guest the way to keep its tutorials, filled, in Leave\'s place (#1298)', () => {
+  const last = { order: 4, of: 4, done: true, steps: [{}] };
+  assert.deepEqual(resultLeave(last, { guest: true }), {
+    label: 'Sign in to keep them', link: '/#keep-tutorials', filled: true,
+    line: 'Your progress is kept in this browser only. An account keeps your tutorials and settings, and opens battles against bots and players, friends and the ladder.',
+  });
+});
+
+test('a member leaves the tutorial from its result, filled at the last one done', () => {
+  assert.deepEqual(resultLeave({ order: 4, of: 4, done: true, steps: [{}] }), { label: 'Leave the tutorial', link: '/', filled: true, line: null });
+  assert.equal(resultLeave({ order: 2, of: 4, done: true, steps: [{}] }).filled, false);
+});
+
+test('a guest\'s result before the host says the lesson is done keeps Leave the tutorial, as an outline', () => {
+  assert.deepEqual(resultLeave({ order: 4, of: 4, done: false, steps: [{}] }, { guest: true }), { label: 'Leave the tutorial', link: '/', filled: false, line: null });
 });

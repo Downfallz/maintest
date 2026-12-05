@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { actionName, challengeRequest, codePath, opponentOrder, reconcileRelations, finishedSummary, opponentAction, opponentRecord, friendChoice, gameKind, invitationLine, invitedState, lobbyRequest, localFinished, ongoingGames, ongoingLimit, rematchRequest, tableState, turnOf, versus, visibleTables, yourTurn, waitingGames, isRanked, createdOn, waitsOnAnother, waitsOnAPerson, latestFinished, seatPushSource, greetingFor } from './lobby.js';
+import { actionName, challengeRequest, codePath, opponentOrder, reconcileRelations, finishedSummary, opponentAction, opponentRecord, friendChoice, gameKind, invitationLine, invitedState, lobbyRequest, localFinished, ongoingGames, ongoingLimit, rematchRequest, tableState, turnOf, versus, visibleTables, yourTurn, waitingGames, isRanked, createdOn, waitsOnAnother, waitsOnAPerson, latestFinished, seatPushSource, greetingFor, greetingAfter, GUEST_MARK } from './lobby.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { reachedModules } from '../scripts/module-imports.mjs';
@@ -458,4 +458,43 @@ test('a proxy\'s page answering a lobby request is said by its status, never in 
   }
   await assert.rejects(lobbyRequest('/api/lobby', undefined, null, async () => ({ ok: false, status: 409, text: async () => '{"message":"That table is full."}' })),
     error => error.message === 'That table is full.');
+});
+
+const tab = (kept = {}) => {
+  const items = new Map(Object.entries(kept));
+  return { items, getItem: key => items.get(key) ?? null, setItem: (key, value) => items.set(key, String(value)), removeItem: key => items.delete(key) };
+};
+
+test('a guest\'s mark outlives the page a provider returns to, so the home says its tutorials are kept (#1299)', () => {
+  const session = tab();
+  assert.equal(greetingAfter(session, null, 'acct_a'), null);
+  assert.equal(session.items.get(GUEST_MARK), 'acct_a');
+  // Discord's or Microsoft's return page loads the home afresh: the mark is read from the tab, then let go.
+  assert.equal(greetingAfter(tab(Object.fromEntries(session.items)), { id: 'acct_a', username: 'bastien' }, null), 'Signed in as bastien. Your tutorials are kept.');
+});
+
+test('the greeting is said once: the home read again after it says nothing', () => {
+  const session = tab({ [GUEST_MARK]: 'acct_a' });
+  const member = { id: 'acct_a', username: 'bastien' };
+  assert.equal(greetingAfter(session, member, null), 'Signed in as bastien. Your tutorials are kept.');
+  assert.equal(session.items.has(GUEST_MARK), false);
+  assert.equal(greetingAfter(session, member, null), null);
+});
+
+test('a guest that signs out leaves no mark for the next account in the tab', () => {
+  const session = tab({ [GUEST_MARK]: 'acct_a' });
+  assert.equal(greetingAfter(session, null, null), null);
+  assert.equal(greetingAfter(session, { id: 'acct_b', username: 'zoe' }, null), null);
+});
+
+test('without the tab\'s storage the greeting still follows a sign-in on the page', () => {
+  const refusing = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); }, removeItem() { throw new Error('denied'); } };
+  assert.equal(greetingAfter(refusing, { id: 'acct_a', username: 'bastien' }, null, 'acct_a'), 'Signed in as bastien. Your tutorials are kept.');
+  assert.equal(greetingAfter(null, { id: 'acct_a', username: 'bastien' }, null, null), null);
+});
+
+test('a read of the host that fails leaves the guest\'s mark for the read that answers', () => {
+  const session = tab({ [GUEST_MARK]: 'acct_a' });
+  assert.equal(greetingAfter(session, null, null, null, { known: false }), null);
+  assert.equal(greetingAfter(session, { id: 'acct_a', username: 'bastien' }, null), 'Signed in as bastien. Your tutorials are kept.');
 });

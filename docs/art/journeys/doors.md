@@ -1269,8 +1269,8 @@ No ambience, as the plain door. The step ends where tutorial 1's brief begins, a
   a query.
 - The door keeps the Revenant, not the base creature tutorial 1 starts from: that one is declared for the home,
   and a declaration for table/sign-in would add bytes to a door that has its own. The owner may prefer it.
-- Google's button as an outline is a choice: Google offers `outline`, and it keeps one gold control on the
-  screen. The owner may keep it black; the measure, which counts gold, would read 1 either way.
+- Google's button as an outline: Google offers `outline`, and it keeps one gold control on the screen. The owner
+  kept it so (#1299).
 - The showcase's link sits under Play now, not beside How to play: three controls in the row would wrap at 320 px.
   Its French words lead to an English page, as Play now does (ADR 0193).
 - The walk makes a real guest on a developer's host to film this and the screens after it: one guest a run,
@@ -1428,13 +1428,14 @@ None, as a member's end: the field behind the card is the lesson's result.
 
 - "Sign in to keep them": "them" is the tutorials, which the card's line names last but one. "Sign in to keep your
   tutorials" would say it outright, at the cost of a wrap beside Play again at 320 px.
-- Next filled over the sign-in is my choice. The owner may prefer Sign in to keep them filled at every end: an
-  account asked for harder, against a lesson not started.
+- Next is filled and Sign in to keep them is not: the owner kept this (#1299), rather than the sign-in filled at
+  every end.
 - The sign-in happens on the home's keep panel, not in the card: the ways in (Google's script, Discord's and
   Microsoft's pages) live on the home, and a second sign-in in the dock is a second door to keep.
-- The ends of tutorials 2 and 3 read the same with their names. Tutorial 4's result for a guest (Sign in to keep
-  them filled, Leave the tutorial gone) amends [the tutorial's result](lessons.md#the-tutorials-result-lesson-result)
-  in `lessons.md`, whose filled action leads a member to New battle, which a guest cannot open.
+- The ends of tutorials 2 and 3 read the same with their names. Tutorial 4's result for a guest (the guest's line,
+  Sign in to keep them filled, Leave the tutorial gone) amends [the tutorial's result](lessons.md#the-tutorials-result-lesson-result)
+  in `lessons.md`, whose filled action leads a member to New battle, which a guest cannot open. Built (#1298); the
+  walk plays tutorial 1 alone as a guest, so it is not filmed.
 
 ## The guest's home (`guest-home`)
 
@@ -1455,9 +1456,10 @@ battle, no lobby status line, no "Connection interrupted". The walk gains it as 
 ### Words
 
 - **Order**: the header (the brand, the menu, the chip Guest); the featured space (its picture, the place, the
-  title, the goal, Continue →); the keep panel (its eyebrow, title, line, the ways in, the privacy policy); Learn
-  to play (1 of 4 done, the four cards); the footer.
-- **Budget**: 150 words; UX15's film counts 147 at both widths.
+  title, the goal, Continue →); the keep panel (its eyebrow, title, line, the line on an account the guest already
+  has, the ways in, the privacy policy); Learn to play (1 of 4 done, the four cards); the footer.
+- **Budget**: 160 words; UX15's film counted 147 at both widths, before the line on an account the guest already
+  has (#1299) added 11.
 
 ```text
 [the eclipse ground, the Brute standing on it]
@@ -1469,6 +1471,7 @@ Choose when each of your creatures acts, and in what order, then cast.
 Playing as a guest
 Keep your tutorials.
 Your progress is kept in this browser only. An account keeps it on every device, and opens battles against bots and players, friends and the ladder.
+Signing in to an account you already have loses these tutorials.
 [Continue with Google]
 Privacy policy
 
@@ -1553,10 +1556,11 @@ The breath is the one ambience, as on a member's home: it stops under less motio
   below the first screens.
 - The drawn name (`Guest-7KQ2`) is not shown: nobody else sees it, and it would read as a name the player chose.
 - Settings' Account tab stays hidden, so a guest cannot delete itself from the page; signing out loses it and the
-  host removes it after 31 days unused (ADR 0207). The owner may want Delete shown.
+  host removes it after 31 days unused (ADR 0207). The owner kept it so (#1299).
 - Guest is a word a player now reads: `docs/domain/player-terminology.md` gains it (Guest, Invité) in the build.
-- A guest who signs in to an account they already have loses the guest's tutorials (ADR 0207). The panel does not
-  warn: the page cannot know which account the provider will name. The owner may want a line.
+- A guest who signs in to an account they already have loses the guest's tutorials (ADR 0207). The page cannot know
+  which account a provider will name, so the panel warns before any of them, in a line under its own (the owner's
+  answer, #1299).
 
 ## Sign out, for a guest (`guest-sign-out`)
 
@@ -1741,8 +1745,10 @@ and draws a member's home in place as the window leaves. The walk gains it as `g
 Signed in as bastien. Your tutorials are kept.
 ```
 
-The page says it once: it knows from its own press that the host took the name and that `/api/me` no longer says
-guest. A reload never says it.
+The page says it once: it knows from the tab that a guest was signed in and that `/api/me` no longer says guest.
+The tab's session storage holds the guest's mark (`downfall.guestBefore`), so the home that Discord's and
+Microsoft's return pages load afresh knows it too; the home removes the mark once it has read it. A read of `/api/me` that fails leaves it
+for the read that answers. A reload never says it.
 
 ### Pictures
 
@@ -1797,6 +1803,5 @@ The featured picture does not arrive again: the ground and the creature are the 
 - The status line is mine; the owner may prefer nothing said.
 - A guest who signs in to an account they already have lands on that account's home: its tutorials, not the
   guest's (ADR 0207). The page then says "Signed in as bastien." alone, since the account it reads is another.
-- The line is said after Google's sign-in and the developer's form, which sign in on this page. Discord's and
-  Microsoft's return pages bring the player back to a home loaded afresh, which no longer knows a guest was signed in:
-  there the home says nothing.
+- The line is said after every way in: Google's sign-in and the developer's form on this page, Discord's and
+  Microsoft's through the guest's mark in session storage (the owner's answer, #1299).
