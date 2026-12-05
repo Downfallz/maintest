@@ -253,21 +253,25 @@ test('a round\'s end plaques stand just over their own creature\'s head', async 
 // the round's end is read: no plaque is left over its shortened field.
 // Two boxes nearer than `margin` px: the plaques keep 2 px off a caption (plaqueClearance), half a pixel left to rounding.
 const read = (a, b, margin = 0) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > -margin && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -margin;
-for (const [width, height] of [[390, 520], [320, 480], [844, 390], [320, 568], [390, 844]]) test(`a round's end plaque covers no other creature's caption at ${width} by ${height}, and none stays over a docked sheet's field`, async ({ page }, info) => {
+// #1410: at 568 by 320, held sideways, the field is 144 px tall and the back row's plaques lay on their own names.
+for (const [width, height] of [[390, 520], [320, 480], [844, 390], [568, 320], [320, 568], [390, 844]]) test(`a round's end plaque covers no other creature's caption at ${width} by ${height}, and none stays over a docked sheet's field`, async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'the sizes are set one by one');
   test.setTimeout(60000);
   await page.setViewportSize({ width, height });
   const h = await mount(page);
-  await page.locator('#settings').click(); await page.selectOption('#playback-preference', 'step'); await page.getByRole('button', { name: 'Close settings' }).click();
+  // Held sideways the spell choice docks over the bar for a guest (no member's header): Settings is pressed as a keyboard would.
+  await page.locator('#settings').dispatchEvent('click'); await page.selectOption('#playback-preference', 'step'); await page.getByRole('button', { name: 'Close settings' }).dispatchEvent('click');
   const ended = { effect: { kind: 'DefenseBuff', amount: 2 } };
-  const cleanup = { sequence: 11, event: { kind: 'ConditionsExpired', roundId: 2, expired: Object.fromEntries([1, 2, 3, 4, 5, 6].map(id => [id, [ended]])) } };
+  // At 568 a front creature carries two plaques stacked, its badges on two rows: the lower one stood 2 px from its name.
+  const second = width === 568 ? { 1: [ended, { effect: { kind: 'Bleed', amount: 1 } }] } : {};
+  const cleanup = { sequence: 11, event: { kind: 'ConditionsExpired', roundId: 2, expired: { ...Object.fromEntries([1, 2, 3, 4, 5, 6].map(id => [id, [ended]])), ...second } } };
   await h.publish([entry(10, { actor: 4, targets: [1] }), cleanup], { board: { ...h.state.view.board, roundNumber: 3, phase: 'Planning', subPhase: 'Evolution', timeline: [] },
     waitingFor: 'Evolution', waitingAsked: 6, options: { evolution: { remaining: 2, choices: [] } } });
   await expect(page.locator('#battle')).toHaveAttribute('data-sequence', '10');
   await stages(page, [WINDUP_MS, IMPACT_MS]);
   await page.locator('#playback-next').click();
   await expect(page.locator('#round-phase .round-short')).toHaveText('END');
-  await expect(page.locator('.creature-effect:not([hidden]) .effect-chip')).toHaveCount(6); await page.clock.runFor(400);
+  await expect(page.locator('.creature-effect:not([hidden]) .effect-chip')).toHaveCount(width === 568 ? 7 : 6); await page.clock.runFor(400);
   const creatures = await page.locator('#actor-layer .creature').evaluateAll(nodes => nodes.map(node => ({ id: node.dataset.creature,
     chips: [...node.querySelectorAll(':scope > .creature-effect .effect-chip')].map(chip => chip.getBoundingClientRect().toJSON()),
     // What each part of a caption draws, not its block: a name's block is as wide as the creature's column.
@@ -280,6 +284,20 @@ for (const [width, height] of [[390, 520], [320, 480], [844, 390], [320, 568], [
   expect(covered).toEqual([]);
   // Nor on its own caption: the plaque stands over its own name.
   for (const one of creatures) for (const chip of one.chips) expect(one.parts.filter(part => read(chip, part, 1.5)), `creature ${one.id}`).toEqual([]);
+  if (width === 568) {
+    // A short field opens each side into three columns (#1410, docs/art/storyboards/movement.md, "The formation on a
+    // short field"): no caption on another's, every caption inside the field, the back row's name low enough for the
+    // tallest plaque, an order's place, and the back row's and the flank's badges on one row.
+    const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
+    const touching = creatures.flatMap(one => creatures.filter(other => other.id > one.id)
+      .filter(other => one.parts.some(part => other.parts.some(theirs => read(part, theirs, 1.5)))).map(other => `${one.id} and ${other.id}`));
+    expect(touching, 'captions apart').toEqual([]);
+    for (const one of creatures) for (const part of one.parts) {
+      expect(part.left >= field.left && part.right <= field.right && part.bottom <= field.bottom, `creature ${one.id}'s caption inside the field`).toBe(true);
+    }
+    for (const id of ['3', '6']) expect(creatures.find(one => one.id === id).parts[0].top - field.top, `creature ${id}'s name under its plaque's room`).toBeGreaterThanOrEqual(32);
+    for (const id of ['2', '3', '5', '6']) expect(creatures.find(one => one.id === id).parts[1].bottom - creatures.find(one => one.id === id).parts[1].top, `creature ${id}'s badges on one row`).toBeLessThanOrEqual(21);
+  }
   await page.screenshot({ path: info.outputPath(`round-end-plaques-${width}x${height}.jpg`), type: 'jpeg', quality: 85 });
   // The round's end read, the mutation sheet docks under the field: its plaques are gone with the reading.
   await page.locator('#playback-next').click(); await page.clock.runFor(400);

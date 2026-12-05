@@ -218,6 +218,23 @@ test('Continue stays reachable in short landscape and at 200 percent text', asyn
   await expect(page.locator('#upkeep-body li').last()).toBeInViewport(); await close(page); expect(h.state.errors).toEqual([]);
 });
 
+// #1410: held sideways the receipt is one row (#1406), its header and its tools side by side, and the field above
+// reserved their two heights added: a dark band about 40 px tall lay between the painting's foot and the card. The
+// field reaches the card on a phone held sideways as on a phone held upright, where the two stand one over the other.
+test('the field reaches the receipt\'s card, whether the card is one row or two', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The sizes are set here: one project reads them.');
+  await mount(page, { feed: [energy(1), ongoing(1, true)] });
+  for (const size of [{ width: 568, height: 320 }, { width: 844, height: 390 }, { width: 320, height: 568 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await expect(page.locator('#upkeep-dialog')).toBeVisible();
+    // The reserve is measured on the next frame, and the field resized on the one after: the test clock moves them.
+    await expect.poll(async () => { await page.clock.runFor(150); return page.evaluate(() => {
+      const card = document.getElementById('upkeep-dialog').getBoundingClientRect(), field = document.querySelector('#phaser-mount canvas').getBoundingClientRect();
+      return Math.round(card.top - field.bottom);
+    }); }, { message: `at ${size.width} by ${size.height}`, timeout: 10000 }).toBeLessThanOrEqual(4);
+  }
+});
+
 test('connection loss settles an animation without opening the queued receipt offline', async ({ page }) => {
   const h = await mount(page, { round: 2, feed: [] }); await page.locator('#planning-close').click();
   const attack = { sequence: 25, event: { kind: 'CombatActionResolved', roundId: 2,

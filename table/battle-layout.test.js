@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isPortrait, placements, strikeApproach, calloutSpot, insideShift, plaqueClearance, crestSpot, rimColumn, textureAt } from './battle-layout.js';
+import { readFileSync } from 'node:fs';
+import { NAME_ROOM, isPortrait, placements, drawnNameRooms, strikeApproach, calloutSpot, insideShift, plaqueClearance, crestSpot, rimColumn, textureAt } from './battle-layout.js';
 
 const sizes = { phone: [390, 760], phoneLandscape: [844, 300], narrow: [320, 480], desktop: [1440, 850], short: [720, 420] };
 
@@ -89,19 +90,95 @@ test('portrait rows never overlap their hit targets, even on the short stage a m
 });
 
 // #1376: at 700 px a docked sheet leaves the field about 700 by 300, and the back row's names lay on the flank figures
-// in front of them. A name (about 70 px, under its figure's feet) is clear of a flank figure across or below it.
-test('a back row\'s name stays clear of the flank figure in front of it, on the short field a docked sheet leaves', () => {
+// in front of them. A name under its figure's feet is clear of a flank figure across or below it. #1400: a name is
+// not always about 70 px: a long one reached the flank figure. Wherever the flank figure is not clear below, the
+// back row carries the room across its name (`nameRoom`), and the page cuts the name there.
+// Elsewhere a name of any width clears it below.
+test('a back row\'s name of any length stays clear of the flank figure in front of it', () => {
   const clear = (width, height) => {
     const placed = placements(width, height);
     return [[placed[2], placed[1], placed[0]], [placed[5], placed[4], placed[3]]].every(([back, ...front]) => front.every(one => {
-      const name = { left: back.x - 35, right: back.x + 35, top: back.y + back.lift, bottom: back.y + back.lift + 42 };
+      const half = (back.nameRoom ?? 1e6) / 2;
+      const name = { left: back.x - half, right: back.x + half, top: back.y + back.lift, bottom: back.y + back.lift + 42 };
       const figure = { left: one.x - one.size * .4, right: one.x + one.size * .4, top: one.y - one.size, bottom: one.y };
       return name.right <= figure.left + 1e-6 || figure.right <= name.left + 1e-6 || name.bottom <= figure.top + 1e-6 || figure.bottom <= name.top + 1e-6;
     }));
   };
-  for (const [width, height] of [[700, 300], [620, 300], [759, 320], [700, 674], [1280, 660], [1280, 300]]) assert.ok(clear(width, height), `${width}x${height}`);
+  for (const [width, height] of [[700, 300], [620, 300], [759, 320], [700, 456], [800, 338], [700, 674], [1280, 660], [1280, 300], [568, 144], [844, 214]]) {
+    assert.ok(clear(width, height), `${width}x${height}`);
+  }
   // A desktop's field keeps its figures' size: the cap is met only where the stage is short and narrow.
   assert.equal(placements(1280, 660)[0].size, 1280 * .205);
+});
+
+test('only the back row keeps its name to a room, a name about 70 px at least on a phone\'s or a tablet\'s field', () => {
+  for (const [width, height] of [[700, 300], [620, 300], [800, 338]]) {
+    const placed = placements(width, height);
+    assert.deepEqual(placed.map(one => one.nameRoom !== undefined), [false, false, true, false, false, true], `${width}x${height}`);
+    assert.ok(placed[2].nameRoom >= NAME_ROOM - 1e-6 && placed[2].nameRoom === placed[5].nameRoom, `${width}x${height}`);
+  }
+  // A tall field stands the flank figure clear below every name: no room is kept.
+  assert.ok(placements(700, 674).every(one => one.nameRoom === undefined));
+  assert.ok(placements(...sizes.phone).every(one => one.nameRoom === undefined), 'portrait rows have no flank');
+});
+
+// #1410: held sideways at 568 by 320 the field is 144 px tall, and a back row's caption reached its top: its plaque lay
+// on its own name. A short field (a floor of 120 px or less) opens each side into three columns, the back row's and
+// the flank's badges on one row (docs/art/storyboards/movement.md, "The formation on a short field").
+test('a short landscape field stands each side in three columns, the back row low enough for its plaque', () => {
+  const placed = placements(568, 144);
+  assert.deepEqual(placed.map(one => Math.round(one.x * 10) / 10), [230, 51.1, 150.5, 338, 516.9, 417.5]);
+  assert.deepEqual(placed.slice(0, 3).map(one => Math.round(one.y + one.lift)), [96, 72, 61]);
+  assert.deepEqual(placed.map(one => one.badgesRow === true), [false, true, true, false, true, true]);
+  // A one-row caption's name starts about 28 px over the figure's unlifted foot (the storyboard's box model, read on the
+  // page by battle-playback.spec.js): 32 px at least under the field's top, the tallest plaque's 30 and 2 to spare.
+  const back = placed[2];
+  assert.ok(back.y + back.lift - 28 >= 32, 'room for the tallest plaque over the back row\'s name');
+  // The flank's head rises past the back row's name: the name keeps to the room between the flank and the front.
+  assert.ok(back.nameRoom >= NAME_ROOM && placed[5].nameRoom === back.nameRoom);
+});
+
+test('a field taller than 164 px, and a portrait stage, keep the wedge they had', () => {
+  for (const [width, height] of [[844, 214], [568, 165], [700, 300], [1280, 660]]) {
+    const placed = placements(width, height);
+    assert.deepEqual(placed.map(one => Math.round(one.x / width * 1e6) / 1e6), [.36, .12, .23, .64, .88, .77], `${width}x${height}`);
+    assert.ok(placed.every(one => one.badgesRow === undefined), `${width}x${height}`);
+  }
+  assert.ok(placements(...sizes.phone).every(one => one.badgesRow === undefined));
+  assert.equal(placements(568, 164)[0].x, 568 * .405, 'a floor of 120 is short');
+});
+
+// The layout's figure is a box `size` tall: higher than most art stands. On a desktop with a sheet docked beside the field
+// (768 by 670) the box reached a back row's name while the flank's drawn head stood far under it, and `Gloom Stalker`
+// was cut to `Gloom …` for nothing. The scene, which knows each figure's drawn head, keeps a room only where a figure
+// of the same side rises past the back row's name (its foot and the 42 px under it).
+const withHeads = (placed, rise = .75) => placed.map(one => ({ ...one, head: one.y - one.size * rise }));
+test('a back row keeps its name room only where a drawn figure beside it reaches the name', () => {
+  const desk = placements(768, 670);
+  assert.ok(desk[2].nameRoom !== undefined, 'the layout\'s box reaches the name');
+  assert.ok(drawnNameRooms(withHeads(desk)).every(one => one.nameRoom === undefined), 'the drawn flank stands under it');
+  for (const [width, height] of [[700, 300], [568, 144]]) {
+    const kept = drawnNameRooms(withHeads(placements(width, height)));
+    assert.deepEqual(kept.map(one => one.nameRoom !== undefined), [false, false, true, false, false, true], `${width}x${height}`);
+  }
+  // A figure whose head is not known yet keeps the layout's room, the safe side.
+  assert.deepEqual(drawnNameRooms(placements(700, 300)), placements(700, 300));
+  // Each side on its own: a team of two has no back row, and keeps no room.
+  assert.ok(drawnNameRooms(withHeads(placements(700, 300, 2, 3))).slice(0, 2).every(one => one.nameRoom === undefined));
+});
+
+// The page cuts a name where the formation counts on it: a creature given `--name-room` (placeHitTargets) has its name
+// on one line, cut with an ellipsis at that width and centred, but never narrower than its caption lets it be.
+test('the page cuts a back row\'s name at the room the formation leaves', () => {
+  const sheet = readFileSync(new URL('./battle.css', import.meta.url), 'utf8');
+  const rule = sheet.match(/#battle \.creature\[style\*="--name-room"\] \.creature-name \{([^}]*)\}/)?.[1] ?? '';
+  assert.match(rule, /margin-inline: max\(var\(--name-spill, 0px\), calc\(\(100% - var\(--name-room\)\) \/ 2\)\);/);
+  for (const part of ['overflow: hidden;', 'white-space: nowrap;', 'text-overflow: ellipsis;']) assert.ok(rule.includes(part), part);
+  const targets = readFileSync(new URL('../battle/src/targets.ts', import.meta.url), 'utf8');
+  assert.match(targets, /--name-room/);
+  // A short field's back row and flank keep their badges on one row, running past the caption's sides as the stats do.
+  assert.match(sheet, /#battle \.creature\[data-badges="row"\] \.creature-badges \{[^}]*flex-wrap: nowrap;/);
+  assert.match(targets, /dataset\.badges/);
 });
 
 test('every figure stands above its caption by as much as the stage has room for, its caption where it always hung', () => {
@@ -253,6 +330,17 @@ test('a plaque that would lie on another creature\'s caption comes down onto its
   assert.deepEqual(plaqueClearance(plaque, [{ ...above, top: 100, bottom: 140 }], 400, field), { dx: 0, dy: 0 });
   assert.deepEqual(plaqueClearance(plaque, [{ ...above, top: 180, bottom: 200 }], 400, field), { dx: 0, dy: 0 });
   assert.deepEqual(plaqueClearance(plaque, [], 400, field), { dx: 0, dy: 0 });
+});
+
+// #1410: at 568 by 320 a front creature's two plaques, stacked, reached down onto its own name when its badges took two
+// rows. A plaque that lies on its own caption rises clear of it, 2 px over its name, but never above the field's top.
+test('a plaque that lies on its own name rises over it, never above the field', () => {
+  const plaque = { left: 100, top: 30, right: 230, bottom: 72 };
+  assert.deepEqual(plaqueClearance(plaque, [], 66, { left: 0, right: 568, top: 0 }), { dx: 0, dy: 66 - 2 - 72 });
+  assert.deepEqual(plaqueClearance(plaque, [], 66, { left: 0, right: 568, top: 26 }), { dx: 0, dy: -4 }, 'up to the field\'s top');
+  // Risen, it still keeps off another creature's caption: the rise is where its search starts.
+  const neighbour = { left: 0, top: 10, right: 110, bottom: 40 };
+  assert.deepEqual(plaqueClearance(plaque, [neighbour], 66, { left: 0, right: 568, top: 0 }), { dx: 12, dy: -8 });
 });
 
 test('a plaque slides aside when a neighbour\'s caption reaches only its edge, and comes down no further than over its own name', () => {

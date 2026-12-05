@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { fitsBattlefield, fitsViewport } from './fit.js';
+import { placements } from '../../table/battle-layout.js';
 
 test.use({ deviceScaleFactor: 3, reducedMotion: 'reduce' });
 
@@ -278,6 +279,56 @@ test('held sideways the docked sheet starts under the round\'s bar, clear of the
     return `${node.textContent}: ${new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size}`;
   }));
   expect(lines).toEqual(['Ashen Brute', 'Tide Warden', 'Gloom Stalker', 'Ember Hound', 'Rift Seer', 'Bone Herald'].map(name => `${name}: 1`));
+});
+// #1400: a tablet held upright docks the spell choice under a field about 700 by 300 (#1376), where the formation keeps
+// its figures to the size that clears a back row's name across. A name longer than about 70 px lay on the flank figure
+// in front of it: the back row's name is cut at the room the flank figures leave it, on one line, with an ellipsis.
+test('on the short field a tablet\'s docked sheet leaves, a back row\'s long name stays off the flank figure in front of it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The size is set here: one project reads it.');
+  const long = 'Gloom Stalker of the Deep Rift';
+  await page.setViewportSize({ width: 700, height: 900 });
+  await signedInSeat(page, { ...acting, board: { ...acting.board, allies: [fighter(1, 'Ashen Brute'), fighter(2, 'Tide Warden'), fighter(3, long)],
+    enemies: [fighter(4, 'Ember Hound'), fighter(5, 'Rift Seer'), fighter(6, long)] } });
+  await expect(page.locator('#battle')).toHaveAttribute('data-docked', 'true');
+  const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
+  expect(field.height, 'a field about 300 px tall').toBeLessThan(340);
+  // Each figure in front as the scene draws it: across, its button (as wide as its drawn figure); down, from the head the
+  // scene read from its picture (`--head`, from the button's top) to its feet. And each back row's name's words.
+  const drawn = Object.fromEntries(await page.locator('#actor-layer .creature').evaluateAll(nodes => nodes.map(node => {
+    const box = node.getBoundingClientRect(), head = Number.parseFloat(node.style.getPropertyValue('--head')) || 0;
+    return [node.dataset.creature, { left: box.left, right: box.right, top: box.top + head }];
+  })));
+  const homes = placements(field.width, field.height);
+  const figure = (one, id) => ({ ...drawn[id], bottom: field.top + one.y });
+  await expect.poll(() => page.locator('#actor-layer .creature').evaluateAll(nodes => nodes.map(node => {
+    const name = node.querySelector('.caption > .creature-name'), range = document.createRange(); range.selectNodeContents(name);
+    const words = range.getBoundingClientRect(), box = name.getBoundingClientRect();
+    return { id: node.dataset.creature, cut: name.scrollWidth > name.clientWidth, left: Math.max(words.left, box.left), right: Math.min(words.right, box.right), top: words.top, bottom: words.bottom };
+  })), { timeout: 10000 }).toEqual(expect.arrayContaining([expect.objectContaining({ id: '3', cut: true }), expect.objectContaining({ id: '6', cut: true })]));
+  const names = await page.locator('#actor-layer .creature').evaluateAll(nodes => Object.fromEntries(nodes.map(node => {
+    const name = node.querySelector('.caption > .creature-name'), range = document.createRange(); range.selectNodeContents(name);
+    const words = range.getBoundingClientRect(), box = name.getBoundingClientRect();
+    return [node.dataset.creature, { left: Math.max(words.left, box.left), right: Math.min(words.right, box.right), top: words.top, bottom: words.bottom }];
+  })));
+  const apart = (a, b) => a.right <= b.left + .5 || b.right <= a.left + .5 || a.bottom <= b.top + .5 || b.bottom <= a.top + .5;
+  for (const [back, flanks] of [['3', [[homes[1], '2'], [homes[0], '1']]], ['6', [[homes[4], '5'], [homes[3], '4']]]]) {
+    for (const [flank, id] of flanks) expect(apart(names[back], figure(flank, id)), `creature ${back}'s name off the figure in front of it`).toBe(true);
+  }
+  // Cut on the screen, whole for a screen reader: the name's words are the creature's (two of one name carry their number).
+  for (const id of ['3', '6']) await expect(page.locator(`[data-creature="${id}"] .creature-name`)).toHaveText(`${long} · ${id}`);
+  await page.screenshot({ path: info.outputPath('long-name-700.png') });
+});
+// A desktop with the spell choice docked beside the field (768 by 670 at 1280): the layout's figure box reached a back
+// row's name and `Gloom Stalker` was cut, while the flank's drawn head stood far under it. No name is cut there.
+test('on a desktop with the spell choice docked beside the field, no creature\'s name is cut', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The sizes are set here: one project reads them.');
+  for (const [width, height] of [[1280, 800], [1440, 900], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    await signedInSeat(page);
+    await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', true);
+    await expect.poll(() => page.locator('#actor-layer .creature-name').evaluateAll(nodes => nodes.filter(node => node.scrollWidth > node.clientWidth + 1)
+      .map(node => node.textContent)), { message: `at ${width} by ${height}`, timeout: 10000 }).toEqual([]);
+  }
 });
 test('the round\'s bar keeps Settings clear of the site menu on every phone width, whatever the phase', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'The widths are set here: one project reads them.');
