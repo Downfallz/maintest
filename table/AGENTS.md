@@ -74,7 +74,8 @@ Every flag of `table` is in docs/reference/commands.md.
   `terminology.test.js` holds them to its EN column and refuses the legacy words and sentences they
   replaced, whatever their case. It reads the page through `scripts/terminology.mjs`, as the rulebook's
   build does. A one-word string in a script is read only where it is assigned to `textContent`,
-  `innerText`, `title`, `ariaLabel`, `placeholder` or `alt`; any other one-word label comes from `terms.js`.
+  `innerText`, `title`, `ariaLabel`, `placeholder` or `alt`, or held by an object's `value` or `label` key (a
+  chip builder's, #1426); any other one-word label comes from `terms.js`.
 - A page reads what changed from the host's streams or the relay, never on a clock (ADR 0164, ADR 0165).
 - A player page's request goes through `reach.js` (`reach`, `readText`, `readJson`) and says a failure with `reachLine`,
   never `error.message` or its own copy of the fallback: `terminology.test.js` refuses both (#1341).

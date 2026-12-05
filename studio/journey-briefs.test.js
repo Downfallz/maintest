@@ -47,30 +47,40 @@ const ASKED = 'asked of the owner';
 // The marker names the kit, not a stage: the pass that needs the value adds the token (ADR 0197, #957).
 const NO_TOKEN_YET = /^\*Kit\*:\s*\S/;
 
-/** A brief cut at its headings: { opening, screens: [{ title, parts: [{ title, body }] }] }. */
-export function brief(markdown) {
+/**
+ * A brief cut at its headings: { opening, screens: [{ title, parts: [{ title, body, path, line }] }] }, where a part's
+ * `line` is its heading's, counted from 1, so a problem in its body names where it is in `path`.
+ */
+export function brief(markdown, path = 'the brief') {
   const cut = { opening: '', screens: [] };
   let fenced = false;
-  for (const line of markdown.split('\n')) {
+  for (const [at, line] of markdown.split('\n').entries()) {
     if (line.startsWith('```')) fenced = !fenced;
     const screen = fenced ? null : /^## (.+)$/.exec(line);
     const part = fenced ? null : /^### (.+)$/.exec(line);
     const last = cut.screens.at(-1);
     if (screen) cut.screens.push({ title: screen[1].trim(), parts: [] });
-    else if (part && last) last.parts.push({ title: part[1].trim(), body: '' });
+    else if (part && last) last.parts.push({ title: part[1].trim(), body: '', path, line: at + 1 });
     else if (last?.parts.length > 0) last.parts.at(-1).body += `${line}\n`;
     else if (!last) cut.opening += `${line}\n`;
   }
   return cut;
 }
 
-/** A part's labelled lines: `- **Label**: ...` with what continues it, as { label, text }. */
-export function labelled(body) {
+/**
+ * A part's labelled lines: `- **Label**: ...` with what continues it, as { label, text }. A line that continues one
+ * that is not a label (`- **For a guest** (ADR 0207): ...`) throws, naming where it is: `path`, and the line of the
+ * part's heading, the body starting on the next (#1422).
+ */
+export function labelled(body, { path = 'a part', line: heading = 0 } = {}) {
   const lines = [];
-  for (const line of body.split('\n')) {
+  for (const [at, line] of body.split('\n').entries()) {
     const label = /^- \*\*([^*]+)\*\*: (.*)$/.exec(line);
     if (label) lines.push({ label: label[1], text: label[2] });
-    else if (lines.length > 0 && /^ {2}\S/.test(line)) lines.at(-1).text += ` ${line.trim()}`;
+    else if (lines.length > 0 && /^ {2}\S/.test(line)) {
+      if (!lines.at(-1)) throw new Error(`${path}, line ${heading + at + 1}: it continues a line that is not a label; a labelled line opens on "- **Label**: "`);
+      lines.at(-1).text += ` ${line.trim()}`;
+    }
     else if (line.trim() === '' || !/^ /.test(line)) lines.push(null);
   }
   return lines.filter(Boolean);
@@ -104,15 +114,16 @@ export function screenProblems(screen, known) {
   const titles = screen.parts.map(part => part.title);
   if (JSON.stringify(titles) !== JSON.stringify(PARTS)) return [...problems, `its parts are ${PARTS.join(', ')}, in this order: it has ${titles.join(', ') || 'none'}`];
   const part = Object.fromEntries(screen.parts.map(({ title, body }) => [title, body]));
+  const where = Object.fromEntries(screen.parts.map(each => [each.title, each]));
   for (const title of PARTS) if (part[title].trim() === '') problems.push(`${title} says nothing`);
 
   for (const [title, labels] of Object.entries(LINES)) {
-    const lines = labelled(part[title]);
+    const lines = labelled(part[title], where[title]);
     const found = lines.map(line => line.label).filter(label => labels.includes(label));
     if (JSON.stringify(found) !== JSON.stringify(labels)) problems.push(`${title} holds the lines ${labels.join(', ')}, in this order`);
     for (const line of lines) if (line.text.trim() === '') problems.push(`${title}: ${line.label} is empty`);
   }
-  const budget = labelled(part.Words).find(line => line.label === 'Budget');
+  const budget = labelled(part.Words, where.Words).find(line => line.label === 'Budget');
   if (budget && !/^\d+ words\b/.test(budget.text)) problems.push('Words: the budget opens on a whole number of words, as in "40 words"');
 
   const tables = {};
@@ -214,6 +225,17 @@ test('a brief is cut at its headings, and a heading inside a prompt to paste is 
   assert.deepEqual(labelled('- **Empty**: a sentence\n  and a link.\n\naside\n- **Loaded**: the lists.'), [{ label: 'Empty', text: 'a sentence and a link.' }, { label: 'Loaded', text: 'the lists.' }]);
 });
 
+test('a line that continues a bullet which is not a label names the brief, its line and the form a label takes', () => {
+  // #1422: "- **For a guest** (ADR 0207): ..." with a continuation crashed on reading `.text` of nothing.
+  const malformed = SAMPLE.replace('- **Empty**: a sentence', '- **Empty** (ADR 0207): a sentence');
+  const at = malformed.split('\n').indexOf('  and a link.') + 1;
+  assert.throws(
+    () => screenProblems(brief(malformed, 'docs/art/journeys/lobby.md').screens[0], KNOWN),
+    error => error.message === `docs/art/journeys/lobby.md, line ${at}: it continues a line that is not a label; a labelled line opens on "- **Label**: "`,
+  );
+  assert.throws(() => labelled('aside\n  continued'), /a part, line 2: it continues a line that is not a label/);
+});
+
 test('a screen that holds the format is accepted', () => {
   assert.deepEqual(screenProblems(brief(SAMPLE).screens[0], KNOWN), []);
   assert.deepEqual(changed('## The home (`home-new`)', '## The first battle (new)'), []);
@@ -281,7 +303,7 @@ test('every screen of every brief holds the nine parts and what each must say', 
   const tokens = tokensDeclared();
   for (const name of files()) {
     const known = { screens: journeyOf(name)?.screens ?? [], anchors, tokens, exists: path => existsSync(join(root, path)) };
-    for (const screen of brief(read(`${FOLDER}/${name}`)).screens) {
+    for (const screen of brief(read(`${FOLDER}/${name}`), `${FOLDER}/${name}`).screens) {
       assert.deepEqual(screenProblems(screen, known), [], `${name}, ${screen.title}`);
     }
   }
