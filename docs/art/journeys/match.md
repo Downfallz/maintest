@@ -541,7 +541,9 @@ Left, for the owner, from this pass:
   pushes the name up under `CHOOSING TEMPO`, which at 568 lies just under Creature 4's health. Tried as one row with
   the health, it set names and health on one line (`Cre ■30/30`), and was dropped. A stun's star does the same on
   `targets` at 568: it wraps under the initiative and lays Creature 5's name on Creature 6's. Kept on one row, the
-  badges spill instead, and the star stands on a neighbour's health (#1418's review).
+  badges spill instead, and the star stands on a neighbour's health (#1418's review). On `targets` at 568 settled by
+  the owner (#1429): chips without their frames, on one row inside the caption (`targets`, **States**). It stays
+  open on `second-round`.
 - **Chips and plaques on names at 568**: on `upkeep` Creature 3's and 6's `+2` lie on their names, and on
   `order-of-play` the place plaques (`6 Precision`, `3 Precision` over `ACTING`) lie on the back row's names. Both are
   drawn in the canvas (the `battle-designer`'s): the frame gives the field its rows, the scene lays out inside them. On
@@ -941,11 +943,18 @@ estimate once a target is chosen, and confirms.
 
 ### Words
 
-- **Order**: the legal creatures' `Select target`; the dock: `Creature 2 · Brace` with its cost, the line, the
+- **Order**: the legal creatures' `+ Target`; the dock: `Creature 2 · Brace` with its cost, the line, the
   estimate, Confirm cast. From 620 px the estimate, titled `Brace`, stands beside the heading, and the heading says
   `Creature 2` alone (M4): the spell is said once on the row. A phone stacks them and keeps both.
-- **Budget**: 92 words at 320 px (102 today, 121 before), 110 at 390 (118; 125 before). The dock's words below are
-  not built yet (**Left**); the drop today is the frame's.
+- **Budget**: 92 words at 320 px (112 in the film of #1429 and #1436, 102 at the pass before, 121 before it), 110 at
+  390 (128; 118; 125). The dock's words below are not built yet (**Left**); the drop was the frame's.
+- **The tag**: (#1436) a legal creature's tag is `+ Target`, and stays `+ Target` once a single-target spell has its
+  pick: pressing another creature moves the pick there, which the gold pill on the picked one shows. Today
+  `+ Select target` and `+ Change target` are cut at 320 in DejaVu Sans (`111/103` px); `+ Target` is about 70 px
+  with its padding. `✓ Selected` and `+ Stunned` stay. The spoken label keeps its sentence: `Select a target`, and
+  `Change the target` for the second case. The words go through `table/terms.js` and a row of
+  `docs/domain/player-terminology.md`. One word for both is a choice: `+ Retarget` (about 86 px) would fit too, but
+  a player should not need a second word for the same press. Held sideways under 620 px the tag is not drawn (#1418).
 
 ```text
 Creature 2 · Brace        ⚡1 → 1 left
@@ -968,6 +977,17 @@ None: the field is the canvas.
 - **First paint**: not reached.
 - **Empty**: a spell with no legal target says so in the line, as the host says; Spells is the way back.
 - **Loaded**: the tags, the line, the estimate from `#combat-preview` once a target is chosen.
+- **Held sideways, 568 by 320**: (#1429) a caption is 52 px wide, and its badges (initiative, defense above zero, an
+  icon per condition) keep inside it, on one row. In this frame only, while targets are chosen, the chips lose their
+  frames: no border, no background, no padding, no gap between mark and number, letter-spacing 0, the numbers at the
+  11 px floor in the regular weight (a bold `12` is 15.3 px in DejaVu Sans, a regular one 14), a shadow under them for
+  the painting behind; the marks 7 px (11 today); a condition's icon 8 px without its disc (17 today); 1 px between
+  them. Initiative 12, defense 13 and a stun come to about 52 px: 7 + 14, 1, 7 + 14, 1, 8. Bold, or marks of 8 px
+  and a star of 10, is about 56, past the caption. The mark's colour and shape still tell initiative from defense.
+  Today the back row and the flank run about 24 px past each side of the caption, and the front creatures wrap to
+  three rows (63 px) and lift their names. Read, not seen: the walk films no stun at 568;
+  `studio/browser/battle-targets.spec.js` gains the stunned case (initiative 12, defense 13, a stun on every
+  creature) and measures each badge inside its caption and clear of a neighbour's name and stats.
 - **Waiting**: after Confirm cast, the control says `Casting…` and `aria-busy` until the host's stream confirms.
 - **Error**: `#combat-error` in the dock, the choice kept.
 - **Offline**: Confirm cast waits, `#connection` says why.
@@ -991,7 +1011,8 @@ None: the field is the canvas.
 ### Accessibility
 
 - **Focus**: stays on the creature pressed; Confirm cast next in order.
-- **Names**: a legal creature speaks "Creature 1, select target" first; cancel is "Cancel action". From 620 px the
+- **Names**: a legal creature speaks "Creature 1, select a target" first (`Change the target` once a single
+  target is picked); cancel is "Cancel action". From 620 px the
   heading shows the caster alone and still speaks the spell, which the estimate shows as its title.
 - **Announced**: `#combat-selection` says the choice, politely.
 - **Targets**: 44 px.
@@ -1006,6 +1027,13 @@ None: the field is the canvas.
 
 - The dock's line and estimate below, the repeated `Brace` on a phone and `0 selected · choose 1`, are not built: a
   later pass, with the sheets' words (UX12).
+- **The badges at 568 outside targets**: the smaller chips are this frame's alone (the owner's scope, #1429). On
+  `second-round` and the other screens at 568 a defense or a star can still wrap and lift a name (**The defense on
+  its own row**, above): a later pass may carry these measures there.
+- **Two conditions or a three-digit number at 568**: past 52 px on one row. Not filmed; the spec's stunned case is
+  one condition. If it shows, the condition wraps under the numbers, centred.
+- **Numbers on the painting**: without their chips' ground the numbers stand on the art with a shadow. Whether they
+  read on the field's brightest painting is for the sheets of the stunned case, not a number.
 
 ## A new round, the frame around it (`second-round`)
 

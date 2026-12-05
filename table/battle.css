@@ -631,7 +631,6 @@
   #battle[data-combat="targets"] .command-dock { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) 90px; gap: 6px; padding: 8px 12px; }
   #battle[data-combat="targets"] .battle-actions { grid-column: 1; grid-row: 2; }
   #combat-selection { margin: 4px 0; }
-  #battle[data-combat="targets"] .creature-tag { font-size: 9px; padding: 0 6px; }
 }
 @media (max-height: 650px) and (max-width: 619px) {
   #battle[data-combat="targets"] { grid-template-rows: 44px 44px minmax(0,1fr) 200px; }
@@ -2520,6 +2519,14 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
   #battle[data-combat="targets"] .creature[data-target-state="legal"] .creature-name::before { content: '+ '; content: '+ ' / ''; }
   #battle[data-combat="targets"] .creature[data-target-state="selected"] .creature-name { background: #f8df94; box-shadow: none; color: #142126; }
   #battle[data-combat="targets"] .creature[data-target-state="selected"] .creature-name::before { content: '✓ '; content: '✓ ' / ''; }
+  /* A caption is 52 px wide here. Initiative, a defense and a stun as chips ran about 24 px past each of its sides, or
+     wrapped to three rows and lifted the name (#1429). While targets are chosen they lose their frames: the mark and
+     its number at 11 px in the text's regular weight, a smaller mark, the stun's icon without its disc, one row. */
+  #battle[data-combat="targets"] .creature-badges { flex-wrap: nowrap; gap: 1px; }
+  #battle[data-combat="targets"] :is(.creature-init, .creature-defense) { gap: 0; padding: 0; border: 0; background: none; font-weight: 400; letter-spacing: 0; text-shadow: 0 1px 2px #050b0d; }
+  #battle[data-combat="targets"] :is(.creature-init, .creature-defense) .cue-icon { width: 7px; height: 7px; }
+  #battle[data-combat="targets"] .creature-conditions .cue { width: 8px; height: 8px; border: 0; background: none; }
+  #battle[data-combat="targets"] .creature-conditions .cue-icon { width: 8px; height: 8px; }
   /* Skip all beside Next, as from 620 px: stacked, the two outgrew the dock's row. */
   #battle #playback-pacing .reading-buttons { flex-direction: row; align-items: center; }
 }
