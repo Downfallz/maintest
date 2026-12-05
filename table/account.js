@@ -222,7 +222,7 @@ export function panelHidden(state) {
 }
 
 // The tab's mark that this browser just signed out, read once by the home's door (door.js): a reload, or a link
-// passed on, never says goodbye.
+// passed on, never says goodbye. lobby.html's first-paint script reads the same key by name (G2): rename both.
 const SIGNED_OUT = 'downfall.signedOut';
 
 /** Marks the tab once the host has confirmed a sign out from it. A browser without storage says no goodbye. */

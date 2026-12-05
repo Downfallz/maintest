@@ -2509,3 +2509,23 @@ test('a tab the host just signed out on another page says goodbye from the first
   expect(await page.evaluate(() => sessionStorage.getItem('downfall.signedOut'))).toBeNull();
   expect(state.errors).toEqual([]);
 });
+
+test('a lobby brought back from the back-forward cache asks the host again who is signed in, either way (ADR 0209, G2)', async ({ page }) => {
+  const state = await home(page, { account: null, mode: 'dev', mark: 'out' });
+  await expect(page.locator('#sign-in-panel')).toBeVisible();
+
+  // Signed in on another tab meanwhile: the page as the cache kept it shows the sign-in until the host is asked.
+  state.account = player;
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await expect(page.locator('body')).toHaveAttribute('data-home', 'member');
+  await expect(page.locator('#sign-in-panel')).toBeHidden();
+  await expect(page.locator('#home-games')).toBeVisible();
+
+  // And signed out again: the sign-in comes back.
+  state.account = null;
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await expect(page.locator('body')).toHaveAttribute('data-home', 'visitor');
+  await expect(page.locator('#sign-in-panel')).toBeVisible();
+  await expect(page.locator('#home-games')).toBeHidden();
+  expect(state.errors).toEqual([]);
+});

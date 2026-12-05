@@ -47,9 +47,9 @@ from its name. Where a guest's words name what they keep, they say "tutorials" a
 
 G2 of [the slow-network plan](../../tabletop/slow-network-invitation-plan.md) rewrote the sign-in panel's **States**,
 **Cost** and **Left** for a first paint the host's mark decides (ADR 0209). It was filmed with
-`node scripts/ux/journey.mjs doors --out <folder>` and `node scripts/ux/journey.mjs --paint --out <folder>`, before on
-`714a4fc` (with only the paint runs' new reading of the panel) and after on G2's branch, the same machine and
-session. The walk films settled screens: the first paint itself is held by the "(G2)" tests of
+`node scripts/ux/journey.mjs doors --out <folder>` and `node scripts/ux/journey.mjs --paint --out <folder>`, twice on
+the same machine in one session: before G2 on `714a4fc`, with the paint runs' new `panel` reading added to it alone;
+after, on G2's branch. The walk films settled screens: the first paint itself is held by the "(G2)" tests of
 `studio/browser/lobby-home.spec.js`, which keep the page's modules and the host's answer back.
 
 What holds for every screen of the journey:
@@ -596,7 +596,8 @@ two the same, word for word: the invited friend is not told they are invited. To
 - **Order**: the eyebrow, the title, the line on the game, the line on the account, the button; on the plain door
   then Play the first tutorial and its line. Privacy policy last.
 - **Budget**: 55 words on the plain door from UX15, the developer's sheet counting 55 (51 on the public host); 45
-  on the invited door, the developer's sheet counting 48 (44 on the public host). UX15 added 14 words to the plain
+  on the invited door, which the developer's sheet passes by 3 (48) and the public host, with Google's button,
+  keeps (44). UX15 added 14 words to the plain
   door, under the ways in:
 
 ```text
@@ -675,8 +676,8 @@ paint runs' `panel`, the moment `#sign-in-panel` is first seen ([the plan](../..
   battle.", the account line, the title's room for the longest name, no lesson; under 1280 px the duel's room, 16:9
   and never taller than half the screen. A tab the host just signed out on another page, which then goes to the
   lobby (the tab's `downfall.signedOut`, written once the host confirmed): the goodbye's words, no lesson, and the
-  Predator at rest's room as the duel's; `door.js` asks that plate alone and takes the tab's mark once the host
-  answers. One way in's room is held, 44 px. The paintings follow the words, asked as soon as `door.js` runs, not
+  Predator at rest's room as the duel's. `door.js` asks for that plate only; once the host answers, it clears
+  the tab's mark. One way in's room is held, 44 px. The paintings follow the words, asked as soon as `door.js` runs, not
   after `/api/me`. Marked `in`, or not marked (a host without accounts): the header alone, as before G2, the panel
   `hidden` until `/api/me` answers, so a signed-in player never sees a sign-in flash (the owner's question 2). A
   guest's session reads `in`: its keep panel waits for `/api/me` too. Before G2 the header stood alone on every
@@ -735,7 +736,7 @@ No ambience: the panel's job is one press, and the showcase's breath was the vis
 
 The numbers before G2 are the paint runs on `main` at `714a4fc` (`node scripts/ux/journey.mjs --paint --out <folder>`),
 the slow profile (390 by 844, 1.6 Mbit/s, 150 ms, the processor 4 times slower), median of five, on the plain door
-(the paint runs' page table/sign-in, the host's `/` signed out). The invited door is not among the paint runs' pages.
+(the paint runs' page table/sign-in: the host's `/`, signed out). The invited door is not among the paint runs' pages.
 
 - **Bytes**: 72,093 bytes of pictures before G2, the ground and the Revenant at their drawn size (790 KB before
   UX7, sent whole as CSS backgrounds). G2 asks them sooner, not more: the aim is the same bytes. The duel is 71 KB
@@ -744,7 +745,7 @@ the slow profile (390 by 844, 1.6 Mbit/s, 150 ms, the processor 4 times slower),
   answers signed in (another tab signed in between the two) loads the plain door's pictures for nothing, once.
 - **Largest paint**: the ground, an `<img>` with `fetchpriority="high"`: 2436 ms before G2 (2432 to 2584),
   within the 2.5 s aimed at; the first paint 984 ms (968 to 1116). The panel was first seen at 2072 ms (2049 to
-  2202). Aimed at: the panel first seen with the first paint, give or take a frame, on a page marked `out`; the
+  2202). Aimed at: the panel first seen with the first paint on a page marked `out`; the
   ground no later than before G2 and under 2.5 s, since it is asked when `door.js` runs instead of after
   `/api/me`. Measured after G2, the same runs on the same machine: the panel first seen at 917 ms (901 to 934),
   with the first paint, 984 ms; the ground 2188 ms. A signed-in home (table/home) never showed the panel in five
@@ -771,13 +772,14 @@ the slow profile (390 by 844, 1.6 Mbit/s, 150 ms, the processor 4 times slower),
 - G2, a choice the owner may refuse: the invited door and the lesson door are in the first paint by a small
   classic script inline in `table/lobby.html`, right after the panel, which reads the address and writes the
   door's words. It is the only way to show them before any module arrives without the host naming the door in
-  the page, which the owner declined for the inviter (question 3). No content security policy forbids it today;
+  the page. The owner declined that for the inviter (question 3). No content security policy forbids it today;
   one added later must allow this script, by its hash. Its words are a second copy of `door.js`'s, which draws
   them again and owns them: `door.test.js` holds the two equal, and a change of the door's words goes in both.
 - G2, a choice the owner may refuse: in the first paint, until `door.js` runs, Play the first tutorial is drawn but
-  not yet bound, and the held way in is an empty room. A press then does nothing: at most the time the modules
-  take, about 1.2 s on the slow profile (the panel at 917 ms, the ground, asked by `door.js`, at 2188 ms). Drawing
-  it `aria-disabled` until `door.js` binds it would say so, at the cost of a change of look on every load.
+  not yet bound, and the held way in is an empty room. A press then does nothing until the modules arrive:
+  about 1.2 s on the slow profile (the panel at 917 ms, the ground, asked by `door.js`, at 2188 ms). Drawing it
+  `aria-disabled` until `door.js` binds it would say so, but every load would show a button that looks disabled and
+  then changes.
 - G2 holds one way in's room, 44 px. A host listing two or three ways in still grows the row when `/api/me`
   answers, moving the privacy link and the footer under it; holding their room needs the host to say in the page
   how many ways it offers, which this stage does not. The developer's form, on the host the walk and the paint
