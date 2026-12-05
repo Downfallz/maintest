@@ -707,6 +707,160 @@ Settled after this pass:
   the badges and the spoken label say the same. At 844 each pill still stands over its name. Left: a badge row more
   still lifts a name, as in **The defense on its own row**.
 
+## Opening the battle (`opening`)
+
+G3 of `docs/tabletop/slow-network-invitation-plan.md`, "The battle's first frames name the inviter and the seat",
+as the owner settled its question 4: the card from the first paint, the seat from the address at once, the other
+players when the host answers. Written from the walk `node scripts/ux/arrival.mjs --out <folder>` (one run) on
+`main` at `f6c841f`, before the build: eight pictures at 390 by 844 on the slow profile (1.6 Mbit/s, 150 ms, the
+processor 4 times slower), from 1.1 s to 8.5 s after the press on /play, and its `arrival.json`. That walk writes no
+file of measures and films no 320: the counts below are read on its pictures, and 320 is reckoned from the room.
+Every state but the invited friend's wait is read in `battle/src/live.ts` and `table/battle.html`, not seen.
+
+### Job
+
+The friend pressed Take the place on /play, or a player opened a game from the lobby, and the board is on its way:
+about 13 s on the slow profile (`boardMs` 13253 before the build, 13481 after, from /battle's commit; 17.2 and 17.5 s
+from the invitation link; the median of three runs). The screen tells them, from its
+first paint, that their battle is opening, which seat they play, then with whom, so a wait that long reads as an
+arrival and not as a blank field. Today the card is `hidden` in the HTML and hidden again by `discover()` and
+`choose()`, so on this way in it was never seen (`cardSeenMs` null before the build): the film shows the bar, the order row's `Waiting
+for a board` then `Set once the match begins`, an empty field and the dock's `Connecting…` for the whole wait.
+
+- **Filled action**: none: nothing waits on the player. `Lobby`, the card's link, is quiet (gold words, no fill);
+  the bar's controls stay as the frame has them. In the connection's own states the card's `Try again` comes back
+  as today.
+
+### Words
+
+- **Order**: over the field, the card's title, then the seat line, then `Lobby`; around it the frame as it stands
+  (the round's `—`, the order row's line, the dock's `Connecting…`, or `Opening the game…` from the lobby, UX9).
+- **Budget**: 22 words at 320 and 390 px; 20 built at both (the walk's measures, `Opening your battle with Medium (bot)`),
+  7 before (counted on the film at 390: `ROUND`, `Order`, `Waiting for a
+  board`, `Connecting…`; then `Order`, `Set once the match begins`, `Connecting…`). The card adds at most 12
+  with one other player (`Opening your battle with Rook`, `You play Player 2.`, `Lobby`), or 11 with no seat known.
+
+The words, from a pure function in `table/battle-loading.js` (tested on Node), which the inline script after the
+card repeats for the first paint and `table/battle-loading.test.js` holds to the function's:
+
+| When | Title (`#load-title`) | Line (`#load-detail`) |
+| --- | --- | --- |
+| The first paint, the address names one seat | `Opening your battle` | `You play Player 2.` |
+| The first paint, it names both or none | `Opening your battle` | `Verifying the seats saved in this browser…` (today's) |
+| The host answered, one seat chosen, one other player named | `Opening your battle with Rook` | `You play Player 2.` |
+| The other player is a bot | `Opening your battle with Hard (bot)` | `You play Player 1.` |
+| More than one other (written for it; two seats today) | `Opening your battle with Rook and Hard (bot)`; three or more `A, B and C` | the seat line |
+| The other seat open, or named `Player` by the host (no account's name yet) | `Opening your battle` | the seat line |
+| A practice (`scenario=`) | `Opening the practice` (today's) | `Setting the board at the top of its round…` (today's) |
+| A recording (`replay=`) | no card in the first paint, as today | |
+
+- **The seat**: from the address, a seat's key (`player1=`, `player2=`) when it carries exactly one, else
+  `seat=player1` or `seat=player2`. Once the host answers, the chosen seat writes the line whatever the address said.
+  `/play` sent the friend to `/battle?table=<id>` with no key when the browser keeps storage (`battleAddress` in
+  `table/invitation.js`), so the first paint of the invited way named no seat (the film after the first build).
+  `battleAddress` now writes `seat=<seat>` beside `table=` when it leaves out the key of one held seat, as
+  `seatPath` in `table/battle-seats.js` already does. The battle reads it for the card alone: the seats are still
+  verified by the host.
+- **The others**: the table's seats in the host's resume answer (`choice.table.seats`), less the chosen seat and
+  any other this browser holds (two people side by side need no name of their own), as `actionName` in
+  `table/lobby.js` leaves out the seats held. A bot is named as the lobby names it, `${name} (bot)`; a seat kept for a
+  friend by the name the host gives it. The seat choice joins all the seats with ` vs `, the player's own among them;
+  "with" names only the others, so they are joined with `and`, as the lobby's names are.
+- **The title**: no full stop, as today's `Opening your battle`: it is a heading. The seat line is a sentence.
+- **The link**: `Lobby` in the HTML, as the script has always set it, not `Open tables`: the word no longer
+  changes once the bundle runs.
+- **Unchanged**: the connection's own words (`Sign in to continue`, `Seat access is no longer valid`, `This match
+  was ended`, `Connection interrupted`, `The renderer was interrupted`), the seat choice (`Choose your seat`), `No
+  seat available` and `Review your invitation`. `Opening your board` / `The game is verifying this seat and loading
+  its current board.` go: once a seat is chosen the card keeps its title and seat line. The dock's arrival line from
+  the lobby (UX9, `table/arrival.js`) is unchanged. The text stays at its sizes: the title 23 px in the display face,
+  the line 12 px, the link 13 px; nothing under 11.
+
+### Pictures
+
+None: the friend's questions here are whose battle and which side, and the words answer both. The field behind is
+the canvas's, empty until the board stands.
+
+### States
+
+- **First paint**: the card over the field, in the HTML: `◈`, `Opening your battle`, the seat line from the address,
+  `Lobby`; behind it the bar with `—`, the order row's `Waiting for a board`, the dock's `Connecting…`. A recording's
+  address paints no card.
+- **Empty**: the host knows no seat for this address or browser: `No seat available`, `Try again`; several seats:
+  `Choose your seat` and a button each; a key that is an invitation not yet accepted: `Review your invitation`. As
+  today. Read, not seen.
+- **Loaded**: the host answered and one seat is chosen: the title names the others, the seat line stays, the bar
+  draws the opponent's medallion and the order row says `Set once the match begins`. The card stays until the board
+  stands and the scene is ready (`render()` hides it then); `choose()` no longer hides it, nor `discover()` at its
+  start.
+- **Waiting**: the whole screen is a wait, with no press: from the first paint to the host's resume answer, then to
+  the board.
+- **Error**: the resume answer fails: `Connection interrupted`, the reach line, `Try again`; a 401: `Sign in to
+  continue`, `Sign in`; a revoked seat, an ended match, the renderer interrupted: their own words, as today. Read,
+  not seen.
+- **Offline**: the page itself comes from the network (the service worker keeps only `/rules` and the offline
+  page), so no card shows without it. A link lost before the board: `Waiting for the connection` over the seat line,
+  and `Try again`. Read, not seen.
+
+### Motion
+
+| Beat | When | Moves | Pattern | Token |
+| --- | --- | --- | --- | --- |
+| The mark waits | The card is shown and in view | `transform` | [Ambience](../ux-craft.md#ambience), [Room held while it loads](../ux-craft.md#room-held-while-it-loads) | `--motion-breath` |
+
+The card enters with the first paint and does not animate in. The others' names replace the title's words in place,
+in room already held, with no beat: a change the host's answer brings, read when it comes. The mark's breath is the
+kit's `.motion-breath`, the one ambience of the screen: it stops under less motion, out of view, in a hidden tab, and
+once the card leaves. The card leaves at once when the board stands, as it always has: no fade (**Left**).
+
+### Less motion
+
+| Beat | Form |
+| --- | --- |
+| The mark waits | Nothing: the mark is still. |
+
+### Accessibility
+
+- **Focus**: does not move. The card takes none; `Lobby` is in the reading order after the field's title and before
+  the dock. On `Try again` or the seat choice, the focus stays where it was, as today.
+- **Names**: the mark `◈` stays `aria-hidden`. The card is `role="status"` in the HTML, so its first words are read as
+  the page's content and a change, the others named or a connection's state, is told once without moving the focus
+  ([A status told without moving the focus](../ux-craft.md#a-status-told-without-moving-the-focus)).
+- **Announced**: `Opening your battle with Rook` when the host answers; `#connection` says its own states, as today.
+- **Targets**: `Lobby` is 44 px tall (`#access-link`); `Try again` and the seat buttons as today.
+
+### Cost
+
+- **Bytes**: no picture. The inline script is a few lines of the page, not measured.
+- **Largest paint**: not measured on the battle page (the paint runs cover three pages, `baseline.md`). Aimed at: the
+  card in the first paint, its seat line with it (`cardSeenMs` and `seatNamedMs` in `arrival.json`, null before the build). Built,
+  from /battle's commit, the median of three runs: the card at 1080 ms, the seat at 1102 ms, Rook named at 4608 ms,
+  the board at 13481 ms (13253 before: the card costs the board nothing measurable).
+- **Shift**: 0.01 at 320 by 568, 0.00 at 390 by 844 (the walk's measures, built). The card is `position: absolute` over the field, so neither its coming nor its leaving moves the frame.
+  The title holds two lines of room under 620 px, so the others' names, arriving on its second line, move neither the
+  seat line nor the link. Wider, the named title holds one line. Three names or two of 20 letters at 320 may need a
+  third line, which moves the line below it in the card alone.
+
+### Left
+
+- **The seat in /play's address.** The plan reads "The seat is in the address (`p1`, `p2`, …)": the keys are `player1`
+  and `player2`, and a browser that keeps storage was sent to `/battle?table=<id>` with none. Built: `battleAddress`
+  writes `seat=` beside `table=` for one kept seat; the name of a seat is no key to it.
+- **The card's exit.** It leaves at once when the board stands. A fade (`opacity`, `--motion-fast`, `--motion-exit`,
+  [A window that enters and leaves](../ux-craft.md#a-window-that-enters-and-leaves)) needs the card kept displayed
+  while it fades, and every spec that waits for it hidden reads it at once: a pass of its own if the owner wants it.
+- **The others joined by `and`**: not by the seat choice's ` vs `, and a seat the browser also holds left out: the
+  brief's choice, since "with" names only the others.
+- **The mark's breath**: the wait's only motion, the brief's choice, after [Room held while it
+  loads](../ux-craft.md#room-held-while-it-loads)'s spinner for a wait of 2 to 10 s. The owner may prefer the mark still
+  (the words alone change), or no mark.
+- **A player named `Player`**: read as no name, since the host says `Player` for a seat with no account's
+  name. A person who chose it is not named in the title.
+- **#984**: it holds. The first paint names the seat, from the address, and never the game; the game's line is still the
+  lobby's handing over, read when the script runs.
+- **/play's `Connecting…`**: (#973, point 3) not seen, `arrival.json` holds no /play moment before the battle. The
+  film after the build says it again.
+
 ## The order of play revealed (`order-of-play`)
 
 ### Job
@@ -751,7 +905,9 @@ None: the field is the canvas, the battle craft's. The frame draws icons of `tab
 
 ### States
 
-- **First paint**: the bar with `—`, the order row's `Waiting for a board`, the dock's `Opening the game…` (UX9).
+- **First paint**: the bar with `—`, the order row's `Waiting for a board`, and over the field the loading card
+  (Opening the battle, above), until the board stands; the dock's `Connecting…`, or `Opening the game…` from the lobby once the
+  script runs (UX9).
 - **Empty**: before both teams pick their tempos, the order row says `Set once both teams have picked their tempos`.
 - **Loaded**: the order as the host revealed it, the dock's card and Continue. With a mouse, an overflowing row shows
   its arrows, the one at the row's end muted and disabled; a row that fits, or a touch screen, shows none.

@@ -2774,7 +2774,7 @@ test('a browser that keeps its seats links the live battle bare, with no token i
   assert.equal(p.nodes['battle-link'].href, '/battle');
 });
 
-test('/play hands accepted seats on to the battle view, naming the table the host says they sit at (ADR 0157)', async () => {
+test('/play hands accepted seats on to the battle view, naming the table the host says they sit at (ADR 0157), and the seat (G3)', async () => {
   const p = page();
   const replaced = [];
   p.context.preferredPresentation = () => 'battle';
@@ -2783,7 +2783,7 @@ test('/play hands accepted seats on to the battle view, naming the table the hos
   p.context.fetch = async () => ({ ok: true, json: async () => ({ tables: [{ table: { id: 'other' }, seats: [{ seat: 'player1', token: 'old' }] }, { table: { id: 'new-game' }, seats: [{ seat: 'player2', token: 'accepted' }] }] }) });
   p.context.enter([{ seat: 'player2', token: 'accepted' }], null);
   await new Promise(resolve => setImmediate(resolve)); await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(replaced, ['/battle?table=new-game']);
+  assert.deepEqual(replaced, ['/battle?table=new-game&seat=player2']);
 });
 
 test('both seats of a shared device stay at the classic table, the view with a handover between two players', async () => {

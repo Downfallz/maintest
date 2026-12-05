@@ -14,6 +14,15 @@ export const SLOW_PHONE = { download: 1.6 * 1024 * 1024 / 8, upload: 750 * 1024 
 
 const VIEWPORT = { width: 390, height: 844 };
 
+/** Holds `page` to the slow phone, nothing cached: the paints' profile, and the invited friend's way in (arrival.mjs). */
+export async function slowPhone(page) {
+  const session = await page.context().newCDPSession(page);
+  await session.send('Network.enable');
+  await session.send('Network.setCacheDisabled', { cacheDisabled: true });
+  await session.send('Network.emulateNetworkConditions', { offline: false, latency: SLOW_PHONE.latency, downloadThroughput: SLOW_PHONE.download, uploadThroughput: SLOW_PHONE.upload });
+  await session.send('Emulation.setCPUThrottlingRate', { rate: SLOW_PHONE.cpu });
+}
+
 function watchPaintInPage() {
   const kept = { largest: null, element: null, shift: 0, panel: null };
   globalThis.__journeyPaint = kept;
@@ -57,11 +66,7 @@ async function onePaint(browser, url, prepare) {
     await prepare?.(context);
     await context.addInitScript(watchPaintInPage);
     const page = await context.newPage();
-    const session = await context.newCDPSession(page);
-    await session.send('Network.enable');
-    await session.send('Network.setCacheDisabled', { cacheDisabled: true });
-    await session.send('Network.emulateNetworkConditions', { offline: false, latency: SLOW_PHONE.latency, downloadThroughput: SLOW_PHONE.download, uploadThroughput: SLOW_PHONE.upload });
-    await session.send('Emulation.setCPUThrottlingRate', { rate: SLOW_PHONE.cpu });
+    await slowPhone(page);
     await page.goto(url, { waitUntil: 'load', timeout: 120000 });
     // A page shows its panel once its script has asked who is there, and the paintings come after: the paint is
     // final once two readings, two seconds apart, agree. Nothing touches the page, so the largest paint stays open.

@@ -185,16 +185,17 @@ test('empty replay keeps an explicit message on the result and a legacy outcome 
   await expect(page.locator('#match-dialog')).toBeVisible(); await expect(page.locator('#replay-controls')).toBeHidden();
 });
 test('one accepted seat resumes without selection or a shown acknowledgement; switching clears it first', async ({ page }) => {
-  // Record the initial HTML and every title change, including the asynchronous seat lookup.
+  // Record the initial HTML and every title change, including the asynchronous seat lookup. The card shows from the
+  // first paint while the battle opens (G3), and says nothing else: no seat to choose, no button.
   await page.addInitScript(() => {
-    window.accessPanelShown = false;
+    window.accessPanelSaid = new Set();
     new MutationObserver(() => {
       const panel = document.querySelector('#loading');
-      if (panel && !panel.hidden) window.accessPanelShown = true;
-    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+      if (panel && !panel.hidden) window.accessPanelSaid.add(`${document.querySelector('#load-title')?.textContent}|${document.querySelectorAll('#seat-choices button').length}`);
+    }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
   });
   const h = await mount(page); await expect(page.locator('#seat-choices')).toBeEmpty();
-  expect(await page.evaluate(() => window.accessPanelShown)).toBe(false);
+  for (const said of await page.evaluate(() => [...window.accessPanelSaid])) expect(said).toMatch(/^Opening your battle[^|]*\|0$/);
   expect(h.reads.filter(one => one.path.startsWith('/api/seat/')).every(one => one.token === 'first' && !one.query.includes('shown='))).toBe(true);
 });
 test('two accepted seats stay behind explicit selection and suppress notification controls', async ({ page }) => {

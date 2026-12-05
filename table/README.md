@@ -831,7 +831,7 @@ again."). Only a page opened in a tab (`/session/<id>`, a missing file) and the 
 | --- | --- | --- |
 | `/`, `/lobby` | anyone | The player lobby (ADR 0115), stamped `<html data-session="in">` or `"out"` from the session cookie's signature and age, and sent `Vary: Cookie` and `private` (ADR 0209); `/lobby?token=...` redirects to admin; `/lobby?rematch=<accountId>\|bot\|hotseat\|person&format=...` opens the create dialog on the same opponent, or on a ranked table for another player. |
 | `/play` | seat | The game's doorway; `/play?replay=<id>` replays a finished session for the operator. |
-| `/battle` | seat | The battle view; `/battle?replay=<table>&seat=<seat>` a finished game's recap (ADR 0156); `/battle?scenario=<id>` a scenario's practice (ADR 0179), a tutorial with its coach and concept cards (ADR 0187). |
+| `/battle` | seat | The battle view: `/battle?table=<id>&seat=<seat>` as /play and the lobby open a kept seat, the seat named for the loading card alone (the host still verifies the seats); `/battle?replay=<table>&seat=<seat>` a finished game's recap (ADR 0156); `/battle?scenario=<id>` a scenario's practice (ADR 0179), a tutorial with its coach and concept cards (ADR 0187). |
 | `/battle-lab` | anyone | The visual study on fictional frames (ADR 0123); with `?bench`, the effects bench. |
 | `/admin?token=<operator token>` | operator | The admin panel (ADR 0081). |
 | `/pilot?token=<pilot token>` | pilot | The operator's own page for the seats of a console table. |

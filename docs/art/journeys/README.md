@@ -121,4 +121,5 @@ To film one journey (`docs/reference/commands.md`, "ux/journey.mjs"):
 node scripts/ux/journey.mjs doors --out <a folder outside the repository>   # the sheets and the measures, at 320 and 390 px
 node scripts/ux/journey.mjs doors --strip play-now --out <the same folder>  # one interaction across time
 node scripts/ux/journey.mjs --paint --out <the same folder>                 # the first paints on a slow phone
+node scripts/ux/arrival.mjs --out <the same folder>                         # the invited friend's way to the board, slow
 ```

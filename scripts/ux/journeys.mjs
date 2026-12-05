@@ -529,12 +529,35 @@ async function roundEnd(walk) {
   if (!walk.seen('round-end')) throw new Error(`No round's end was read by round ${ROUND_WHOSE_END_IS_READ}'s: no condition ended there, so the walk's casts no longer lay one that does.`);
 }
 
+// The battle's loading card (G3 of docs/tabletop/slow-network-invitation-plan.md), as a slow network shows it: the
+// seat taken, the host's answer naming the table, and the board not yet in. The board's first read is held while the
+// card is filmed, then let through: the wait a slow phone lives, made to stand still. Marked staged.
+async function openingHeld(walk, invitation) {
+  const { page } = walk;
+  let release, asked;
+  const held = new Promise(resolve => { release = resolve; });
+  const reached = new Promise(resolve => { asked = resolve; });
+  const board = url => /^\/api\/seat\/player[12]$/.test(url.pathname);
+  // Let through by `fallback`, so the walk's own handlers still see it; left in place, it holds nothing once released.
+  await page.route(board, async route => { asked(); await held; await route.fallback(); });
+  try {
+    await page.goto(invitation);
+    await page.getByRole('button', { name: /Take the place/ }).click({ timeout: 30000 });
+    await reached;
+    await page.locator('#loading').waitFor();
+    await walk.screen('opening', { staged: true });
+  } finally {
+    release();
+  }
+  await page.locator('#battle[data-connection="live"]').waitFor({ timeout: 30000 });
+}
+
 const match = {
   id: 'match',
   title: 'The match',
   // Walked at 700 by 900 or 1280 by 800 too when `--width` names one (F5 of docs/tabletop/first-playtest-plan.md).
   desktop: true,
-  screens: [...SIGHTS.map(([name]) => name), 'second-round', 'round-end', 'settings', 'concede', 'match-result'],
+  screens: ['opening', ...SIGHTS.map(([name]) => name), 'second-round', 'round-end', 'settings', 'concede', 'match-result'],
   strips: {
     // Pressed as the walk presses it (#1021): where something covers Settings, the strip is still filmed and says so.
     'settings-window': { at: 'second-round', act: ({ page, blocked }) => choose(page, '#settings', blocked) },
@@ -558,7 +581,7 @@ const match = {
   async walk(walk) {
     const { page, set } = walk;
     await account(walk, page, WALKER);
-    await takeSeat(page, set.invitation);
+    await openingHeld(walk, set.invitation);
     // One round, each question answered as it is asked, with the first choice the host offers.
     const look = async () => {
       for (const [name, selector] of SIGHTS) {

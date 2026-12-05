@@ -253,10 +253,16 @@ The access walk finds the same lines all five times. Under less motion, nothing 
 (2026-11-19) and the first film of `round-end` (#1308, 2026-11-28) are in this page's history. At both widths the
 walk had nothing to press by script: every control was in a player's reach.
 
+`opening` joined the walk with G3 of [the invited friend on a slow network](../../tabletop/slow-network-invitation-plan.md)
+(2026-12-05), walked on its build: the battle's loading card once the host has named the table, the board's first read
+held while it is filmed, so it is marked staged. Its one animation is the mark's breath; axe found `#actor-layer`'s name
+on a `div` with no role while the field is empty, now a `group`.
+
 At 320 by 568:
 
 | Screen | Height | Words | Filled actions | Pictures | Smallest text | Words under 11 px | Targets under 44 px | Targets under 24 px | Overlaps | Animating | Shift | axe |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| opening (staged) | 568 px | 20 | 0 | 3 background, the canvas | 11 px | 0 | 0 of 5 | 0 | 0 | 1 | 0.01 | nothing |
 | upkeep | 196 px, a window | 16 | 1 | none | 13 px | 0 | 0 of 3 | 0 | 0 | 0 | 0.01 | nothing |
 | phase-tip | 328 px, a window | 81 | 0 | 2 background | 11 px | 0 | 1 of 6 | 1 | 0 | 0 | 0.01 | nothing |
 | mutation-tree | 568 px | 57 | 0 | 3 img, 3 background, the canvas; 1 sent under their size | 11 px | 0 | 0 of 19 | 0 | 0 | 0 | 0.01 | nothing |
@@ -275,6 +281,7 @@ At 390 by 844:
 
 | Screen | Height | Words | Filled actions | Pictures | Smallest text | Words under 11 px | Targets under 44 px | Targets under 24 px | Overlaps | Animating | Shift | axe |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| opening (staged) | 844 px | 20 | 0 | 3 background, the canvas | 11 px | 0 | 0 of 5 | 0 | 0 | 1 | 0.00 | nothing |
 | upkeep | 134 px, a window | 16 | 1 | none | 13 px | 0 | 0 of 3 | 0 | 0 | 0 | 0.01 | nothing |
 | phase-tip | 489 px, a window | 81 | 0 | 2 background | 11 px | 0 | 1 of 6 | 1 | 0 | 0 | 0.01 | nothing |
 | mutation-tree | 844 px | 82 | 0 | 3 img, 3 background, the canvas; 1 sent under their size | 11 px | 0 | 0 of 24 | 0 | 0 | 0 | 0.01 | nothing |
