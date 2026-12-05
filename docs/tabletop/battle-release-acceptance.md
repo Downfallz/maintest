@@ -34,7 +34,7 @@ browser's text-only zoom or assistive technology.
 | --- | ---: | ---: |
 | Art a visit loads (background and four creature bodies) | 1,528,370 | 2,097,152 |
 | Live JavaScript | 1,556,221 | 1,900,544 (raised four times from 1,638,400, below) |
-| Live JavaScript, gzip estimate | 430,283 | 524,288 |
+| Live JavaScript, gzip estimate | 430,283 | 557,056 (raised once from 524,288, below) |
 
 The retired three-form sheet (`creatures.webp`, 487,084 bytes) is still served but no longer loaded, so the
 budget does not count it. The live bundle uses 95% of its raw budget: the next large battle feature is
@@ -60,6 +60,12 @@ battle's own would take most of it back out. The raw limit rises by 64 KiB; the 
 the side sheets under the round's bar, which keeps the whole width on a wide screen (#1363), measures where the bar
 and the member's header end, and brought the bundle to 1,835,371 bytes (521,071 gzip). The raw limit rises by
 64 KiB; the gzip limit (524,288) is unchanged, 3,217 bytes away: the next feature of size is expected to reach it.
+
+**Gzip limit raised to 557,056 bytes (544 KiB), 2026-12-05 (#1434).** Main measured 1,834,828 bytes of live
+JavaScript, 520,865 gzip at `f6c841f`: 3,423 bytes under the gzip limit, which had never moved, while the raw limit
+had 65,716 left. The bundle compresses to about 28% of its size, so the raw headroom alone holds about 18 KiB of
+gzip: the gzip limit would bind first. It rises by 32 KiB, to leave the raw limit the one the next features meet.
+The owner chose the raise over a lighter bundle for now; the picture kit's module is already the battle's own (#1016).
 
 The download budget does not bound GPU memory. No remote fonts or audio downloads are needed.
 
