@@ -227,7 +227,7 @@ export function drawnPart(words, block, cuts) {
 // `figure.right`) on the side it faces (`facing`, 1 right, -1 left), if the disc and 2 px either side fit before any
 // other hit box or plaque (`others`) at its height, 4 px inside the field (`field`); else the other side; with neither
 // clear, the side with more room, kept inside the field. There it keeps off the other creatures' captions (`captions`,
-// over its own, whose top is `own`) as any plaque does (`plaqueClearance`), unless that move brings it onto one of the
+// over its own, whose top is `own`, both in `read`) as any plaque does (`plaqueClearance`), unless that move brings it onto one of the
 // `others` it stood clear of (docs/art/storyboards/movement.md, "The formation on a short field"). The move, `{ dx, dy }`.
 /**
  * @param {{ left: number, top: number, right: number, bottom: number }} disc
@@ -235,10 +235,10 @@ export function drawnPart(words, block, cuts) {
  * @param {number} facing
  * @param {{ left: number, top: number, right: number, bottom: number }[]} others
  * @param {{ left: number, top: number, right: number }} field
- * @param {{ left: number, top: number, right: number, bottom: number }[]} [captions]
- * @param {number} [own]
+ * @param {{ captions?: { left: number, top: number, right: number, bottom: number }[], own?: number }} [read]
  */
-export function besideHead(disc, figure, facing, others, field, captions = [], own = Number.POSITIVE_INFINITY, margin = 2) {
+export function besideHead(disc, figure, facing, others, field, { captions = [], own = Number.POSITIVE_INFINITY } = {}) {
+  const margin = 2;
   const width = disc.right - disc.left, height = disc.bottom - disc.top;
   const top = Math.max(field.top, figure.head - height / 2), bottom = top + height;
   const level = others.filter(other => other.top < bottom && other.bottom > top);
@@ -250,7 +250,12 @@ export function besideHead(disc, figure, facing, others, field, captions = [], o
   const room = side => side > 0
     ? Math.min(field.right - 4, ...level.filter(other => other.right > figure.right).map(other => Math.max(figure.right, other.left))) - figure.right
     : figure.left - Math.max(field.left + 4, ...level.filter(other => other.left < figure.left).map(other => Math.min(figure.left, other.right)));
-  const side = fits(at(facing)) ? facing : fits(at(-facing)) ? -facing : room(facing) >= room(-facing) ? facing : -facing;
+  const pick = () => {
+    if (fits(at(facing))) return facing;
+    if (fits(at(-facing))) return -facing;
+    return room(facing) >= room(-facing) ? facing : -facing;
+  };
+  const side = pick();
   const left = Math.min(Math.max(at(side), field.left + 4), field.right - 4 - width);
   const beside = { left, top, right: left + width, bottom };
   const clear = plaqueClearance(beside, captions, own, field, margin);

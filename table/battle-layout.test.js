@@ -435,7 +435,7 @@ test('a back row\'s disc beside its head keeps off a caption that reaches it, un
   const field = { left: 0, top: 90, right: 568 };
   const disc = { left: 138, top: 90, right: 164, bottom: 116 }, own = { left: 129, right: 173, head: 106 };
   const front = { left: 207, top: 40, right: 253, bottom: 250 };
-  assert.deepEqual(besideHead(disc, own, 1, [front], field, [{ left: 200, top: 100, right: 260, bottom: 125 }], 123), { dx: 34, dy: 3 });
+  assert.deepEqual(besideHead(disc, own, 1, [front], field, { captions: [{ left: 200, top: 100, right: 260, bottom: 125 }], own: 123 }), { dx: 34, dy: 3 });
   const nearer = { ...front, left: 205 };
-  assert.deepEqual(besideHead(disc, own, 1, [nearer], field, [{ left: 160, top: 100, right: 176, bottom: 125 }], 123), { dx: 37, dy: 3 });
+  assert.deepEqual(besideHead(disc, own, 1, [nearer], field, { captions: [{ left: 160, top: 100, right: 176, bottom: 125 }], own: 123 }), { dx: 37, dy: 3 });
 });
