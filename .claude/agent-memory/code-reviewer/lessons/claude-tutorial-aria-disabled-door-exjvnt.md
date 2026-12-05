@@ -1,0 +1,2 @@
+- A CSS rule widened from `:disabled` to `[aria-disabled="true"]` in `table.css`/`identity.css` restyles every page's aria-disabled button, not only the one the PR is about: grep `aria-disabled` in `table/*.js` and `battle/src` (here `table.js` invitation-take, `#playback-next`) (#1439, 764bc07).
+- `toBeDisabled()` in Playwright reads ARIA only: a PR claiming a button "looks disabled" needs a `toHaveCSS('opacity', ...)` to test the look (#1439, 764bc07).
