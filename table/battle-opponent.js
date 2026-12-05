@@ -32,6 +32,15 @@ export function opponentCard(opponent, ladder = null, friends = null) {
   return { kind: 'person', name: opponent.name, badge: rank && !rank.provisional ? `#${rank.position}` : '', rank, rankText, friend };
 }
 
+/**
+ * Whether the card needs the ladder and the friends to speak of this opponent: a seated person only. A bot (a
+ * practice's included) is on neither list, an open or invited seat shows no rank, and a guest is refused both reads
+ * (ADR 0207, #1297).
+ */
+export function readsAboutOpponent(opponent) {
+  return Boolean(opponent) && !['bot', 'open', 'invited'].includes(opponent.kind);
+}
+
 /** The friend action the card offers: asking, or accepting by asking back (ADR 0129); none once asked or friends. */
 export function friendAction(friend) {
   if (friend === 'none') return { label: 'Add friend', note: '' };

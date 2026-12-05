@@ -451,7 +451,8 @@ export function mountLobby(doc, location, storage, { changes = onLobbyChange, fe
   let refreshAgain = false;
   let adopted = false;
   // A guest's home reads no list: the host refuses them all to a guest (ADR 0207), and its page shows the lessons.
-  let closed = false;
+  // Closed until the sign-in says who is there: a guest's home is never asked what it would be refused (#1296).
+  let closed = true;
   // A line in place of the lobby's status, for a guest who just became this account (UX15). It stays while the status
   // has nothing more to say (its text unchanged, it is announced once); a host that saves no games says so instead.
   let greeting = null;
@@ -1115,7 +1116,6 @@ export function mountLobby(doc, location, storage, { changes = onLobbyChange, fe
       else giveBackCreate(submit, words);
     }
   });
-  void refresh();
   // No clock reads the lists (ADR 0164): the host says when they changed, and the stream's `ready` -- the page
   // opened, back in view, back online -- reads them too. A change heard while the player is in the create dialog
   // or acting waits for them to finish rather than redrawing under them.
@@ -1130,8 +1130,13 @@ export function mountLobby(doc, location, storage, { changes = onLobbyChange, fe
   // Back in view or back online reads at once, whatever the stream can say yet.
   doc.addEventListener('visibilitychange', resume);
   globalThis.addEventListener?.('online', resume);
-  // Notices marked read on another page move the bell alone: the lists are not read again for them (#1152).
-  const unlisten = changes(event => { if (listsMoved(event)) resume(); });
+  // Notices marked read on another page move the bell alone: the lists are not read again for them (#1152). The
+  // stream is listened to once the sign-in has said who is there, and never for a guest, whom the host refuses it.
+  let unlisten = null;
+  function listen(on) {
+    if (on && !unlisten) unlisten = changes(event => { if (listsMoved(event)) resume(); });
+    else if (!on && unlisten) { unlisten(); unlisten = null; }
+  }
   return {
     /** Opens a game of the player's, as its card's Resume does. */
     enter,
@@ -1139,7 +1144,7 @@ export function mountLobby(doc, location, storage, { changes = onLobbyChange, fe
     redraw: () => { if (listing) render(); },
     /** Opens the create dialog, as New battle does. */
     create: asked => openCreate(asked),
-    stop: () => { unlisten(); globalThis.clearTimeout(retry); doc.removeEventListener('visibilitychange', resume); globalThis.removeEventListener?.('online', resume); },
+    stop: () => { listen(false); globalThis.clearTimeout(retry); doc.removeEventListener('visibilitychange', resume); globalThis.removeEventListener?.('online', resume); },
     /** Opens the create dialog with that friend chosen: what the Friends panel's Invite does. */
     invite: friend => openCreate({ friend: friend?.id ?? null }),
     /** Told every friends list the Friends panel reads, so each recent opponent offers the way its friendship allows. */
@@ -1156,8 +1161,9 @@ export function mountLobby(doc, location, storage, { changes = onLobbyChange, fe
     /** Told whenever whether an invitation of this player's is waiting changes, so the Friends panel can say so. */
     onOutstanding(tell) { onOutstanding = tell; },
     /**
-     * Told by the sign-in whenever who is signed in changes; the lists are read again for them. `guest` says a guest is
-     * signed in (`next` is then null): nothing is read, and a read under way is let go.
+     * Told by the sign-in whenever who is signed in changes; the lists are read again for them, the first time too: the
+     * page reads nothing before. `guest` says a guest is signed in (`next` is then null): nothing is read, the stream is
+     * let go, and so is a read under way.
      */
     setAccount(next, nextMode, { guest = false, said = null } = {}) {
       const changed = (next?.id ?? null) !== (account?.id ?? null) || nextMode !== mode || guest !== closed;
@@ -1167,6 +1173,7 @@ export function mountLobby(doc, location, storage, { changes = onLobbyChange, fe
       if (changed) greeting = said;
       if (said) el('lobby-status').textContent = said;
       if (closed) { globalThis.clearTimeout(retry); el('lobby-status').textContent = ''; }
+      listen(!closed);
       if (changed) {
         revision += 1; adopted = false; mine = []; invitations = []; opponents = []; limit = null; finishedSeen = null; finishedReads = 0;
         // Open seats leave out the player's own tables: another account's page is not this one's.

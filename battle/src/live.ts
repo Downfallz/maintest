@@ -20,7 +20,7 @@ import { buildRecap, recapOpensOnItsOwn } from '../../table/battle-recap.js';
 import { recapControls } from './recap';
 import { battleGuidance, waitingOn } from '../../table/battle-guidance.js';
 import { createSeenSender, presentAt, savePresent, saveSeen, seenSince } from '../../table/battle-seen.js';
-import { friendAction, opponentCard, opponentOf } from '../../table/battle-opponent.js';
+import { friendAction, opponentCard, opponentOf, readsAboutOpponent } from '../../table/battle-opponent.js';
 import { guidanceControls } from './guidance';
 import { effectiveSettings, gameOverride, loadSettings, localSettings, saveGameOverride } from '../../table/game-preferences.js';
 import { BattleAudio, soundControl } from './audio';
@@ -940,7 +940,9 @@ async function loadOpponent(refreshSeats = false) {
       if (table) { choice.table = table; if (selected === choice) { opponent = { ...opponent, seat: opponentOf(table, choice.seat) }; drawOpponent(); } }
     } catch { /* The seats the page opened with still name the opponent. */ }
   }
-  const [ladder, friends] = await Promise.all([readJson('/api/leaderboard'), readJson('/api/friends')]);
+  // Only a seated person is looked up: a practice's bot is on neither list, and a guest is refused both (#1297).
+  const seat = opponentOf(choice.table, choice.seat);
+  const [ladder, friends] = readsAboutOpponent(seat) ? await Promise.all([readJson('/api/leaderboard'), readJson('/api/friends')]) : [null, null];
   if (selected !== choice || load !== opponentLoad) return;
   opponent = { seat: opponentOf(choice.table, choice.seat), ladder, friends };
   drawOpponent();

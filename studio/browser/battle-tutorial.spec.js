@@ -26,7 +26,7 @@ const creature = (number, health = 30) => ({ id: number, name: `Creature ${numbe
   currentInitiative: 5, isAlive: true, isStunned: false, isStunImmune: false, knownSpells: ['shock'], conditions: [], acquiredTiers: [] });
 
 async function mount(page, { assistedFirst = false, book = null, upkeepAtEnd = false, endsMatch = false, order: place = lesson.order, next = place < 4 ? whoActsFirst : null, othersDone = false, guest = false } = {}) {
-  const state = { errors: [], writes: [], said: [], left: 0, opened: 0, listed: 0, asked: 20, answered: 0, handedBack: false };
+  const state = { errors: [], writes: [], said: [], left: 0, opened: 0, listed: 0, asked: 20, answered: 0, handedBack: false, requested: [] };
   page.on('pageerror', error => state.errors.push(error.message));
   const order = lesson.steps.map(step => step.at.creature);
   // The lesson's casts, each one Shock on creature 4, as a match played to its end records them: the live seat reads
@@ -68,6 +68,7 @@ async function mount(page, { assistedFirst = false, book = null, upkeepAtEnd = f
   });
   await page.route('**/api/**', async route => {
     const request = route.request(), url = new URL(request.url());
+    state.requested.push(url.pathname);
     if (url.pathname === `/api/scenarios/${id}/practice`) {
       if (request.method() === 'GET') return route.fulfill({ status: 404, json: { error: 'Scenario.NoPractice', message: 'None.' } });
       // Leaving lets go of the practice, so the next time it opens it starts from its cut.
@@ -699,6 +700,17 @@ test('a guest\'s last tutorial result offers the way to keep its tutorials, fill
   await expect(page.locator('#match-keep')).toHaveText(/^Your progress is kept in this browser only\./);
   await expect(page.locator('#match-keep')).toBeVisible();
   await fitsViewport(page, '#match-leave, #match-again, #match-replay');
+  expect(state.errors).toEqual([]);
+});
+
+test('a guest\'s lesson asks neither the ladder nor the friends of its bot, which the host refuses a guest (#1297)', async ({ page }) => {
+  const state = await mount(page, { guest: true });
+  await expect(page.locator('body')).toHaveAttribute('data-guest', 'true');
+  await page.locator('#practice-brief-begin').click();
+  await playStep(page, state, 0);
+  // The opponent is read the moment the seat opens: by now the page has asked what it was going to ask.
+  await expect(page.locator('#opponent-open')).toHaveAttribute('data-kind', 'bot');
+  expect(state.requested.filter(path => ['/api/leaderboard', '/api/friends'].includes(path))).toEqual([]);
   expect(state.errors).toEqual([]);
 });
 
