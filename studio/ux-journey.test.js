@@ -417,8 +417,8 @@ test('two walks differ by the screens they reach and by any measure, however dee
 
 test('a page read before its first paint reports none, and a paint in whole milliseconds', () => {
   const kept = globalThis.__journeyPaint, timing = Object.getOwnPropertyDescriptor(globalThis, 'performance');
-  const read = (entries, largest) => {
-    globalThis.__journeyPaint = { largest, element: 'text', shift: 0.123 };
+  const read = (entries, largest, panel = null) => {
+    globalThis.__journeyPaint = { largest, element: 'text', shift: 0.123, panel };
     Object.defineProperty(globalThis, 'performance', { configurable: true, value: {
       getEntriesByName: name => (name === 'first-contentful-paint' ? entries : []),
       getEntriesByType: () => [{ name: '/a.webp', encodedBodySize: 300 }, { name: '/a.js', encodedBodySize: 900 }],
@@ -426,8 +426,8 @@ test('a page read before its first paint reports none, and a paint in whole mill
     return readPaintInPage();
   };
   try {
-    assert.deepEqual(read([], null), { first: null, largest: null, element: 'text', shift: 0.12, pictureBytes: 300 });
-    assert.deepEqual(read([{ startTime: 812.6 }], 1204.4), { first: 813, largest: 1204, element: 'text', shift: 0.12, pictureBytes: 300 });
+    assert.deepEqual(read([], null), { first: null, largest: null, element: 'text', shift: 0.12, pictureBytes: 300, panel: null });
+    assert.deepEqual(read([{ startTime: 812.6 }], 1204.4, 640.2), { first: 813, largest: 1204, element: 'text', shift: 0.12, pictureBytes: 300, panel: 640 });
   } finally {
     globalThis.__journeyPaint = kept;
     Object.defineProperty(globalThis, 'performance', timing);
@@ -449,6 +449,12 @@ test('a paint is reported as its median with the fastest and the slowest run', (
   assert.equal(told.largestIs, 'picture');
   assert.deepEqual(told.shift, { median: 0.26, fastest: 0.2, slowest: 0.3 });
   assert.equal(told.pictureBytes, 700);
+  // The sign-in panel's arrival: a signed-in home never shows it, and says so (G2).
+  assert.equal(told.panelMs, null);
+  assert.equal(told.panelSeen, 0);
+  const panels = summary([{ first: 900, largest: 1900, element: 'p', shift: 0, pictureBytes: 0, panel: 700 }, { first: 900, largest: 1900, element: 'p', shift: 0, pictureBytes: 0, panel: 900 }]);
+  assert.deepEqual(panels.panelMs, { median: 800, fastest: 700, slowest: 900 });
+  assert.equal(panels.panelSeen, 2);
 });
 
 // The paints are held to ADR 0197's two times (#962), for each page the budget file names (#992): the ladder and the

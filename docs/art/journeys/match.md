@@ -207,7 +207,8 @@ What the stage changed, read on the film:
   short form is read in the code, not filmed.
 - **The site's menu, the bell and the account.** Before, a docked side sheet lay over them and the bar kept their
   172 px empty. After, from 1200 px in a window over 500 px tall they stand at the sheet's edge, in the bar (seen on every docked screen); under
-  1200 px they stay behind the sheet and the bar takes their room (read in the code, not filmed).
+  1200 px they stay behind the sheet and the bar takes their room (read in the code, not filmed). Since #1363 (below), from 760 px they and the bar
+  keep the whole width, and the sheet docks under the bar.
 - **The mark**, in a member's header, holds 44 by 44 px from 620 px (22 by 34 before); its drawing does not move between the films.
 - **The Tempo sheet's spell reference.** Before, cut through Pummel's `Damage 2` and Brace's second line at 48 % of
   the screen, over an empty half (`tempo-sheet`, `second-round`, `tempo-reference`). After, all four cards whole.
@@ -276,9 +277,12 @@ Left at 1280 px:
 - axe's `label-content-name-mismatch` wherever the opponent's card is in full: it shows `VS Medium BOT` and is named
   "Opponent: Medium, a bot. Open details." #1321.
 - The round's end's shift at 1280: the side sheet (#1363), named above. The reading card's part is built (#1364, M7).
+  The header's part is settled by the pass on #1363, #1408 and #1409 (below): the header over the whole width, by the
+  owner on 2026-12-04, and built: 0.22 to 0.15 on the film after. The captions' part stays.
 - `Defense Buff ends` (`round-end`) was not a word of `docs/domain/player-terminology.md`. Its "Plaques" table now
   gives each condition a short word: the plaque reads `Def+ off`, a screen reader the whole name (#1396).
-- Under 1200 px the site's menu is behind a docked side sheet; Close brings it back.
+- Under 1200 px the site's menu was behind a docked side sheet. Settled by the pass on #1363, #1408 and #1409 (below):
+  from 760 px the header keeps the whole width over the sheet.
 - Read by the session and then by the `ux-designer`, on stills; no person on a real desktop, no screen reader, no
   strip. The walk takes 1280 by 800 alone.
 
@@ -524,7 +528,8 @@ Left, for the owner, from this pass:
 - **The Mutation Tree's title under `Full Mutation Tree`** (an issue of its own), at 844 and 568: `Mutation` / `Tree`
   lies under the button. It predates the pass and is none of its four issues (the overlaps do not count text under a
   button). In a panel of 310 to 320 px the title and the two 108 px tools cannot share a row, and a row of their own
-  costs about 44 px of a sheet of 274 to 344. The owner chooses between that row and shorter tools.
+  costs about 44 px of a sheet of 274 to 344. Settled by the owner on 2026-12-04, the row of its own (#1408, the pass
+  on #1363, #1408 and #1409, below).
 - **A tag held inside the field** is off-centre by what it would cross: this pass chose it where M7 left it open.
   The page holds it inside upright too: at 320 the left and right tags stand 4 px from the field's edges, not on them. The other way
   is a tag always centred, which crosses the edge on a left column.
@@ -545,11 +550,152 @@ Left, for the owner, from this pass:
 - **A creature's button 43.99 px wide** on `order-of-play`, `result-read` and `round-end` at 568: 44 px in the
   canvas's units, scaled by a hair. It was there before the pass; axe does not flag it.
 - **The shift past 0.1**: 0.19 at 844 and 0.42 to 0.65 at 568 by `round-end`. It joins #1363: its sources are named
-  (the names set again when the tempo sheet docks by itself), and the fix is the decision on captions that keep their
-  width there.
+  (the names set again when the tempo sheet docks by itself). The owner settled #1363 on 2026-12-04 with the header
+  over the whole width and did not take captions that keep their width. Held sideways the header already kept it, so
+  this shift stays (the pass on #1363, #1408 and #1409, below).
 - **Not seen**: a beat at full speed, a screen reader, a real phone in a hand. A window 501 to 520 px tall is also not
   seen. Read in the code, a side sheet docks there and the header is not the short one; the walk films neither. The
   1 target under 44 px in Help and the 3 in Settings are known at every width, and are not this pass's.
+
+**The header over the whole width, the pass on #1363, #1408 and #1409.** The owner settled these choices at the triage of
+2026-12-04. The notes come from the walk on `main` at `1bf1668`, on one machine, touch and signed in:
+`node scripts/ux/journey.mjs match --width 1280 --out <folder>`, the same with `--width 844` and `--width 568`, and
+`node scripts/ux/journey.mjs match --out <folder>` for 320 and 390. `mutation-tree`, `tempo-sheet`, `spell-choice`,
+`targets`, `second-round` and `round-end` were read on the 1280, 844 and 568 sheets beside their measures. No strip and
+no `--paint` were filmed. A width between 760 and 1199 px, and a window 501 to 520 px tall, are read in the code and
+not seen: the walk does not film them. The pass adds no shade, no face, no beat and no word, and changes no rule of
+play. It moves boxes and hides one label. Every screen keeps its one filled action (Continue, Next, Confirm tempos,
+Confirm choice, Confirm cast). The docked sheets keep their fade where they stand
+([A window that enters and leaves](../ux-craft.md#a-window-that-enters-and-leaves)).
+
+- **The opponent's label on `targets` held sideways (#1409).** Built on `main` by #1412 while this pass was open, with
+  the same rule in the label's own give-way rule, which also reaches a phone upright under 650 px tall; this pass
+  keeps that one and adds none of its own. The brief as written stands for what it does. Today, at 568 by 320, the field on `targets` is 122 px.
+  Creature 3's `+ Select target` stands at the field's top edge, with its name half under the pill (`…ature 3`), and
+  `OPPONENT · MEDIUM` lies on Creature 6's name. At 844 the label stands clear above Creature 6. **Decision**: held
+  sideways (landscape, 500 px tall at most, up to 1306 px wide), the opponent's label gives way on `targets`, as it
+  already gives way to the upkeep's chips. It is hidden by `visibility`, so it keeps its place and moves nothing. The
+  bar's medallion still names the opponent. One rule for every width held sideways, 844 included, where the label did
+  not lie on anything: one rule was chosen over a rule for 568 alone, because the medallion says the same and a rule by
+  width would be tuned to this walk's formation. **Measure**: on the 568 sheet, Creature 6's name reads whole and no
+  label lies on a name. Words on `targets`, 122 at 568 and 123 at 844 today, fall by 2 each (`OPPONENT`, `MEDIUM`).
+  Overlaps on `targets` stay 0 at both widths, and `blocked` stays empty. **Less motion**: none to reduce; the label
+  is not drawn, nothing moves. **Accessibility**: `visibility: hidden` takes the label out of what a screen reader
+  reads too, on `targets` only. It is a plain span with no role, and its words are also in the medallion's name
+  ("Opponent: Medium, a bot. Open details."), reached by keyboard in the bar. A screen reader loses no fact. The
+  pills say the target in words, never by colour alone ([No fact by colour alone](../ux-craft.md#no-fact-by-colour-alone)).
+  **Cost**: none. Creature 3's pill still stands on its name at 568 (**Left**).
+- **The Mutation Tree's title held sideways (#1408).** Today, at 844 and 568, the sheet's title wraps to `Mutation` /
+  `Tree`, and `Mutation` lies under `Full Mutation Tree`. In a panel of about 320 px (844) and 308 px (568), the title
+  and the two 108 px tools share the head's first row. `Full Mutation Tree` wraps to two lines and `Pass remaining
+  picks` to three. **Decision (the owner chose this over shorter tools)**: held sideways, the sheet's head has the four
+  rows a 320 px phone's sheet already has. The title is on row 1 across the panel, and the two tools are on row 2,
+  start-aligned. The pick sentence (`A mutation round comes every 2 rounds…`) is row 3, and the creature tabs are row 4.
+  The tools keep their 108 px and their wrap, as on the 320 sheet. The title and both tools on one line would need
+  about 300 px. The panel has about 280 inside its padding. **Measure**: on the 844 and 568 sheets, `Mutation Tree` reads on one line,
+  and no word of it lies under a tool. `Full Mutation Tree` and `Pass remaining picks` stand whole, under the title.
+  Overlaps on `mutation-tree` stay 0 at both widths, and words stay 95 at 844 and 94 at 568. Close and Confirm choice stay at
+  the sheet's foot ([The turn's end always in view](../ux-craft.md#the-turns-end-always-in-view)). **Less motion**: none to
+  reduce. **Accessibility**: the order of reading and of focus does not change: the title, the two tools, the
+  sentence, the tabs. Each tool is still 44 px tall at least ([Target size](../ux-craft.md#target-size)). **Cost**: the
+  head is about 44 px taller, in a sheet of 344 px at 844 by 390 and 274 px at 568 by 320. At 568 the tree's
+  paintings, already below the fold, go further down, and at 844 the line `3 creatures can mutate…` may reach the fold.
+  On the film after the build, at 844 the line `3 creatures can mutate…` stands whole with its `Rules` and the
+  paintings go below the fold, with only the tree's knot in view; at 568 that line is at the fold and its `now. Rules`
+  goes below it. The tree scrolls inside the sheet, as today.
+- **The side sheet that moves the header at 1280 (#1363).**
+  - **Today**: at 1280 by 800, a docked sheet (the spell, the
+    Mutation Tree, Team tempos) takes the window from its top: the round's bar narrows to about 770 px beside it, and from
+    1200 px the site's menu, the bell and the account move to the sheet's edge. Each time the Team tempos sheet docks or
+    leaves by itself, it moves the bar's tools, the site's menu and the opponent's label (about 0.023 a dock). The
+    creatures' names are also set again in a narrower field (about 0.026). The bar also changes its own words. With the
+    sheet docked, the card folds to its medallion and History drops its last line, and both come back when it leaves. On
+    the 1280 sheet: `second-round` shows a 770 px bar with `BOT` alone, `round-end` a whole bar with `VS Medium BOT` and
+    `History · 90 new` / `Tempo`. The summed shift is 0.02 by `tempo-sheet`, 0.07 by `second-round` and 0.22 by `round-end`.
+  - **Decision, the owner's choice: the header over the whole width.** From 760 px wide and 501 px tall (every window
+    whose side sheet docks at the field's side, except the short one held sideways, which has done so since #1389), the
+    site's header and the round's bar keep the whole width. A docked spell, mutation or tempo sheet starts at the bar's
+    foot instead of the window's top. The bar's foot is where the page finds the bar or the member's header ends, whichever is lower (`--bar-foot`,
+    measured when either changes size or the window does, never on a clock). In a window 501 to 520 px tall the bar is
+    46 px and the header beside it 60 or 74: the sheet starts under the header, found by the code review's probe at
+    1280 by 510, where it first lay on the lowest 6 to 13 px of the menu, the bell and the account. The order row and the field still give the sheet its room. This
+    also ends the rules that kept the site's menu behind a docked sheet under 1200 px and moved it to the sheet's edge
+    from 1200. The menu, the bell and the account now stand at the bar's right end at every width from 760, never under
+    a sheet. A sheet that docks or leaves on the host's news moves nothing above it: a part that arrives by itself
+    takes room already held ([A part that arrives by itself](../ux-craft.md#a-part-that-arrives-by-itself)). Captions
+    that keep their width are not taken now, by the owner's choice: the names are still set again in a narrower field.
+  - **Measure**: at 1280 the summed shift falls by the header's part, about 0.023 for each dock the walk does not click.
+    `second-round` goes from 0.07 to about 0.05, and `round-end` from 0.22 to about 0.15, and to no more than 0.16. What
+    remains is the captions' part and is not under 0.1, by the choice above. If `round-end` reads more than 0.16, the
+    walk's layout-shift entries name the source, and the critique reports it. At 844 and 568 the header already keeps
+    the whole width and this pass does not reach their shift: 0.31 and 0.66 by `round-end` on the film before it, 0.20
+    and 0.47 on the film after, the walks' variance (0.14 to 0.31 at 844 and 0.42 to 0.66 at 568 over the films so far).
+    At 320 and 390 nothing changes (0.02 and 0.00). On the 1280 sheet, the bar of `mutation-tree`, `tempo-sheet`,
+    `spell-choice` and `second-round` is the same as on `round-end`. It runs over the whole width, with the card in full
+    (`VS Medium BOT`), History with its last line, and Help, Settings, the menu, the bell and the account at its right
+    end. The sheet's top edge lies on the bar's foot, about 74 px down (the film; the brief first said 58). Words on those
+    four screens rise by 3 each, from 95, 133, 121 and 141 to 98, 136, 124 and 144: `VS Medium` and History's last line
+    come back: three words more (the brief first said about 10). axe stays empty on every docked
+    screen, as it is on `round-end` today with the card in full. Overlaps stay 2, 2, 4 and 2: they are the field's, not
+    the header's. Nothing in a sheet goes below its fold at 1280: Confirm tempos, Confirm choice and the spell sheet's ×
+    stay in view ([The turn's end always in view](../ux-craft.md#the-turns-end-always-in-view)).
+  - **Less motion**: nothing
+    moves that did not move before. The sheet appears where it stands, with a fade under full motion and at once under
+    less motion.
+  - **Accessibility**: the order of focus does not change (the bar, the order row, the field, the sheet).
+    The menu and the account stay 44 px and are reached by keyboard while a sheet is docked, and they no longer hide
+    behind one under 1200 px. The medallion's name is no longer needed docked, because the card is in full.
+  - **Cost**:
+    none in bytes. The page has one more observer of two boxes' size. Each docked sheet is shorter by the header and
+    the bar, about 74 px at 1280 (800 to about 726). The tallest, Team tempos, keeps about 130 px empty above its foot at 1280,
+    so nothing is cut there.
+
+**Built, and read against the film.** What the pass built: from 760 px wide and 501 px tall, the site's header and the
+round's bar keep the whole width and a docked spell, mutation or tempo sheet starts at the bar's foot (`--bar-foot`);
+held sideways, the Mutation Tree's title has a row of its own with the two tools under it, and the opponent's label is
+not drawn on `targets`. Filmed before and after on one machine in one session, at 1280, 844, 568, 390 and 320, touch
+and signed in, with the commands above. What the films prove, against the measures above:
+
+- 1280: the bar of `mutation-tree`, `tempo-sheet`, `spell-choice` and `second-round` is the bar of `round-end`, the
+  whole width, `VS Medium BOT` in full, History with its last line, the menu, the bell and the account at its right
+  end. The sheet starts at the bar's foot, about 74 px down, not 58. Confirm choice, Confirm tempos and the spell
+  sheet's × stay in view; Team tempos keeps about 130 px empty above its foot. The shift is 0.05 by `second-round` and
+  0.15 by `round-end` (0.07 and 0.22 before), as the brief said. Words rise by 3 on each of the four, not about 10.
+  Overlaps stay 2, 2, 4 and 2; axe and `blocked` stay empty everywhere.
+- `mutation-tree` at 844 and 568: `Mutation Tree` reads on one line, `Full Mutation Tree` and `Pass remaining picks`
+  stand whole under it, start-aligned. Overlaps 0, words 95 and 94, as the brief said. The paintings go below the fold
+  at 844, and at 568 the line `3 creatures can mutate…` stands at the fold.
+- `targets` at 844 and 568: `OPPONENT · MEDIUM` is not drawn and Creature 6's name reads whole at 568; `YOUR TEAM`
+  stays at 844. Words 123 to 121 and 122 to 120, overlaps 0, `blocked` empty, as the brief said. Creature 3's pill
+  still lies on its name at 568 (**Left**).
+- `tempo-sheet` at 844 counts 2 overlaps, 1 before. The two stills are the same but for the Focus card under
+  Precision, half drawn above the sheet's foot before and a sliver after. No rule of this pass reaches that sheet at
+  844 by 390; read as the walk's variance, not traced.
+- The shift held sideways, 0.31 to 0.20 at 844 and 0.66 to 0.47 at 568 by `round-end`, is not this pass's: the walk's
+  order changed at 844 (`result-read` before `order-of-play`) and the 568 walk diverges run to run. At 390 it reads
+  0.01 where it read 0.00; 320 is unchanged. `order-of-play` reads 2 words fewer at 320, 390 and 844, a later state
+  of the round in the walk's new order; the pass changes no word there.
+
+Left, for the owner, from this pass:
+
+- **One rule held sideways for the opponent's label on `targets`** (as #1412 built it): at 844 it hid a label that lay on nothing. The
+  other way is a rule for windows under about 620 px wide held sideways, tuned to this walk.
+- **Creature 3's pill at the field's top on `targets` at 568** (settled since by #1418, below) still lies on its name (`…ature 3`). The pill stands
+  over its creature's head or at the field's top (M3). In a field of 122 px it has no room above a back row. The
+  next step would be the field's rows or the scene's formation on `targets`, which is the `battle-designer`'s and the
+  frame's, as an issue.
+- **The Mutation Tree's tools keep their wrap held sideways** (`Full Mutation` / `Tree`, `Pass` / `remaining` /
+  `picks`), as on a 320 phone. On one line each, they would need about 20 px more than the panel has. This was not
+  asked, and the owner may want it.
+- **Captions that keep their width** are not taken (the owner's choice). Then the shift at 1280 stays over 0.1 (about
+  0.15), and the walks held sideways stay over it by `round-end` (0.14 to 0.31 at 844, 0.42 to 0.66 at 568), all of it the
+  names set again.
+- **The Mutation Tree's title on a narrow panel upright**: from 760 to 900 px wide (an 800 by 800 window, a tablet held
+  upright) the panel is 310 px and the title still wraps to two lines. It lies under no tool there (the code review's
+  read), so it is not this pass's; the same row of its own would settle it, if the owner wants it.
+- **Not filmed**: 760 to 1199 px wide (the bar with a docked sheet, in full or folded by its own room), and a window
+  501 to 520 px tall. Both are read in the code. A film at `--width 1024` would show the first. Also not seen: a beat at
+  full speed, a screen reader, a real phone in a hand.
 
 Settled after this pass:
 

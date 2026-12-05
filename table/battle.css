@@ -2404,21 +2404,21 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
   .battle-page[data-home="member"] #battle .hud-top > .brand { min-width: 44px; min-height: 44px; margin-inline: -11px; justify-content: center; }
 }
 @media (min-width: 760px) {
-  /* A sheet docked at the field's side lies over the site's menu, the bell and the account, and the bar kept their
-     room empty beside it. Under 1200 px the bar takes that room; from 1200 px they stand in it, at the sheet's
-     edge, in reach while a spell or a tempo is chosen. */
-  .battle-page[data-home="member"]:has(#combat-dialog[open]) #battle .hud-top,
-  .battle-page[data-home="member"]:has(#planning-dialog:is([data-kind="Evolution"],[data-kind="Speed"],[data-kind="TieOrder"])[open]) #battle .hud-top { padding-right: 12px; }
   /* A reference card whose chips wrap under its name keeps its portrait beside the name, not between the rows. */
   .tempo-spells .spell-card > .spell-portrait { align-self: start; margin-top: 2px; }
 }
-/* Not in a window 500 px tall at most: its header is the short landscape one, wider than this room, and stays
-   behind the sheet as it does under 1200 px. */
-@media (min-width: 1200px) and (min-height: 501px) {
-  .battle-page[data-home="member"]:has(#combat-dialog[open]) #battle .hud-top,
-  .battle-page[data-home="member"]:has(#planning-dialog:is([data-kind="Evolution"],[data-kind="Speed"],[data-kind="TieOrder"])[open]) #battle .hud-top { padding-right: 172px; }
-  .battle-page[data-home="member"]:has(#combat-dialog[open]) .home-header { right: calc(var(--spell-width) + 12px); }
-  .battle-page[data-home="member"]:has(#planning-dialog:is([data-kind="Evolution"],[data-kind="Speed"],[data-kind="TieOrder"])[open]) .home-header { right: calc(var(--mutation-width) + 12px); }
+/* From 760 px, as held sideways (#1389), the site's header and the round's bar keep the whole width, and a sheet docked
+   at the field's side starts at the bar's foot (#1363). The bar gave the sheet its width, and each time the Team tempos
+   sheet docked or left by itself its tools, the site's menu and the opponent's card moved with it (about 0.023 of
+   shift a dock at 1280 px). The order row and the field still make room beside the sheet. `--bar-foot` is where the
+   bar or the member's header ends, whichever is lower, which the page measures (live.ts). Not in a window
+   500 px tall at most: its header is the short landscape one, and its own rule is below. */
+@media (min-width: 760px) and (min-height: 501px) {
+  body:has(#combat-dialog[open]) #battle .hud-top,
+  body:has(#planning-dialog:is([data-kind="Evolution"],[data-kind="Speed"],[data-kind="TieOrder"])[open]) #battle .hud-top { margin-right: 0; }
+  #combat-dialog, #planning-dialog:is([data-kind="Evolution"],[data-kind="Speed"],[data-kind="TieOrder"]) {
+    top: var(--bar-foot, 0px); height: calc(100dvh - var(--bar-foot, 0px));
+  }
 }
 /* The Mutation Tree's two tools are held to 108 px and wrap, for a phone's sheet. A panel of 456 px and more (a
    screen from 1200 px) has the room beside the title: each says its words on one line (F5, the designer's read). */
@@ -2484,6 +2484,14 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
   #battle .creature-name { margin-inline: var(--name-spill); white-space: nowrap; }
   /* YOUR TEAM gives way to the upkeep's chips too, as the opponent's label does: a `+2` lay on it at 844. */
   #battle:has(.creature-effect:not([hidden])) .team-label.ally { visibility: hidden; }
+  /* The Mutation Tree's title on a row of its own, its two tools under it (#1408, the owner's choice over shorter
+     tools): in a panel of 310 to 320 px it wrapped to `Mutation` / `Tree` under Full Mutation Tree. As a 320 px
+     phone's sheet (above), at about 44 px of a sheet of 274 to 344. */
+  #planning-dialog[data-kind="Evolution"] .planning-header { grid-template-rows: auto auto auto auto; row-gap: 4px; }
+  #planning-dialog[data-kind="Evolution"] #planning-heading { grid-area: 1 / 1 / auto / -1; align-self: center; margin: 4px 0 0; }
+  #planning-dialog[data-kind="Evolution"] .planning-tools { grid-area: 2 / 1 / auto / -1; justify-self: start; }
+  #planning-dialog[data-kind="Evolution"] #planning-help { grid-area: 3 / 1 / auto / -1; align-self: start; margin: 0 0 4px; }
+  #planning-dialog[data-kind="Evolution"] #planning-creatures { grid-area: 4 / 1 / auto / -1; }
   /* The upkeep's card on one row: its title and line, then Continue, Details and History beside them, so the field
      above keeps its room (#1391: about 88 px at 568). */
   #upkeep-dialog[open] { flex-direction: row; flex-wrap: wrap; align-items: center; }

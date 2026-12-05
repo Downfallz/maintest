@@ -314,7 +314,7 @@ export function plaquesTouching(plaques, moved = [], margin = 2) {
 // pointer's tip 4 px over the head, centred on the creature, whole inside the field (`field`, `width` and `height`) and
 // under the receipt that floats over the field's top (`inset`). `crest` is its size at scale 1, pointer included, and
 // `scale` the largest it may take. On a short stage the receipt pushes the crest down: it shrinks, to `CREST_FLOOR` of
-// its full size at most, so it stays over its own creature's name (`captions.own`, a box) rather than on it. Then, as a plaque does, it
+// its full size at most (its words' floor: the one-line crest's numeral at 11 px, #1398), so it stays over its own creature's name (`captions.own`, a box) rather than on it. Then, as a plaque does, it
 // moves the least that keeps it off any other creature's caption (`captions.others`): down onto its own creature, or
 // aside (`plaqueClearance`, #1375, docs/art/storyboards/movement.md, "A mutation's crest").
 /**
@@ -325,12 +325,12 @@ export function plaquesTouching(plaques, moved = [], margin = 2) {
  * @param {number} inset
  * @param {{ own?: { left: number, top: number, right: number, bottom: number } | null, others?: { left: number, top: number, right: number, bottom: number }[] }} [captions]
  */
-export const CREST_FLOOR = .75;
+export const CREST_FLOOR = 11 / 12;
 export function crestSpot(home, crest, scale, field, inset, captions = {}) {
   const top = inset + 2, tip = (home.head ?? home.y - home.size * .98) - 4;
   const own = captions.own?.top ?? field.height;
-  // Pushed down past its own name by the receipt: as small as fits between the two, never under three quarters of its
-  // full size, where its name is still 12 px. Where even that does not fit, it lies on its own name, and on no other.
+  // Pushed down past its own name by the receipt: as small as fits between the two, never under its floor
+  // (`CREST_FLOOR`), where its numeral is still 11 px. Where even that does not fit, it lies on its own name, and on no other.
   const fits = (own - 2 - top) / crest.height;
   const size = tip - crest.height * scale < top && fits < scale ? Math.max(Math.min(scale, CREST_FLOOR), fits) : scale;
   const width = crest.width * size, height = crest.height * size;

@@ -19,7 +19,7 @@ const catalogue = { cards: [{ id: 'focus', name: 'Focus', cost: 0, targeting: 'S
 const initial = () => ({ board: { slot: 'Player1', roundNumber: 3, nextEvolutionRound: 7, phase: 'Planning', subPhase: 'Evolution',
   allies: [creature(1, 'First'), creature(2, 'Second')], enemies: [creature(3, 'Rival')], evolutionChoices: [{ creature: 2, tier: 'warped' }], timeline: [] },
   waitingFor: 'Evolution', waitingAsked: 10, options: { evolution: { remainingPicks: 1, creatures: [{ creature: 1, availableTiers: ['predator', 'brute'] }] } }, feed: [], feedNext: 20 });
-async function mount(page, input = initial()) {
+async function mount(page, input = initial(), served = catalogue) {
   const h = { view: input, writes: [], shown: [], errors: [], status: 200 };
   page.on('pageerror', error => h.errors.push(error.message));
   await page.clock.install();
@@ -36,7 +36,7 @@ async function mount(page, input = initial()) {
   await page.route('**/api/**', async route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/api/lobby/resume') return route.fulfill({ json: { tables: [{ table: { id: 'growth', format: '3v3' }, seats: [{ seat: 'player1', token: 'seat' }] }] } });
-    if (url.pathname === '/api/catalogue') return route.fulfill({ json: catalogue });
+    if (url.pathname === '/api/catalogue') return route.fulfill({ json: served });
     if (url.pathname === '/api/seat/player1') {
       if (url.searchParams.has('shown')) { h.shown.push(url.searchParams.get('shown')); if (h.ack) await h.ack; }
       // An acknowledgement reaches no board, so it never says a change arrived.
@@ -260,6 +260,51 @@ test('a crest that stands on its own creature\'s name hides that name until the 
   await expect(page.locator('#battle')).toHaveAttribute('data-reveal', ''); await page.clock.runFor(100);
   await expect(page.locator('#actor-layer .creature[data-under-crest]')).toHaveCount(0);
   await expect(page.locator('[data-creature="3"] .creature-name')).toHaveCSS('opacity', '1'); expect(h.errors).toEqual([]);
+});
+// #1398 (the owner, 2026-12-04): a crest is one line, the mutation and its Stage, without the gains, so that at 320 by 568
+// its smallest word, the Stage's numeral (12 px), is drawn at 11 px or more: the crest at 11/12 of its size at least.
+// Its scale is read off its box (`data-crest`): its height at 320 against the same crest's at 390 by 844, full size.
+test('a crest is one line whose words stay at 11 px or more at 320 by 568', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Own viewport');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const input = initial(); Object.assign(input.board, { nextEvolutionRound: 3, followingEvolutionRound: 5 });
+  const h = await mount(page, input); await page.locator('#planning-close').click(); unlock(h); await h.publish();
+  await expect(page.locator('#growth-receipt')).toBeVisible(); await page.clock.runFor(400);
+  const heights = () => page.locator('#actor-layer .creature[data-crest]').evaluateAll(nodes => Object.fromEntries(nodes.map(node => {
+    const [, top, , bottom] = node.dataset.crest.split(' ').map(Number); return [node.dataset.creature, bottom - top];
+  })));
+  const full = await heights();
+  expect(Object.keys(full)).toHaveLength(2);
+  // One line and its pointer: about 30 px, where two lines took about 50.
+  for (const height of Object.values(full)) expect(height).toBeLessThanOrEqual(32);
+  await page.setViewportSize({ width: 320, height: 568 }); await page.clock.runFor(400);
+  const small = await heights();
+  // The boxes are whole pixels: a pixel of the full height is the reading's own error.
+  for (const [id, height] of Object.entries(small)) expect(height / full[id], `creature ${id}`).toBeGreaterThanOrEqual(11 / 12 - 1 / full[id]);
+  await page.screenshot({ path: info.outputPath('crest-one-line-320.png') });
+  expect(h.errors).toEqual([]);
+});
+// #1398: a mutation's name too long for its target at 320 stands at the floor (11/12 of its size, the numeral at 11 px),
+// wider than its target, never shrunk past the floor to fit it. The scene's own width cap, not only the receipt's push.
+test('a crest whose name is too long for its target at 320 stands at its words\' floor, never under it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'Own viewport');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const long = { ...catalogue, packages: catalogue.packages.map(one => one.id === 'predator' ? { ...one, name: 'Transcendent Blightweaver', level: 3 } : one) };
+  const input = initial(); Object.assign(input.board, { nextEvolutionRound: 3, followingEvolutionRound: 5 });
+  const h = await mount(page, input, long); await page.locator('#planning-close').click(); unlock(h); await h.publish();
+  await expect(page.locator('#growth-receipt')).toBeVisible(); await page.clock.runFor(400);
+  const crest = async () => page.locator('#actor-layer .creature[data-creature="1"]').evaluate(node => {
+    const [left, top, right, bottom] = node.dataset.crest.split(' ').map(Number);
+    return { width: right - left, height: bottom - top, target: node.getBoundingClientRect().width };
+  });
+  const full = await crest();
+  await page.setViewportSize({ width: 320, height: 568 }); await page.clock.runFor(400);
+  const small = await crest();
+  // A pixel of the full height is the reading's own error; a cap at the target would draw it at about half its size.
+  expect(small.height / full.height).toBeGreaterThanOrEqual(11 / 12 - 1 / full.height);
+  expect(small.width).toBeGreaterThan(small.target - 4);
+  await page.screenshot({ path: info.outputPath('crest-floor-320.png') });
+  expect(h.errors).toEqual([]);
 });
 test('under 360 px the receipt keeps its counts when it has no next round to say in their place', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'Own viewport');

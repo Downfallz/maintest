@@ -68,12 +68,48 @@
             <label for="dev-username">Developer sign-in: any player name</label>
             <div class="code-row"><input id="dev-username" name="dev-username" autocomplete="off" spellcheck="false" maxlength="20" required /><button id="dev-sign-in-submit" class="primary" type="submit">Sign in →</button></div>
           </form>
-          <div id="lesson-way" class="lesson-way" hidden><button id="guest-start" class="secondary" type="button">Play the first tutorial</button><p id="guest-start-line" class="muted">No account needed. Sign in afterwards to keep your progress.</p></div>
+          <div id="lesson-way" class="lesson-way"><button id="guest-start" class="secondary" type="button">Play the first tutorial</button><p id="guest-start-line" class="muted">No account needed. Sign in afterwards to keep your progress.</p></div>
           <p id="sign-in-problem" class="problem" role="alert" hidden></p>
         </div>
         <a class="sign-in-policy" href="https://downfallinstinct.com/privacy/">Privacy policy</a>
       </div>
     </section>
+    <!-- The door the address and the tab ask for, in the first paint, before any module has arrived on a slow network
+         (G2 of docs/tabletop/slow-network-invitation-plan.md): an invitation, the goodbye of a tab the host just signed
+         out (account.js marks it, door.js takes the mark), or the lesson. door.js draws it again and owns it;
+         door.test.js holds these words to its own. The page above is the plain door. -->
+    <script>
+      (() => {
+        const query = new URLSearchParams(location.search), next = query.get('next') ?? '';
+        const asked = /^\/(play)?\?/.test(next) ? new URLSearchParams(next.slice(next.indexOf('?'))) : null;
+        const el = id => document.getElementById(id), say = (id, words) => { el(id).textContent = words; };
+        let left = false;
+        try { left = sessionStorage.getItem('downfall.signedOut') === '1'; } catch { /* No storage: the plain door. */ }
+        if (asked && (asked.get('player1') || asked.get('player2'))) {
+          el('sign-in-panel').dataset.door = 'invited';
+          say('sign-in-eyebrow', 'Invitation');
+          say('sign-in-title', 'You are invited to a battle.');
+          say('sign-in-title-room', 'WWWWWWWWWWWWWWWWWWWW invited you to a 3v3 battle.');
+          say('sign-in-account', 'Sign in to take your place. Your games follow you everywhere.');
+          el('lesson-way').hidden = true;
+        } else if (left) {
+          el('sign-in-panel').dataset.door = 'left';
+          say('sign-in-eyebrow', 'Signed out');
+          say('sign-in-title', 'See you soon.');
+          say('sign-in-game', 'Your games wait for you.');
+          say('sign-in-account', 'Sign in again to resume them.');
+          el('lesson-way').hidden = true;
+        } else if (query.get('try') === 'lesson') {
+          el('sign-in-panel').dataset.door = 'lesson';
+          say('sign-in-title', 'Learn the game first.');
+          say('sign-in-account', 'Tutorial 1, against a bot. No account needed.');
+          el('guest-start').className = 'primary';
+          el('guest-start-line').hidden = true;
+          el('sign-in-or').hidden = false;
+          el('sign-in-or').before(el('lesson-way'));
+        }
+      })();
+    </script>
     <div id="home-games" hidden>
       <section id="featured" class="featured" data-featured="loading" aria-labelledby="welcome">
         <div id="featured-art" class="featured-art" aria-hidden="true"></div>

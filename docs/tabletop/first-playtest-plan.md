@@ -317,7 +317,8 @@ Each stage is one pull request that leaves the gate green.
    246 px since F3), so the card folds to its medallion and History drops its preview where the bar is short, and the
    round's long form (`COMMAND · MUTATION NEXT ROUND`) is asked of the bar's own room, not the screen's; from
    1200 px, in a window over 500 px tall, the site's menu, the bell and the account stand beside a docked sheet
-   instead of under it; the mark holds
+   instead of under it (since #1363, from 760 px the bar and the site's header keep the whole width and the sheet
+   docks under them, `docs/art/journeys/match.md`); the mark holds
    44 px; the Tempo sheet's spell reference is no longer cut at 48 % of the screen over an empty half.
    `battle-density.spec.js` holds the bar from 620 to 1440 px, at rest and, from 760 px, with the spell choice docked. At 1280 the
    frame's one target under 44 px is gone and the header's overlaps with it; the walk at 390 measures the same as

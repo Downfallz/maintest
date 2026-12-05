@@ -327,3 +327,56 @@ test('a proxy\'s page answering an account request is said by its status, and is
   await assert.rejects(accountRequest('/api/account', undefined, async () => ({ ok: true, status: 200, text: async () => { throw new TypeError('network error'); } })),
     error => error.unreached === true);
 });
+
+test('the host\'s mark says signed out only when it says out, and an older host\'s page has none', async () => {
+  const { markedOut } = await import('./account.js');
+  assert.equal(markedOut({ documentElement: { dataset: { session: 'out' } } }), true);
+  assert.equal(markedOut({ documentElement: { dataset: { session: 'in' } } }), false);
+  assert.equal(markedOut({ documentElement: { dataset: {} } }), false);
+  assert.equal(markedOut(null), false);
+});
+
+function markedPage(mark) {
+  const doc = anyPage();
+  doc.documentElement = { dataset: { session: mark } };
+  return doc;
+}
+
+test('/api/me is the last word: once it answers the mark is gone and the panel is what it said (G2)', async () => {
+  const { mountAccount } = await import('./account.js');
+  const me = account => async () => ({ accounts: 'dev', account });
+  // A session revoked from another device reads in for one load: the host's answer shows the sign-in.
+  const revoked = markedPage('in');
+  revoked.getElementById('sign-in-panel').hidden = true;
+  await mountAccount(revoked, { readMe: me(null), google: async () => ({}), session: null });
+  assert.equal(revoked.getElementById('sign-in-panel').hidden, false);
+  assert.equal('session' in revoked.documentElement.dataset, false);
+  // A page marked out whose player is a member after all hides the panel the mark had shown.
+  const member = markedPage('out');
+  await mountAccount(member, { readMe: me({ id: 'acct_x', username: 'ada' }), google: async () => ({}), session: null });
+  assert.equal(member.getElementById('sign-in-panel').hidden, true);
+  assert.equal('session' in member.documentElement.dataset, false);
+  // A host that cannot be reached still takes the mark off: the panel then says why it offers no sign-in.
+  const down = markedPage('out');
+  await mountAccount(down, { readMe: async () => { throw new Error('down'); }, google: async () => ({}), session: null });
+  assert.equal(down.getElementById('sign-in-panel').hidden, false);
+  assert.equal('session' in down.documentElement.dataset, false);
+});
+
+test('a page brought back from the back-forward cache asks the host again who is signed in (ADR 0209)', async () => {
+  const { mountAccount } = await import('./account.js');
+  const heard = {};
+  let reads = 0, account = null;
+  const doc = markedPage('out');
+  const win = { location: { origin: 'https://play.example', search: '' }, addEventListener: (kind, listener) => { heard[kind] = listener; } };
+  await mountAccount(doc, { readMe: async () => { reads++; return { accounts: 'dev', account }; }, google: async () => ({}), session: null, win });
+  assert.equal(reads, 1);
+
+  heard.pageshow({ persisted: false });
+  account = { id: 'acct_x', username: 'ada' };
+  heard.pageshow({ persisted: true });
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  assert.equal(reads, 2);
+  assert.equal(doc.getElementById('sign-in-panel').hidden, true);
+});

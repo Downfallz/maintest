@@ -741,8 +741,7 @@ function render() {
   const receiptNode = $('growth-receipt'), receiptBox = receiptNode.getBoundingClientRect(), stageBox = document.querySelector('#phaser-mount canvas')?.getBoundingClientRect();
   const inset = unlocks ? crestInset(receiptBox, stageBox, getComputedStyle(receiptNode).translate) : 0;
   if (unlocks) frame = { ...frame, reveal: { round: unlocks.round, inset, markers: unlocks.rows.map((row: GrowthRow) => ({
-    id: String(row.creature), mutation: row.mutation, stage: row.stage, colour: row.colour, gains: row.spells,
-    fallback: row.passives.length ? 'New passive' : row.initiative ? `${row.initiative > 0 ? '+' : ''}${row.initiative} initiative` : 'No new spell' })) } };
+    id: String(row.creature), mutation: row.mutation, stage: row.stage, colour: row.colour })) } };
   const crit = critCaster === null ? null : { id: critCaster, key: `crit:${playbackState.sequence}` };
   // Each creature's lasting conditions as its badges name them, which the scene draws on its figure (battle-auras.js).
   frame = { ...frame, crit, creatures: frame.creatures.map(one => ({ ...one,
@@ -1231,6 +1230,17 @@ $('growth-dialog').addEventListener('close', () => { revealRead = (growth.receip
 // next one, whether results play by then or not.
 scene.onResizeDuringPlayback = () => { if (dockMoved) { dockMoved = false; return; } playback.skip(); };
 scene.onResizeAtRest = () => { dockMoved = false; };
+// A sheet docked at the field's side on a wide screen starts at the round's bar's foot, under the bar and the site's
+// header that keep the whole width (#1363). A member's header stands over the bar's right end, 60 or 74 px tall, and
+// a window 501 to 520 px tall gives the bar 46: the sheet starts under whichever ends lower.
+const barFoot = () => {
+  const feet = [...document.querySelectorAll<HTMLElement>('#battle .hud-top, .battle-page .home-header')].filter(node => node.checkVisibility()).map(node => node.getBoundingClientRect().bottom);
+  document.body.style.setProperty('--bar-foot', `${Math.round(Math.max(0, ...feet))}px`);
+};
+const bars = new ResizeObserver(barFoot);
+// A window crossing 520 px tall moves the bar without resizing it, which the observer does not see.
+addEventListener('resize', barFoot);
+for (const node of document.querySelectorAll<HTMLElement>('#battle .hud-top, .battle-page .home-header')) bars.observe(node);
 // A held Step or a text receipt has no running Phaser tween, but rotation still cancels it. A resize that
 // keeps the orientation (a browser bar, a dragged window) re-lays out the held frame and keeps it.
 matchMedia('(orientation: portrait)').addEventListener('change', () => { if (playback.model().active) playback.skip(); });

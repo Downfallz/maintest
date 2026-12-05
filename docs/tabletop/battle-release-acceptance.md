@@ -56,6 +56,13 @@ portraits of every spell and three capstones (#1005 to #1010) add 39 entries to 
 to 1,774,322 bytes (503,442 gzip). The module lists every page's pictures, not only the battle's: a module of the
 battle's own would take most of it back out. The raw limit rises by 64 KiB; the gzip limit (524,288) is unchanged.
 
+**Raised to 1,900,544 bytes (1,856 KiB), 2026-12-05.** Main measured 1,834,964 bytes, 44 under the limit. Docking
+the side sheets under the round's bar, which keeps the whole width on a wide screen (#1363), measures where the bar
+and the member's header end, and brought the bundle to 1,835,371 bytes (521,071 gzip). The raw limit rises by
+64 KiB; the gzip limit (524,288) is unchanged, 3,217 bytes away: the next feature of size is expected to reach it.
+Laying out the plaques of the field together, and an order's places as their disc where the row does not fit
+(#1416), brought it to 1,836,530 bytes (521,561 gzip), 2,727 under the gzip limit. The limits do not move.
+
 The download budget does not bound GPU memory. No remote fonts or audio downloads are needed.
 
 **Lightened, 2026-11-23 (#1016).** The bundle draws from `table/battle-page-art.js`, the battle's own pictures,
@@ -64,11 +71,6 @@ which `table/page-art.js` imports and adds every other page's to; `battle/build.
 under the limit. Most of the module was the battle's own: its 47 spell portraits and 21 forms, which it draws, and
 the forms gained the field guide's widths (#967). The limits do not move.
 
-**Raised to 1,900,544 bytes (1,856 KiB), 2026-12-05.** Main measured 1,834,964 bytes (520,939 gzip) at `714a4fc`, 44
-under the 1,835,008 limit. Laying out the plaques of the field together, and narrowing an order's places to their disc
-where the row does not fit (#1416, `plaquesApart`, `plaquesTouching`), brings it to 1,836,666 (521,617 gzip), 1,658
-over. The raw limit rises by 64 KiB; the gzip limit (524,288) is unchanged, now 2,671 bytes away. The next battle
-feature that crosses the gzip limit is a reason to look for weight to take out before raising it.
 
 | Surface | Current coverage | Release limitation |
 | --- | --- | --- |

@@ -139,11 +139,10 @@ test('at a round\'s end the round\'s button keeps 44 px each way on a phone', as
 });
 
 // The match on a wide screen (F5 of docs/tabletop/first-playtest-plan.md). The round's bar is read from 620 to
-// 1440 px, at rest and with the spell choice docked at the field's side, which leaves the bar 768 px of a 1280 px
-// screen and 470 of an 800 px one. At its longest word and against a person (the reactions in the bar), nothing lies
-// on anything, the opponent's card keeps its words inside its box or folds to its medallion, every control holds
-// 44 px and none is under the panel. From 1200 px the site's menu, the bell and the account stand beside the panel;
-// under it they stay behind it, as they did, and the bar takes their room.
+// 1440 px, at rest and with the spell choice docked at the field's side, which docks under the bar: the bar and the
+// site's header keep the whole width (#1363). At its longest word and against a person (the reactions in the bar),
+// nothing lies on anything, the opponent's card keeps its words inside its box or folds to its medallion, every
+// control holds 44 px and none is under the panel, the site's menu, the bell and the account included.
 // One test a size: nineteen loads of the page in one test, at this file's density of 3, ended the browser in CI.
 test.describe('the round\'s bar on a wide screen', () => {
   test.use({ deviceScaleFactor: 1 });
@@ -166,15 +165,15 @@ test.describe('the round\'s bar on a wide screen', () => {
           const controls = [...document.querySelectorAll('#battle .hud-top :is(a[href], button)')].filter(shown);
           const chip = document.getElementById('opponent-open'), sheet = docked ? box(document.getElementById('combat-dialog')) : null;
           const edge = sheet ? sheet.left : innerWidth;
-          // A control the sheet lies on: past its left edge and below its top. Held sideways the sheet docks under the
-          // bar, which keeps the whole width (#1389): a control there stands over the sheet's column, not under it.
+          // A control the sheet lies on: past its left edge and below its top. The sheet docks under the bar, which
+          // keeps the whole width (#1389 held sideways, #1363 from 760 px): a control there stands over the sheet's column.
           const word = document.querySelector('#round-phase > :is(.round-short, .round-full):not(:empty)');
           return {
             // The site's menu, bell and account hold 44 px too, the short landscape header's included (#1324).
             small: [...controls, ...site].filter(node => box(node).width < 44 || box(node).height < 44).map(named),
             // A word of the card drawn past the card's own edge lies on its neighbour without the two boxes meeting.
             spilled: [...chip.querySelectorAll('*')].filter(node => shown(node) && box(node).right > box(chip).right + 1).map(named),
-            covered: [...controls, ...(innerWidth >= 1200 && innerHeight > 500 ? site : [])].filter(node => box(node).right > edge + 1 && (!sheet || box(node).bottom > sheet.top + 1)).map(named),
+            covered: [...controls, ...(innerHeight > 500 ? site : [])].filter(node => box(node).right > edge + 1 && (!sheet || box(node).bottom > sheet.top + 1)).map(named),
             cut: [...document.querySelectorAll('#recap-open, #history-open')].filter(node => node.scrollWidth > node.clientWidth + 1).map(named),
             site: site.length,
             form: [...document.querySelectorAll('#round-phase > span')].filter(shown).map(named).join(),
@@ -185,13 +184,10 @@ test.describe('the round\'s bar on a wide screen', () => {
         const short = height <= 500;
         const read = { small: [], spilled: [], covered: [], cut: [], site: short ? 2 : 3 };
         await expect.poll(bar, { message: `at ${width} px, ${docked ? 'docked' : 'at rest'}`, timeout: 10000 }).toMatchObject(read);
-        // The long form is said wherever the bar has its room: at rest from 760 px, and beside a sheet on a wide
-        // screen; a bar a sheet left 470 px says the short one, as a phone does.
-        // Beside a sheet the long form is asked at 1440 px, not at 1280, where the bar has its room by 8 px only: a
-        // change to a padding there is not a change to the round.
-        if (width >= 760 && (!docked || width === 1440)) expect((await bar()).form, `at ${width} px`).toBe('round-full');
+        // The long form is said wherever the bar has its room: from 760 px, at rest and beside a sheet, which no longer
+        // takes the bar's width (#1363). The short landscape header keeps 104 px for the menu and the account.
+        if (width >= 760 && (!docked || !short)) expect((await bar()).form, `at ${width} px`).toBe('round-full');
         if (width < 760) expect((await bar()).form, `at ${width} px`).toBe('round-short');
-        if (docked && width <= 900) expect((await bar()).form, `at ${width} px`).toBe('round-short');
         await expect.poll(() => frameReading(page), { message: `at ${width} px, ${docked ? 'docked' : 'at rest'}`, timeout: 10000 }).toMatchObject({ overlaps: [] });
         if (short && !docked) {
           // The bell's count is drawn on the menu's button, inside its 44 px, and the menu holds the bell's entry.
@@ -280,6 +276,31 @@ test('held sideways the docked sheet starts under the round\'s bar, clear of the
   }));
   expect(lines).toEqual(['Ashen Brute', 'Tide Warden', 'Gloom Stalker', 'Ember Hound', 'Rift Seer', 'Bone Herald'].map(name => `${name}: 1`));
 });
+// From 760 px the site's header and the round's bar keep the whole width over a sheet docked at the field's side, as
+// held sideways (#1363): the sheet docks under the bar. Each time the Team tempos sheet docked or left by itself at
+// 1280 px, the bar's tools, the site's menu and the opponent's card moved with the column, about 0.023 of shift a dock.
+// One test a size, as the wide bar's above: twelve loads of the page in one test passed its minute in CI (#1417).
+// 510 px tall: the bar's row is 46 px there, and the member's header beside it is 60 or 74 px tall: the sheet docks
+// under the lower of the two, never over the site's menu, the bell and the account (the code-reviewer's probe).
+for (const [width, height] of [[1440, 800], [1280, 800], [1024, 800], [760, 800], [1280, 510], [900, 510]]) {
+  test(`at ${width} by ${height} a side sheet docks under the round's bar, and the bar and the site's header do not move`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'The wide frame is read on the desktop profile.');
+    const places = () => page.evaluate(() => {
+      const shown = node => node.checkVisibility() && node.getBoundingClientRect().width > 1;
+      const controls = [...document.querySelectorAll('#battle .hud-top :is(a[href], button), .home-header :is(a[href], button, .account-chip)')].filter(shown);
+      return Object.fromEntries(controls.map(node => { const box = node.getBoundingClientRect(); return [node.id || node.className, [Math.round(box.left), Math.round(box.top), Math.round(box.width)]]; }));
+    });
+    await page.setViewportSize({ width, height });
+    await signedInSeat(page, { ...acting, waitingFor: null });
+    await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', false);
+    const rest = await places();
+    await signedInSeat(page);
+    await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', true);
+    await expect.poll(places).toEqual(rest);
+    const [sheet, bar, header] = await Promise.all(['#combat-dialog', '#battle .hud-top', '.home-header'].map(one => page.locator(one).boundingBox()));
+    expect(Math.round(sheet.y)).toBe(Math.round(Math.max(bar.y + bar.height, header.y + header.height)));
+  });
+}
 // #1400: a tablet held upright docks the spell choice under a field about 700 by 300 (#1376), where the formation keeps
 // its figures to the size that clears a back row's name across. A name longer than about 70 px lay on the flank figure
 // in front of it: the back row's name is cut at the room the flank figures leave it, on one line, with an ellipsis.

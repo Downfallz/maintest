@@ -202,6 +202,9 @@ test('a round\'s end plaques of one row stand apart from each other', async ({ p
   const plaques = page.locator('.creature-effect:not([hidden]) .effect-chip');
   await expect(plaques).toHaveCount(3); await page.clock.runFor(400);
   await expect(plaques.locator('.chip-value')).toHaveText(['Regen off', 'Regen off', 'Regen off']);
+  // The runner's sans (DejaVu on Ubuntu) is about 13% wider than Inter: pinned here, a local run measures what CI
+  // measures, where `Regen ends` stood 10.7 px apart in Inter and overlapped (#1423).
+  await page.addStyleTag({ content: '.creature-effect, .creature-effect * { font-family: "DejaVu Sans", sans-serif !important; }' });
   const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
   const boxes = (await plaques.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()))).sort((a, b) => a.left - b.left);
   expect(boxes[0].left).toBeGreaterThanOrEqual(field.left + 4 - .5); expect(boxes[2].right).toBeLessThanOrEqual(field.right - 4 + .5);

@@ -15,8 +15,16 @@ export const SLOW_PHONE = { download: 1.6 * 1024 * 1024 / 8, upload: 750 * 1024 
 const VIEWPORT = { width: 390, height: 844 };
 
 function watchPaintInPage() {
-  const kept = { largest: null, element: null, shift: 0 };
+  const kept = { largest: null, element: null, shift: 0, panel: null };
   globalThis.__journeyPaint = kept;
+  // When the sign-in panel is first seen, a frame at a time: the first paint and the largest do not say how long the
+  // header stood alone (docs/tabletop/slow-network-invitation-plan.md, G2). A page without it reads null.
+  const look = () => {
+    const panel = document.getElementById('sign-in-panel');
+    if (panel?.checkVisibility()) { kept.panel = performance.now(); return; }
+    if (performance.now() < 60000) requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
   new PerformanceObserver(list => {
     const last = list.getEntries().at(-1);
     kept.largest = last.startTime;
@@ -39,6 +47,7 @@ export function readPaintInPage() {
     element: globalThis.__journeyPaint.element,
     shift: Math.round(globalThis.__journeyPaint.shift * 100) / 100,
     pictureBytes: pictures.reduce((sum, entry) => sum + entry.encodedBodySize, 0),
+    panel: globalThis.__journeyPaint.panel == null ? null : Math.round(globalThis.__journeyPaint.panel),
   };
 }
 
@@ -87,6 +96,9 @@ export function summary(runs) {
     largestIs: [...new Set(runs.map(run => run.element))].join(', '),
     shift: spread(runs.map(run => run.shift ?? null), 2),
     pictureBytes: spread(runs.map(run => run.pictureBytes)).median,
+    // When the sign-in panel was first seen, and in how many runs: never on a signed-in home.
+    panelMs: spread(runs.map(run => run.panel ?? null)),
+    panelSeen: runs.filter(run => run.panel != null).length,
   };
 }
 
