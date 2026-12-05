@@ -150,3 +150,45 @@ test('the panel names its door, a guest first, then an invitation, a goodbye, th
   assert.equal(doorName({ lesson: true }), 'lesson');
   assert.equal(doorName(), 'plain');
 });
+
+// The page as lobby.html writes it, read by the few ids the door draws: each one's words and whether it is hidden.
+const PAGE = readFileSync(new URL('./lobby.html', import.meta.url), 'utf8');
+const DRAWN = ['sign-in-panel', 'sign-in-eyebrow', 'sign-in-title', 'sign-in-title-room', 'sign-in-game', 'sign-in-account', 'lesson-way', 'guest-start', 'guest-start-line', 'sign-in-or'];
+
+function pageAsWritten() {
+  const made = new Map();
+  for (const id of DRAWN) {
+    const tag = new RegExp(`<\\w+ id="${id}"([^>]*)>([^<]*)`).exec(PAGE);
+    assert.ok(tag, `lobby.html holds #${id}`);
+    const classes = new Set(/class="([^"]*)"/.exec(tag[1])?.[1].split(' ') ?? []);
+    made.set(id, {
+      textContent: tag[2], hidden: / hidden(\s|$|=)/.test(tag[1]), dataset: { door: /data-door="([^"]*)"/.exec(tag[1])?.[1] },
+      get className() { return [...classes].join(' '); }, set className(value) { classes.clear(); for (const one of value.split(' ')) classes.add(one); },
+      classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)), contains: name => classes.has(name) },
+      before() {}, after() {}, addEventListener() {}, setAttribute() {}, removeAttribute() {}, replaceChildren() {},
+    });
+  }
+  // The rest the door touches (the name window's line, the developer's form) is not in the first paint.
+  const other = () => ({ textContent: '', hidden: true, dataset: {}, classList: { toggle() {} }, after() {}, before() {} });
+  return { getElementById: id => made.get(id) ?? made.set(id, other()).get(id), documentElement: { dataset: {} } };
+}
+
+function drawnBy(doc) {
+  return Object.fromEntries(DRAWN.map(id => {
+    // An element door.js never sets keeps the page's words: the room it writes is the title's, with a name.
+    const one = doc.getElementById(id);
+    return [id, { words: id === 'lesson-way' ? '' : one.textContent, hidden: one.hidden, door: one.dataset.door ?? null, filled: one.classList.contains('primary') }];
+  }));
+}
+
+test('the first paint shows the door the address asks for, in the words door.js draws once it runs (G2)', async () => {
+  const { mountDoor } = await import('./door.js');
+  const first = /<script>([\s\S]*?)<\/script>/.exec(PAGE)[1];
+  for (const search of ['', '?next=%2F%3Fplayer2%3Dabc', '?next=%2Fplay%3Fplayer1%3Da', '?try=lesson', '?next=%2Fbattle%3Ftable%3Dt1', '?next=%2Fj%2FK7F2Q9XM']) {
+    const written = pageAsWritten();
+    new Function('location', 'document', first)({ search }, written);
+    const drawn = pageAsWritten();
+    mountDoor(drawn, { search, ask: () => new Promise(() => {}), session: null });
+    assert.deepEqual(drawnBy(written), drawnBy(drawn), search || 'a plain visit');
+  }
+});

@@ -204,7 +204,12 @@ html #action-dialog { width: min(480px, calc(100% - 32px)); padding: 28px; }
 .home-header { position: relative; min-height: 100px; gap: 24px; z-index: 35; }
 .home-header .brand { flex: none; min-height: 44px; }
 /* Until the host says who is here the footer waits, so it does not jump below the panel or the home that arrives. */
-.home-page[data-home="loading"] .home-footer { visibility: hidden; }
+:root:not([data-session="out"]) .home-page[data-home="loading"] .home-footer { visibility: hidden; }
+/* The host's page says nobody is signed in (ADR 0209): the panel stands in the first paint, the footer under it and one
+   way in's room held, until /api/me answers and account.js takes the mark off; `hidden` decides from then on (G2 of
+   docs/tabletop/slow-network-invitation-plan.md). A page marked `in`, or not marked, waits for /api/me as before. */
+:root[data-session="out"] #sign-in-panel[hidden] { display: flex; }
+:root[data-session="out"] #sign-in-ways[hidden] { display: grid; min-height: 44px; }
 .home-header .brand .eyebrow { font-size: 8px; letter-spacing: 1.6px; }
 .home-header h1 { font-size: 23px; white-space: nowrap; }
 .home-header .home-navigation { flex: none; margin-left: auto; display: flex; align-items: center; gap: 3px; }
@@ -282,6 +287,8 @@ body[data-guest="true"]:not(.battle-page) .home-header #account-name { flex: non
 /* 1279 px is also the step of the duel's `sizes` in door.js. */
 @media (max-width: 1279px) {
   .sign-in-panel:is([data-door="invited"], [data-door="left"]) { flex-direction: column; align-items: stretch; }
+  /* The duel's room, held before door.js places it: the words under it do not move when it arrives (G2). */
+  .sign-in-panel[data-door="invited"] > .sign-in-art:empty { aspect-ratio: 16 / 9; max-height: 50vh; }
   .sign-in-panel .sign-in-ground.sign-in-duel { position: relative; inset: auto; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: 50vh; object-position: 50% 45%; -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent); mask-image: linear-gradient(180deg, #000 60%, transparent); }
   .sign-in-panel:is([data-door="invited"], [data-door="left"]) .sign-in-content { width: 100%; margin-top: -28px; padding-top: 0; }
 }
@@ -556,7 +563,7 @@ html[data-feedback-muted] [data-feedback-open] { display: none; }
 .featured-shortcuts a::after { content: ''; width: 6px; height: 6px; border: solid var(--gold); border-width: 0 1px 1px 0; transform: rotate(45deg); }
 .featured-shortcuts a:hover { text-decoration: underline; }
 .featured-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.featured[data-featured="loading"] .featured-text, .home-page:has(.featured[data-featured="loading"]) .home-footer { visibility: hidden; }
+.featured[data-featured="loading"] .featured-text, :root:not([data-session="out"]) .home-page:has(.featured[data-featured="loading"]) .home-footer { visibility: hidden; }
 @media (max-width: 760px) {
   body.home-page:has(#home-games:not([hidden])) { --lobby-gutter: max(18px, env(safe-area-inset-left), env(safe-area-inset-right)); --home-bar: 60px; padding-inline: var(--lobby-gutter); }
   /* The header lies over the featured space's top, always (#1072). */

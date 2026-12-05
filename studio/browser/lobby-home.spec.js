@@ -12,7 +12,7 @@ const battle = {
 };
 const held = { table: battle, seats: [{ seat: 'player1', token: 'seat-token' }] };
 
-async function home(page, { account = player, mode = 'dev', delayMine = false, operator = false, meDown = false, notice = null, registrationClosed = false, games = null, finished = { players: [], bots: [] }, opponents = [], tutorials = null, opensTutorial = false, search = '', invitations = [], incoming = [challenger], publicTables = [battle], scenarios = null, newAccount = false, invited = null, holdInvitation = null, lobbyDown = false, news = null, holdFirstNews = null, holdCreate = null, signIn = null, ways = null, relay = false } = {}) {
+async function home(page, { account = player, mode = 'dev', delayMine = false, operator = false, meDown = false, notice = null, registrationClosed = false, games = null, finished = { players: [], bots: [] }, opponents = [], tutorials = null, opensTutorial = false, search = '', invitations = [], incoming = [challenger], publicTables = [battle], scenarios = null, newAccount = false, invited = null, holdInvitation = null, lobbyDown = false, news = null, holdFirstNews = null, holdCreate = null, signIn = null, ways = null, relay = false, mark = null, holdMe = null, holdLobby = null } = {}) {
   const state = { holdInvitation, holdCreate, news, holdFirstNews, account, mode, meDown, offline: lobbyDown, mineReads: 0, friendReads: 0, finishedReads: [], privateReads: [], release: null, invitations, publicTables,
     friends: { friends: [friend], incoming, outgoing: [] } };
   const errors = [];
@@ -32,6 +32,7 @@ async function home(page, { account = player, mode = 'dev', delayMine = false, o
     (state.requested ??= []).push(path);
     const json = value => route.fulfill({ json: value });
     if (path === '/api/me' && state.meDown) return route.fulfill({ status: 503, json: { message: 'Restarting' } });
+    if (path === '/api/me' && holdMe) await holdMe;
     if (path === '/api/me') return json({ accounts: state.mode === 'google' ? 'signin' : state.mode, signIn: signIn ?? (state.mode === 'google' ? [{ provider: 'google', clientId: 'test-client' }] : []), account: state.account, operator, notice });
     // A first sign-in while the operator has registration closed (ADR 0177) is refused rather than asked for a name.
     if (path === '/api/account/google' && registrationClosed) return route.fulfill({ status: 409, json: { error: 'Account.RegistrationClosed', message: 'New accounts are closed for now. Try again later.' } });
@@ -156,8 +157,17 @@ async function home(page, { account = player, mode = 'dev', delayMine = false, o
   }
   // A tutorial's own page is the battle view's to test: here it is only where the lobby leads.
   await page.route('**/battle?scenario=*', route => route.fulfill({ contentType: 'text/html', body: '<title>Tutorial</title>' }));
-  await page.goto(`/table/lobby.html${search}`);
-  if (opensTutorial) return state;
+  // The host stamps who is signed in into the page itself (ADR 0209): the mock server serves the file as written.
+  if (mark) {
+    await page.route('**/table/lobby.html*', async route => {
+      const served = await route.fetch();
+      await route.fulfill({ response: served, body: (await served.text()).replace('<html', `<html data-session="${mark}"`) });
+    });
+  }
+  // The page's modules held back, as a slow network holds them: what shows then is the first paint's alone.
+  if (holdLobby) await page.route('**/table/lobby.js*', async route => { await holdLobby; await route.continue(); });
+  await page.goto(`/table/lobby.html${search}`, holdLobby ? { waitUntil: 'commit' } : undefined);
+  if (opensTutorial || holdLobby) return state;
   await expect(page.locator('body')).toHaveAttribute('data-home', account ? 'member' : mode === 'off' ? 'local' : 'visitor');
   return state;
 }
@@ -2366,4 +2376,109 @@ test('a guest who signs in on the page is offered Report or suggest again once i
   await page.locator('#account-menu summary').click();
 
   await expect(page.locator('#feedback-open-nav')).toBeVisible();
+});
+
+// The invited friend on a slow network (docs/tabletop/slow-network-invitation-plan.md, G2): the host's page says who is
+// signed in, so a visitor signed out sees the sign-in from the first paint and a player signed in never sees it.
+function heldOpen() {
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  return { held, release };
+}
+
+async function watchPanel(page) {
+  await page.addInitScript(() => {
+    window.panelSeen = false;
+    const look = () => {
+      if (document.getElementById('sign-in-panel')?.checkVisibility()) { window.panelSeen = true; return; }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+}
+
+test('signed out, the plain door stands in the first paint, before any module has arrived, and nothing moves when they do (G2)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const modules = heldOpen(), me = heldOpen();
+  const state = await home(page, { account: null, mode: 'google', mark: 'out', holdLobby: modules.held, holdMe: me.held });
+
+  await expect(page.getByRole('heading', { name: 'Sign in to play.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Privacy policy' })).toBeVisible();
+  await expect(page.locator('.home-footer')).toBeVisible();
+  // One way in's room is held before the host says which: Google's box, 44 px.
+  expect((await page.locator('#sign-in-ways').boundingBox()).height).toBe(44);
+  const first = { policy: await page.getByRole('link', { name: 'Privacy policy' }).boundingBox(), lesson: await page.getByRole('button', { name: 'Play the first tutorial' }).boundingBox() };
+
+  // The modules run: the paintings are asked before the host says who is signed in.
+  modules.release();
+  await expect(page.locator('#sign-in-art img.sign-in-ground')).toHaveCount(1);
+  expect(state.requested.filter(path => path === '/api/me')).toHaveLength(1);
+  me.release();
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-session');
+  expect(await page.getByRole('link', { name: 'Privacy policy' }).boundingBox()).toEqual(first.policy);
+  expect(await page.getByRole('button', { name: 'Play the first tutorial' }).boundingBox()).toEqual(first.lesson);
+  await expect(page.locator('.home-footer')).toBeVisible();
+  expect(state.errors).toEqual([]);
+});
+
+test('signed out, an invited friend\'s first paint already says it is an invitation, and the duel arrives in its held room (G2)', async ({ page }) => {
+  for (const [width, height] of [[320, 568], [390, 844], [1024, 768]]) {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await page.setViewportSize({ width, height });
+    const modules = heldOpen(), me = heldOpen();
+    const state = await home(page, { account: null, mode: 'google', mark: 'out', invited: rooks, search: invitedSearch, holdLobby: modules.held, holdMe: me.held });
+
+    await expect(page.getByRole('heading', { name: 'You are invited to a battle.' })).toBeVisible();
+    await expect(page.locator('#sign-in-eyebrow')).toHaveText('Invitation');
+    await expect(page.locator('#sign-in-panel')).toHaveAttribute('data-door', 'invited');
+    // A seat needs an account: the lesson is not offered to an invited friend, not even for a frame.
+    await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toBeHidden();
+    const heading = await page.locator('#sign-in-heading').boundingBox(), ways = await page.locator('#sign-in-ways').boundingBox();
+
+    modules.release();
+    await expect(page.locator('#sign-in-art img.sign-in-duel')).toHaveCount(1);
+    me.release();
+    await expect(page.getByRole('heading', { name: 'Rook invited you to a 3v3 battle.' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+    expect(await page.locator('#sign-in-heading').boundingBox(), `${width} by ${height}`).toEqual(heading);
+    expect(await page.locator('#sign-in-ways').boundingBox(), `${width} by ${height}`).toEqual(ways);
+    expect(state.errors).toEqual([]);
+  }
+});
+
+test('signed out, the showcase\'s Try a tutorial first shows the lesson door in the first paint (G2)', async ({ page }) => {
+  const modules = heldOpen();
+  await home(page, { account: null, mode: 'google', mark: 'out', search: '?try=lesson', holdLobby: modules.held });
+
+  await expect(page.getByRole('heading', { name: 'Learn the game first.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toHaveClass(/primary/);
+  await expect(page.getByText('Or sign in: your games follow you on every device.')).toBeVisible();
+  modules.release();
+});
+
+test('signed in, the sign-in panel is never seen, not for a frame, while the host is asked who is here (G2)', async ({ page }) => {
+  await watchPanel(page);
+  const modules = heldOpen(), me = heldOpen();
+  const state = await home(page, { mark: 'in', holdLobby: modules.held, holdMe: me.held });
+  await expect(page.locator('.masthead')).toBeAttached();
+  await expect(page.locator('.home-footer')).toBeHidden();
+  modules.release();
+  me.release();
+  await expect(page.locator('body')).toHaveAttribute('data-home', 'member');
+  await expect(page.locator('#featured-detail')).not.toHaveText('Finding your games…');
+  expect(await page.evaluate(() => window.panelSeen)).toBe(false);
+  expect(state.errors).toEqual([]);
+});
+
+test('a session revoked from another device reads signed in for one load, and the sign-in shows once the host answers (G2)', async ({ page }) => {
+  const me = heldOpen();
+  const state = await home(page, { account: null, mode: 'google', mark: 'in', holdMe: me.held, holdLobby: Promise.resolve() });
+  await expect(page.locator('#sign-in-panel')).toBeHidden();
+  me.release();
+  await expect(page.getByRole('heading', { name: 'Sign in to play.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  await expect(page.locator('html')).not.toHaveAttribute('data-session');
+  expect(state.errors).toEqual([]);
 });
