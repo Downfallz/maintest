@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { NAME_ROOM, isPortrait, placements, drawnNameRooms, strikeApproach, calloutSpot, insideShift, plaqueClearance, crestSpot, rimColumn, textureAt } from './battle-layout.js';
+import { NAME_ROOM, isPortrait, placements, drawnNameRooms, strikeApproach, calloutSpot, insideShift, plaqueClearance, plaquesApart, crestSpot, rimColumn, textureAt } from './battle-layout.js';
 
 const sizes = { phone: [390, 760], phoneLandscape: [844, 300], narrow: [320, 480], desktop: [1440, 850], short: [720, 420] };
 
@@ -384,4 +384,40 @@ test('a mutation\'s crest the receipt pushes onto its own name shrinks to fit ov
   assert.equal(crestSpot(home, crest, .6, field, 90, { own, others: [] }).scale, .6);
   // With room, it keeps its size.
   assert.equal(crestSpot({ ...home, y: 300, head: 220 }, crest, 1, field, 70, { own: { ...own, top: 280 } }).scale, 1);
+});
+
+// #1416: at 568 by 320 an order's place over a front creature (`1 Instinct`, about 90 px) lay 12 px over its back row's,
+// each place being wider than its column. The plaques of a side are laid out together: two that come within 2 px move
+// apart sideways, each its half, within the quarter of its width it may slide off its creature and 4 px inside the field.
+test('two plaques that lie on each other move apart sideways, each its half, within the quarter it may slide', () => {
+  const field = { left: 0, right: 568 };
+  const flank = { left: 8, top: 90, right: 94, bottom: 120, anchor: 51 };
+  const back = { left: 103, top: 90, right: 199, bottom: 120, anchor: 151 }, front = { left: 187, top: 102, right: 273, bottom: 132, anchor: 230 };
+  // 12 px over each other: 14 to part them with 2 to spare, 7 each; the back's place then stands 2 px from the flank's.
+  assert.deepEqual(plaquesApart([flank, back, front], field), [0, -7, 7]);
+  // Apart already, by 2 px or more across or down, or alone: nothing moves.
+  assert.deepEqual(plaquesApart([flank, { ...back, left: 96, right: 192 }], field), [0, 0]);
+  assert.deepEqual(plaquesApart([back, { ...front, top: 122, bottom: 152 }], field), [0, 0]);
+  assert.deepEqual(plaquesApart([back], field), [0]);
+  assert.deepEqual(plaquesApart([], field), []);
+});
+
+test('a plaque that cannot move its half leaves the rest to the other, and neither leaves its quarter', () => {
+  const field = { left: 0, right: 568 };
+  // The left one already at the field's edge, 4 px in: the right one takes all 14.
+  const edge = { left: 4, top: 0, right: 100, bottom: 30, anchor: 52 }, next = { left: 88, top: 0, right: 184, bottom: 30, anchor: 136 };
+  assert.deepEqual(plaquesApart([edge, next], field), [0, 14]);
+  // The left one already slid its quarter (24 px) off its creature: the right one takes all 14 again.
+  assert.deepEqual(plaquesApart([{ ...edge, left: 200, right: 296, anchor: 272 }, { ...next, left: 284, right: 380, anchor: 332 }], field), [0, 14]);
+  // Both held at their quarter: they part as far as they may, and no further.
+  const held = plaquesApart([{ left: 100, top: 0, right: 200, bottom: 30, anchor: 150 }, { left: 110, top: 0, right: 210, bottom: 30, anchor: 160 }], field);
+  assert.deepEqual(held, [-25, 25]);
+});
+
+test('three plaques in a row part from the middle out, each kept 2 px from the next', () => {
+  const field = { left: 0, right: 568 }, at = (left, anchor) => ({ left, top: 0, right: left + 60, bottom: 20, anchor });
+  const moved = plaquesApart([at(100, 130), at(150, 180), at(200, 230)], field);
+  const lefts = [100, 150, 200].map((left, i) => left + moved[i]);
+  assert.ok(lefts[1] - (lefts[0] + 60) >= 1.9 && lefts[2] - (lefts[1] + 60) >= 1.9, `apart: ${moved}`);
+  assert.ok(Math.abs(moved[1]) < .5, `the middle one stays, its neighbours part from it: ${moved}`);
 });

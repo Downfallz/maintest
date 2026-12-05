@@ -249,6 +249,47 @@ export function plaqueClearance(plaque, captions, own, field, margin = 2) {
   return { dx: slide(dy) ?? 0, dy };
 }
 
+// How far to move each plaque of the field sideways so no two lie on each other (#1416, docs/art/storyboards/movement.md,
+// "A turnover's plaques"): an order's place is wider than a column on a short field, and the plaques of a side are laid
+// out together. Each plaque (`left`, `top`, `right`, `bottom`, where it stands once inside the field and clear of the
+// captions, and `anchor`, its own creature's x) moves only across, never down: under the front's is its own name. Two that
+// come within `margin` px of each other, across and down, move apart, each its half; one that may not (its centre a
+// quarter of its width off its creature, as `plaqueClearance` allows, or 4 px from the field's edge) leaves the rest to
+// the other. Repeated until nothing moves: pushed apart, a plaque may come near its other neighbour.
+/**
+ * @param {{ left: number, top: number, right: number, bottom: number, anchor: number }[]} plaques
+ * @param {{ left: number, right: number }} field
+ * @param {number} [margin]
+ * @returns {number[]}
+ */
+export function plaquesApart(plaques, field, margin = 2) {
+  const moved = plaques.map(() => 0);
+  // How far each may go, left (`low`, at most 0) and right (`high`): a plaque already past a limit is not pulled back.
+  const limits = plaques.map(plaque => {
+    const reach = (plaque.right - plaque.left) / 4, centre = (plaque.left + plaque.right) / 2;
+    return { low: Math.min(0, Math.max(field.left + 4 - plaque.left, plaque.anchor - reach - centre)),
+      high: Math.max(0, Math.min(field.right - 4 - plaque.right, plaque.anchor + reach - centre)) };
+  });
+  const near = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -margin;
+  for (let pass = 0; pass < 100; pass++) {
+    let most = 0;
+    for (let i = 0; i < plaques.length; i++) for (let j = i + 1; j < plaques.length; j++) {
+      if (!near(plaques[i], plaques[j])) continue;
+      const centre = k => (plaques[k].left + plaques[k].right) / 2 + moved[k];
+      const [a, b] = centre(i) <= centre(j) ? [i, j] : [j, i];
+      const need = plaques[a].right + moved[a] + margin - (plaques[b].left + moved[b]);
+      if (need <= 1e-9) continue;
+      let left = Math.max(limits[a].low - moved[a], -need / 2);
+      const right = Math.min(limits[b].high - moved[b], need + left);
+      left = Math.max(limits[a].low - moved[a], right - need);
+      moved[a] += left; moved[b] += right;
+      most = Math.max(most, -left, right);
+    }
+    if (most < .01) break;
+  }
+  return moved.map(dx => Math.abs(dx) < 1e-9 ? 0 : dx);
+}
+
 // Where a mutation's crest stands over its creature (`home`, with its `head`, the picture's opaque top at rest): its
 // pointer's tip 4 px over the head, centred on the creature, whole inside the field (`field`, `width` and `height`) and
 // under the receipt that floats over the field's top (`inset`). `crest` is its size at scale 1, pointer included, and

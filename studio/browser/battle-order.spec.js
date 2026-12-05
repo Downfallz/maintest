@@ -454,3 +454,31 @@ test('under 620 px a mouse gets no arrows, as two would leave the row one card: 
   await page.mouse.move(x + width / 2, y + height / 2); await page.mouse.wheel(0, 100); await page.clock.runFor(400);
   await expect.poll(() => strip.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
 });
+// #1416: at 568 by 320 an order's place (`1 Instinct`, about 90 px) is wider than its column: the front's lay 12 px over
+// the back row's, and at 844 by 390 the flank's touched the back row's. The places of a side are laid out together:
+// every two at least 2 px apart, each within a quarter of its width of its own creature, every one inside the field.
+for (const [width, height] of [[568, 320], [844, 390], [320, 568], [390, 520]]) test(`an order's places stand apart from each other at ${width} by ${height}`, async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the sizes are set one by one');
+  await page.setViewportSize({ width, height });
+  const h = await mount(page, { board: { ...board, subPhase: 'Speed', timeline: [] }, feed: [] });
+  await h.publish({ board: { ...board, subPhase: 'IntentSelection' }, waitingFor: null, options: {}, feed: [reveal(11)] });
+  await expect(page.locator('#order-continue')).toBeVisible();
+  await expect(page.locator('#actor-layer .effect-chip[data-kind="order"]')).toHaveCount(6); await page.clock.runFor(400);
+  const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
+  const places = await page.locator('#actor-layer .creature').evaluateAll(nodes => nodes.map(node => {
+    const box = node.querySelector(':scope > .creature-effect .effect-chip').getBoundingClientRect(), hit = node.getBoundingClientRect();
+    return { id: node.dataset.creature, left: box.left, top: box.top, right: box.right, bottom: box.bottom, x: hit.left + hit.width / 2 };
+  }));
+  // Half a pixel is left to rounding: the build keeps 2 px, and places its holders on whole pixels.
+  const touching = places.flatMap(one => places.filter(other => other.id > one.id)
+    .filter(other => Math.min(one.right, other.right) - Math.max(one.left, other.left) > -1.5 && Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > -1.5)
+    .map(other => `${one.id} and ${other.id}`));
+  expect(touching, 'places apart').toEqual([]);
+  for (const one of places) {
+    expect(one.left, `creature ${one.id}'s place inside the field`).toBeGreaterThanOrEqual(field.left + 4 - .5);
+    expect(one.right, `creature ${one.id}'s place inside the field`).toBeLessThanOrEqual(field.right - 4 + .5);
+    expect(Math.abs((one.left + one.right) / 2 - one.x), `creature ${one.id}'s place over it`).toBeLessThanOrEqual((one.right - one.left) / 4 + 1);
+  }
+  await page.screenshot({ path: info.outputPath(`order-places-${width}x${height}.jpg`), type: 'jpeg', quality: 85 });
+  expect(h.state.errors).toEqual([]);
+});

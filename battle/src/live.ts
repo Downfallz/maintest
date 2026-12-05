@@ -27,7 +27,7 @@ import { BattleAudio, soundControl } from './audio';
 import { mutationScene } from './mutation-scene';
 import { BattleScene } from './scene';
 import type { SceneFrame } from './types';
-import { insideShift, plaqueClearance } from '../../table/battle-layout.js';
+import { insideShift, plaqueClearance, plaquesApart } from '../../table/battle-layout.js';
 import { creatureButton, placeHitTargets, renewCaption, speakCreature } from './targets';
 import { bootScene, renderSize } from './boot';
 import { windowFamily } from './windows';
@@ -876,7 +876,7 @@ function keepPlaquesInside() {
   const shifts = creatures.map(node => {
     const holder = node.querySelector<HTMLElement>(':scope > .creature-effect');
     const chips = holder ? [...holder.children] as HTMLElement[] : [];
-    if (!holder || holder.hidden || !chips.length || !field?.width) return { holder, shift: 0, clear: 0 };
+    if (!holder || holder.hidden || !chips.length || !field?.width) return { holder, shift: 0, clear: 0, plaque: null };
     const box = holder.getBoundingClientRect();
     const shifted = Number.parseFloat(holder.style.getPropertyValue('--inside')) || 0;
     const lowered = Number.parseFloat(holder.style.getPropertyValue('--clear')) || 0;
@@ -891,8 +891,15 @@ function keepPlaquesInside() {
     const mine = captions.get(node) ?? [];
     const own = mine.length ? Math.min(...mine.map(part => part.top)) : Number.POSITIVE_INFINITY;
     const { dx, dy } = plaqueClearance({ left: left + shift - 1, right: right + shift + 1, top: top - 1, bottom: bottom + 1 }, others, own, field);
-    return { holder, shift: shift + dx, clear: dy };
+    const plaque = { left: left + shift + dx - 1, right: right + shift + dx + 1, top: top + dy - 1, bottom: bottom + dy + 1, anchor: (left + right) / 2 };
+    return { holder, shift: shift + dx, clear: dy, plaque };
   });
+  // Then the plaques of the field are laid out together: wider than a column (an order's place on a short field, #1416),
+  // two would lie on each other, and they part sideways. Each box already carries a pixel of rounding on each side: no
+  // margin more, and the chips stand 2 px apart.
+  const placed = shifts.filter(one => one.plaque);
+  const apart = field?.width ? plaquesApart(placed.map(one => one.plaque!), field, 0) : [];
+  placed.forEach((one, at) => { one.shift += apart[at] ?? 0; });
   for (const { holder, shift, clear } of shifts) {
     if (!holder) continue;
     if (shift) holder.style.setProperty('--inside', `${Math.round(shift)}px`); else holder.style.removeProperty('--inside');
