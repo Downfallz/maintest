@@ -1,6 +1,6 @@
 # Plan: the invited friend on a slow network
 
-Status: accepted, 2026-12-04 (the owner settled the questions at the end). G1 is built; G2 and G3 are not.
+Status: accepted, 2026-12-04 (the owner settled the questions at the end). G1 and G2 are built; G3 is not.
 
 ## What the owner asked for
 
@@ -99,6 +99,21 @@ seen after signing in (#973, point 3).
    mark read, `/api/me` the last word), `lobby-home.spec.js` (signed out: the panel in the first paint; signed in:
    no panel at any frame; a revoked session: the sign-in after `/api/me`), the slow profile's paint runs before and
    after.
+
+   *Built (2026-12-05)*: a page marked `out` draws the panel from the first paint (`table/lobby.css`), the footer
+   under it and one way in's 44 px room held. The plain door is the HTML itself. A small inline script after the panel
+   writes the invited door and the lesson door from the address, and the goodbye of a tab the host just signed out on
+   another page; `door.test.js` checks it against `door.js`'s words. Under 1280 px the invited door and the goodbye
+   hold their painting's room (the duel is now `display: block`, which removes the 3 px gap under it). `door.js` asks
+   the paintings when it runs. `account.js` takes the mark off when `/api/me` answers, in the step that sets
+   `hidden`, and asks again on a `persisted` `pageshow`.
+
+   Measured on the slow profile, the paint runs reading when the panel is first seen (`panelMs`): 2072 ms before,
+   917 ms after, with the first paint (984 ms); the ground 2436 ms before, 2188 ms after; the shift 0.01 on the
+   developer's host, whose form is taller than the held row. A signed-in home never showed the panel.
+
+   Left: see the brief's **Left** (two or three ways in, a link answered as the visitor's own seat, 1280 px and
+   wider, a press before the modules arrive). G3 is next.
 3. **G3, the battle's first frames.** `table/battle.html`, a pure function in `table/battle-*.js` with its test,
    `battle/src/live.ts`, through `/ux-pass` on the match's frame and `docs/art/journeys/match.md`. Tests: the
    function's Node test (one seat, a bot, a 2v2, a seat with no name yet), a battle browser spec on the loading

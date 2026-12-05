@@ -4,7 +4,7 @@
 // the table's page asks before a seat is taken (`/api/lobby/invitations`, ADR 0116), which needs the link's key and
 // no account, spends nothing, and answers a seat kept for a friend as spent to anybody else (ADR 0129).
 import { inviterOf, seatLabel } from './invitation.js';
-import { accountRequest, takeSignedOut } from './account.js';
+import { accountRequest, markedOut, signedOutHere, takeSignedOut } from './account.js';
 import { OFFERED_KEY, firstTutorial } from './lobby-tutorials.js';
 import { pictureElement, sceneElement } from './picture.js';
 import { seatsFromLocation } from './session.js';
@@ -165,16 +165,19 @@ const asked = tokens => globalThis.fetch('/api/lobby/invitations', {
 /**
  * Draws the panel's words, and asks the host about an invitation when the address carries one. Returns
  * `signedOut()`, which places the paintings once the host has said nobody is signed in, so a player's home never
- * loads them; and `lesson(card)`, which the lobby calls when the first tutorial is about to open, to say so in the
- * name window.
+ * loads them (a page the host marked signed out places them at once); and `lesson(card)`, which the lobby calls when
+ * the first tutorial is about to open, to say so in the name window.
  */
 export function mountDoor(doc, { search = globalThis.location?.search ?? '', ask = asked, session = tabStorage(), request = accountRequest, go = link => globalThis.location.assign(link) } = {}) {
   const el = id => doc.getElementById(id);
 
   let invitation = null;
-  let signedOut = false;
-  // This tab just signed out (account.js marks it once the host confirmed): the goodbye, once.
-  let left = false;
+  // The host's page says nobody is signed in (ADR 0209): the paintings are asked now, not after `/api/me` (G2). A mark
+  // that was wrong costs them once, on a page whose panel `/api/me` then hides.
+  let signedOut = markedOut(doc);
+  // This tab just signed out (account.js marks it once the host confirmed): the goodbye, once. On a page marked signed
+  // out it is the first paint's door already (lobby.html), so its painting is the one asked; the mark is taken later.
+  let left = signedOut && signedOutHere(session);
   // The showcase's Try a tutorial first (UX15): the lesson first. A guest signed in: its keep panel.
   const lesson = lessonAsked(search);
   let guest = false;

@@ -200,13 +200,29 @@ export function chipWords(account) {
   return { name, initial: name.slice(0, 1).toUpperCase(), label: `Account: ${name}`, who: 'Signed in as', menuName: name };
 }
 
+/**
+ * Whether the host said, in the page itself, that nobody is signed in (`<html data-session="out">`, ADR 0209): the
+ * sign-in panel is then drawn from the first paint (lobby.css), and its paintings asked at once (door.js). `in` and no
+ * mark (a host without accounts) wait for `/api/me`, as before the mark. The mark reads the session's signature and age
+ * alone: `/api/me` stays the last word.
+ */
+export function markedOut(doc) {
+  return doc?.documentElement?.dataset?.session === 'out';
+}
+
+/** Takes the host's mark off the page once `/api/me` has answered: from then on the panel is what the answer said. */
+export function forgetMark(doc) {
+  const marked = doc?.documentElement?.dataset;
+  if (marked && 'session' in marked) delete marked.session;
+}
+
 /** Whether the sign-in panel is hidden: for a member, and where the host has no accounts. A guest keeps it (UX15). */
 export function panelHidden(state) {
   return state.mode === 'off' || Boolean(state.account && !state.account.guest);
 }
 
 // The tab's mark that this browser just signed out, read once by the home's door (door.js): a reload, or a link
-// passed on, never says goodbye.
+// passed on, never says goodbye. lobby.html's first-paint script reads the same key by name (G2): rename both.
 const SIGNED_OUT = 'downfall.signedOut';
 
 /** Marks the tab once the host has confirmed a sign out from it. A browser without storage says no goodbye. */
@@ -227,6 +243,11 @@ export async function signOutBody(everywhere, nav = globalThis.navigator) {
 
 export function markSignedOut(storage) {
   try { storage?.setItem(SIGNED_OUT, '1'); } catch { /* The plain door then. */ }
+}
+
+/** Whether this tab just signed out, read without forgetting it: the first paint's door before the host has answered (G2). */
+export function signedOutHere(storage) {
+  try { return storage?.getItem(SIGNED_OUT) === '1'; } catch { return false; }
 }
 
 /** Whether this tab just signed out, and forgets it: the goodbye shows once. */
@@ -418,6 +439,9 @@ export function mountAccount(doc, { request = accountRequest, readMe = () => req
     signedInAccount = state.account;
     if (signIn) {
       el('sign-in-panel').hidden = panelHidden(state);
+      // In the same step as `hidden`: a mark that was wrong (a session revoked from another device) never shows a frame
+      // of both (G2, docs/tabletop/slow-network-invitation-plan.md).
+      forgetMark(doc);
       el('dev-sign-in').hidden = state.mode !== 'dev';
       drawWays(doc, state);
       // Unreachable is neither signed out nor accounts-off: no way in is offered, so the panel says why.
@@ -498,6 +522,10 @@ export function mountAccount(doc, { request = accountRequest, readMe = () => req
       say('delete-problem', reachLine(error));
     } finally { el('delete-submit').disabled = false; }
   });
+
+  // A page brought back from the back-forward cache shows who was signed in when it was left: the host is asked again,
+  // since the page's mark and the last answer may both be stale (ADR 0209).
+  if (signIn) win.addEventListener?.('pageshow', event => { if (event.persisted) void refresh().catch(() => {}); });
 
   return refresh().then(async state => { await signIn?.(state); return state; });
 }
