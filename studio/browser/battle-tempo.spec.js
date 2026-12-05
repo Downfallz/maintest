@@ -167,6 +167,19 @@ test('the tag of the creature in hand is one line inside the field, held sideway
     }), `at ${width} by ${height}`).toEqual({ line: true, inside: true });
   }
 });
+// From 760 px the Team tempos sheet docks under the round's bar, which keeps the whole width (#1363): it docked from the
+// window's top and the bar's tools moved with the column each time it docked or left by itself.
+test('on a wide screen the tempos dock under the round\'s bar, which keeps the whole width', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The wide frame is read on the desktop profile.');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await mount(page);
+  await expect(page.locator('#planning-dialog')).toHaveAttribute('data-kind', 'Speed');
+  await expect(page.locator('#battle')).toHaveAttribute('data-docked', 'true');
+  await expect.poll(() => page.evaluate(() => {
+    const sheet = document.getElementById('planning-dialog').getBoundingClientRect(), bar = document.querySelector('#battle .hud-top').getBoundingClientRect();
+    return { under: Math.round(sheet.top) === Math.round(bar.bottom), whole: Math.round(bar.width) === innerWidth };
+  })).toEqual({ under: true, whole: true });
+});
 test('on a phone the field keeps its two rows beside the tempos and marks the creature they are about', async ({ page }, info) => {
   test.skip(page.viewportSize().width >= 620, 'a phone held upright');
   const h = await mount(page);

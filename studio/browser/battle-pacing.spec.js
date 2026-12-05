@@ -56,11 +56,11 @@ test('the countdown switches form at 760 px exactly', async ({ page }) => {
   const h = await mount(page);
   await h.publish([], ahead(h, { roundNumber: 2, nextEvolutionRound: 3, phase: 'Planning', subPhase: 'Speed' }));
   const words = ['COMMAND, mutation next round', 'COMMAND · MUTATION NEXT ROUND'];
-  // Beside the spell choice docked at its side, a 760 px screen leaves the bar 430 px: it says the short form, as a
-  // phone does, where the long one pushed the opponent's card under History (F5 of first-playtest-plan.md).
+  // Beside the spell choice docked at its side the bar keeps the whole width, the sheet docked under it (#1363): a
+  // 760 px screen says the long form there too. Before, the sheet left the bar 430 px and it said the short one.
   await page.setViewportSize({ width: 760, height: 900 });
   await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', true);
-  await roundWord(page, ...words, false);
+  await roundWord(page, ...words);
   await page.locator('#combat-dialog-close').click();
   await expect(page.locator('#combat-dialog')).toHaveJSProperty('open', false);
   for (const width of [759, 760]) {

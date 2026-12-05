@@ -509,6 +509,24 @@ test('on a phone on its side the creature list stands beside the tree\'s band, n
   expect(h.state.writes).toEqual([]); expect(h.state.errors).toEqual([]);
 });
 
+// Held sideways the sheet's title has a row of its own, over its two tools (#1408): in a panel of 310 to 320 px it
+// wrapped to `Mutation` / `Tree` and lay under Full Mutation Tree. The owner chose the row over shorter tools.
+test('held sideways the tree\'s title reads whole on its own row, above its two tools', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The sizes are set here: one project reads them.');
+  const h = await mount(page);
+  for (const [width, height] of [[844, 390], [568, 320]]) {
+    await page.setViewportSize({ width, height }); await page.clock.runFor(150);
+    await expect.poll(() => page.evaluate(() => {
+      const heading = document.getElementById('planning-heading'), box = heading.getBoundingClientRect();
+      const range = document.createRange(); range.selectNodeContents(heading);
+      const tools = ['mutation-atlas-open', 'planning-pass'].map(id => document.getElementById(id).getBoundingClientRect());
+      return { lines: new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size, above: tools.every(tool => tool.top >= box.bottom - 1) };
+    }), `at ${width} by ${height}`).toEqual({ lines: 1, above: true });
+    await fitsViewport(page, '#planning-confirm, #planning-close, #mutation-atlas-open, #planning-pass');
+  }
+  expect(h.state.writes).toEqual([]); expect(h.state.errors).toEqual([]);
+});
+
 // A mutation followed back onto the field (UX12b, docs/art/journeys/windows.md, `mutation-followed`).
 test('the team\'s last pick, once the host accepts it, keeps its creature in its new form, tagged PICKED, and the focus follows it', async ({ page }) => {
   const h = await mount(page, { remaining: 1 });
