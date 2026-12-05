@@ -877,16 +877,21 @@ function keepPlaquesInside() {
   delete layer.dataset.places;
   let laid = layPlaques(field, creatures);
   if (ordered && laid.touching) { layer.dataset.places = 'disc'; laid = layPlaques(field, creatures); }
-  for (const { holder, shift, apart, clear } of laid.shifts) {
-    if (!holder) continue;
-    // Moved apart, a plaque rounds away from its neighbour, so two halves rounded towards each other keep the margin.
-    // The rest of the shift was rounded before the move apart (layPlaques), so a plaque that does not move keeps its margin too.
-    const across = apart > 0 ? Math.ceil(shift) : apart < 0 ? Math.floor(shift) : shift;
-    if (across) holder.style.setProperty('--inside', `${across}px`); else holder.style.removeProperty('--inside');
-    // Down up to the next pixel, up (off its own name, #1410) to the one before: either way the whole margin is kept.
-    if (clear) holder.style.setProperty('--clear', `${clear > 0 ? Math.ceil(clear) : Math.floor(clear)}px`); else holder.style.removeProperty('--clear');
-  }
+  for (const one of laid.shifts) writePlaque(one);
   keepTagsInside(field, creatures);
+}
+
+// Writes where a plaque goes, in whole pixels. Moved apart, it rounds away from its neighbour, so two halves rounded
+// towards each other keep the margin; the rest of its shift was rounded before the move apart (layPlaques), so a plaque
+// that does not move keeps its margin too. Down up to the next pixel, up (off its own name, #1410) to the one before:
+// either way the whole margin is kept.
+function writePlaque({ holder, shift, apart, clear }: { holder: HTMLElement | null; shift: number; apart: number; clear: number }) {
+  if (!holder) return;
+  let across = shift;
+  if (apart > 0) across = Math.ceil(shift); else if (apart < 0) across = Math.floor(shift);
+  if (across) holder.style.setProperty('--inside', `${across}px`); else holder.style.removeProperty('--inside');
+  const down = clear > 0 ? Math.ceil(clear) : Math.floor(clear);
+  if (down) holder.style.setProperty('--clear', `${down}px`); else holder.style.removeProperty('--clear');
 }
 
 // Where each plaque goes, read before any is written, so the page lays out once, not once a creature: inside the field,

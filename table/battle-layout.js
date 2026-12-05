@@ -264,30 +264,49 @@ export function plaqueClearance(plaque, captions, own, field, margin = 2) {
  */
 export function plaquesApart(plaques, field, margin = 2) {
   const moved = plaques.map(() => 0);
-  // How far each may go, left (`low`, at most 0) and right (`high`): a plaque already past a limit is not pulled back.
-  const limits = plaques.map(plaque => {
-    const reach = (plaque.right - plaque.left) / 4, centre = (plaque.left + plaque.right) / 2;
-    return { low: Math.min(0, Math.max(field.left + 4 - plaque.left, plaque.anchor - reach - centre)),
-      high: Math.max(0, Math.min(field.right - 4 - plaque.right, plaque.anchor + reach - centre)) };
-  });
-  const near = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -margin;
+  const limits = plaques.map(plaque => apartLimits(plaque, field));
   for (let pass = 0; pass < 100; pass++) {
     let most = 0;
     for (let i = 0; i < plaques.length; i++) for (let j = i + 1; j < plaques.length; j++) {
-      if (!near(plaques[i], plaques[j])) continue;
-      const centre = k => (plaques[k].left + plaques[k].right) / 2 + moved[k];
-      const [a, b] = centre(i) <= centre(j) ? [i, j] : [j, i];
-      const need = plaques[a].right + moved[a] + margin - (plaques[b].left + moved[b]);
-      if (need <= 1e-9) continue;
-      let left = Math.max(limits[a].low - moved[a], -need / 2);
-      const right = Math.min(limits[b].high - moved[b], need + left);
-      left = Math.max(limits[a].low - moved[a], right - need);
-      moved[a] += left; moved[b] += right;
-      most = Math.max(most, -left, right);
+      if (Math.min(plaques[i].bottom, plaques[j].bottom) - Math.max(plaques[i].top, plaques[j].top) > -margin) most = Math.max(most, partPair(plaques, limits, moved, i, j, margin));
     }
     if (most < .01) break;
   }
   return moved.map(dx => Math.abs(dx) < 1e-9 ? 0 : dx);
+}
+
+// How far a plaque may go apart, left (`low`, at most 0) and right (`high`): a quarter of its width off its creature, 4 px
+// inside the field. A plaque already past a limit is not pulled back.
+/**
+ * @param {{ left: number, right: number, anchor: number }} plaque
+ * @param {{ left: number, right: number }} field
+ */
+function apartLimits(plaque, field) {
+  const reach = (plaque.right - plaque.left) / 4, centre = (plaque.left + plaque.right) / 2;
+  return { low: Math.min(0, Math.max(field.left + 4 - plaque.left, plaque.anchor - reach - centre)),
+    high: Math.max(0, Math.min(field.right - 4 - plaque.right, plaque.anchor + reach - centre)) };
+}
+
+// Parts two plaques that stand at one height (`i`, `j`), each its half within its limits, the left one leaving the rest
+// to the right one: moves `moved` in place and returns the larger step taken.
+/**
+ * @param {{ left: number, right: number }[]} plaques
+ * @param {{ low: number, high: number }[]} limits
+ * @param {number[]} moved
+ * @param {number} i
+ * @param {number} j
+ * @param {number} margin
+ */
+function partPair(plaques, limits, moved, i, j, margin) {
+  const centre = k => (plaques[k].left + plaques[k].right) / 2 + moved[k];
+  const [a, b] = centre(i) <= centre(j) ? [i, j] : [j, i];
+  const need = plaques[a].right + moved[a] + margin - (plaques[b].left + moved[b]);
+  if (need <= 1e-9) return 0;
+  let left = Math.max(limits[a].low - moved[a], -need / 2);
+  const right = Math.min(limits[b].high - moved[b], need + left);
+  left = Math.max(limits[a].low - moved[a], right - need);
+  moved[a] += left; moved[b] += right;
+  return Math.max(-left, right);
 }
 
 // Which plaques still lie on each other (`[i, j]`, `i < j`), each moved across by `moved` (`plaquesApart`): nearer than

@@ -61,7 +61,7 @@ the side sheets under the round's bar, which keeps the whole width on a wide scr
 and the member's header end, and brought the bundle to 1,835,371 bytes (521,071 gzip). The raw limit rises by
 64 KiB; the gzip limit (524,288) is unchanged, 3,217 bytes away: the next feature of size is expected to reach it.
 Laying out the plaques of the field together, and an order's places as their disc where the row does not fit
-(#1416), brought it to 1,836,530 bytes (521,561 gzip), 2,727 under the gzip limit. The limits do not move.
+(#1416), brought it to 1,836,625 bytes (521,601 gzip), 2,687 under the gzip limit. The limits do not move.
 
 The download budget does not bound GPU memory. No remote fonts or audio downloads are needed.
 
