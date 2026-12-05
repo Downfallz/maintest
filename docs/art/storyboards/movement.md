@@ -821,7 +821,7 @@ until Next.
 
 | At | Lasts | Window | Layer | Beat | Pattern |
 | --- | --- | --- | --- | --- | --- |
-| 0 | 320 | windup | the page | The plaques appear as today (`chip-in`, 320 ms). Each holder already stands at its place, set before its first paint: sideways inside the field, then, where it touches another creature's caption, the least move that clears it, then apart from the plaques beside it, sideways only (below). Never animated: the place is set, and the chip's own entry is the only motion. | [A word over a figure](../battle-craft.md#a-word-over-a-figure), [Easing families](../battle-craft.md#easing-families) |
+| 0 | 320 | windup | the page | The plaques appear as today (`chip-in`, 320 ms). Each holder already stands at its place, set before its first paint: sideways inside the field, then, where it touches another creature's caption, the least move that clears it, then apart from the plaques beside it, sideways only; an order's row that still does not fit shows each place's disc alone (below). Never animated: the place is set, and the chip's own entry is the only motion. | [A word over a figure](../battle-craft.md#a-word-over-a-figure), [Easing families](../battle-craft.md#easing-families) |
 | 320 | 520 | windup | the page | Still. The turnover is read here: each plaque whole, over its own creature, every caption beside it whole. | [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
 | 840 | 1700 | impact | the page | Still. | [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
 | 2540 | 500 | settle | the page | Still; it holds on past this row to 3500 ms or until Next, and leaves with the reading in one frame, as today. | [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
@@ -838,45 +838,57 @@ The numbers:
   Each part is its own box: one box around a whole caption has empty corners (beside the name, over the chips), and a
   plaque that only reaches a corner does not move. A plaque whose chips come within 2 px (*house*) of any part moves, the least move that clears every one with 2 px:
   - down, onto its own creature's head, never nearer its own caption's top than 2 px;
-  - or aside, by at most a quarter of the plaque's width (*house*: three quarters of it stay over its own creature),
+  - or aside, by at most a quarter of the plaque's width (*house*: three quarters of its width stay over its own creature),
     its chips staying 4 px inside the field;
   - the smaller of the two; on a tie, down. With no clear place, down as far as it may (to its own name less 2 px),
     and aside as well if a slide at that depth clears.
 - Apart from each other (#1416, `plaquesApart` in `table/battle-layout.js`, called by `keepPlaquesInside` after each
-  plaque's own place above): the plaques of the whole field are laid out together, sideways only, never down (the
-  front's plaque has its own name under it). The owner's issue offered shorter words or this; shorter words were
-  already taken (#1396) and an order's place has none shorter to give.
-  - Two plaques are in one row when their chips come within 2 px (*house*) of each other down; a plaque in one row with
-    either of two others joins them. Within a row, sorted by x, each chip stands 2 px or more from the next.
-  - A plaque may move only within its bounds: its centre within a quarter of its width of its own creature's x (the
-    same quarter as a slide off a caption, counted from the creature, not from where the slide left it), and its chips
-    4 px inside the field.
-  - The least move: two plaques too close move apart, the distance split between them, the left one left and the right
-    one right. A run that comes too close to the next is moved with it as one, so a plaque already packed against its
-    neighbour, or held by its bounds, passes the rest on down the row instead of pushing back into it. The run stands
-    where the mean of its plaques' own places puts it, then inside the bounds every plaque of it shares. A pair at a
-    time, repeated until nothing moves, reaches the same places: at 568 by 320 creature 6's place is pushed into 5's,
-    already at the field's margin, and given back, a smaller step each pass, so it needs tens of passes, not a few
-    (checked on `plaquesApart` with the boxes below: the same places to a hundredth of a pixel). Either is accepted
-    where the film shows the places below, ± 1 px.
-  - Where a row cannot stand 2 px apart inside its bounds (wider than the field less its margins, or its plaques held
-    by their quarters), it stands as close as the bounds allow, nearest the mean: some plaques still lie on each other.
-  - The 2 px are between the chips themselves. On the boxes `keepPlaquesInside` reads, each already a pixel wider a
-    side for the offsets' rounding, they are 0 px: two such boxes that do not touch. A 2 px margin on those boxes would
-    keep 4 px between chips, and an order's row no longer fits at 568 (below).
-  - Whole pixels: a plaque's whole move across (inside, off a caption, apart) rounded to the nearest, as today. Two
-    halves rounded towards each other may leave 1 px of the 2; the film reads 2 px ± 1.
-  - The caption clearance above is not undone: a move apart is small (14 px at most on the cases measured) and was
-    checked on the film against every caption part. A move apart that would bring a plaque within 2 px of a caption is
-    not handled by the rule; see **Left**.
-  - Expected, on the boxes measured at `714a4fc` (above): at 568 by 320 on `order-of-play` the six places are one row,
-    546 px of chips and five gaps of 2 in the 558 px the margins leave: 2 px of slack. They stand at creature 2's 7 to
-    93 (1 px left), 3's 95 to 191 (8 left), 1's 193 to 279 (6 right), 4's 281 to 367 (14 left), 6's 369 to 465 and 5's
-    467 to 563 (unmoved: 5 is at the field's margin and 6 is 2 px from it), every gap 2 px, the two front places 2 px
-    apart at the centre. Every centre within its quarter: 4's, the farthest, 14 px from its creature's x where 21.5
-    are allowed. A pair at a time (3 and 1, 4 and 6, 7 px each) would put 6's place on 5's. At 844 by 390, creature
-    6's place 2 or 3 px left and 5's 3 or 2 right, 2 px apart across; no other moves. At a round's end, at every size
-    measured, no plaque moves: they already stand 2 px or more apart.
+  plaque's own place above): the plaques of the whole field are laid out together, sideways only, never down. The
+  front row's name stands under its plaque. Shorter words were already taken (#1396), and an order's place has none
+  shorter to give.
+  - Two plaques are near when their chips come within 2 px (*house*) of each other down. Two near plaques stand with
+    their chips 2 px or more apart across.
+  - A plaque may move only within its bounds: its centre within a quarter of its width of its own creature's x, and its
+    chips 4 px inside the field. The quarter is the same as a slide off a caption's, counted from the creature, not from
+    where the slide left it.
+  - The method: one pair at a time, every near pair in turn. Two plaques too close move apart by what they lack, the
+    left one left by half, or less where its bounds stop it, and the right one right by the rest, or less where its own
+    bounds stop it. The pass is repeated until nothing moves by a hundredth of a pixel, at most 100 passes. At 568 by
+    320 a place pushed into a neighbour already at its bound is given back a smaller step each pass, so the row needs
+    tens of passes, not a few.
+  - Where the plaques cannot stand apart inside their bounds (a row wider than the field less its margins, or plaques
+    held by their quarters), they stand as close as the bounds allow, and some still lie on each other. `plaquesTouching`
+    (`table/battle-layout.js`) lists those pairs.
+  - The 2 px are between the chips themselves. The boxes `keepPlaquesInside` reads are already a pixel wider on each
+    side, for the offsets' rounding, so the same gap reads as 0 px between boxes that do not touch: `plaquesApart` and
+    `plaquesTouching` are called with a margin of 0.
+  - Whole pixels: a plaque's move across (inside, off a caption, apart) is rounded to the nearest, as today; a plaque
+    moved apart rounds away from its neighbour (up when it moved right, down when it moved left). Two halves rounded
+    never close the 2 px to 1.
+  - The caption clearance above is not undone: a move apart is small (14 px at most on the cases measured). The order
+    spec reads every place against every caption part after it.
+- **The disc alone, only when needed** (the owner's choice, #1416): an order's place keeps its word (`5 Precision`)
+  wherever the row fits. Where it does not, and only there, every order's place shows its numbered disc alone, coloured
+  by its tempo (gold for Instinct, blue for Precision); the word stays in the card under the field and in what a
+  screen reader hears.
+  - `keepPlaquesInside` clears `data-places` on `#actor-layer` and lays the plaques out with their words. If an order
+    is shown and two places still lie on each other once moved apart, it sets `#actor-layer[data-places="disc"]` and
+    lays them out again. Under that attribute an order chip's `.chip-label` is `display: none` and its padding 3 px on
+    every side (`table/battle.css`): a disc of about 30 px.
+  - The attribute is cleared on the next layout and once the order is read: a turnover's plaques never lose a word.
+  - Why the disc and not two heights or shorter words: the number is the order, the colour the tempo, and both are
+    already the disc's. The tempo's word is read in the card.
+- Expected, on the boxes measured at `714a4fc` (above):
+  - In Inter at 568 by 320 on `order-of-play` the six places are near each other, words kept: 546 px of chips plus five
+    gaps of 2 in the 558 px the margins leave. They stand at creature 2's 7 to 93 (1 px left), 3's 95 to 191 (8 left),
+    1's 193 to 279 (6 right), 4's 281 to 367 (14 left), 6's 369 to 465 and 5's 467 to 563 (unmoved: 5 is at the field's
+    margin and 6 is 2 px from it). Every gap is 2 px, and the two front places 2 px apart at the centre. Every centre is
+    within its quarter: 4's, the farthest, 14 px from its creature's x where 21.5 are allowed.
+  - In the runner's DejaVu Sans at 568 by 320 the six places are 92 to 102 px: the row does not fit, even moved apart,
+    and three pairs stay on each other. Each place shows its disc alone, about 30 px, over its own creature, apart.
+  - At 844 by 390, in either font, words kept: creature 6's place 2 or 3 px left and 5's 3 or 2 right, 2 px apart
+    across; no other moves.
+  - At a round's end, at every size measured, no plaque moves: they already stand 2 px or more apart.
 - Filmed on the build (round 3 of the pass, 2026-12-03, a box a caption part): at 390 by 520 and 320 by 480 the front
   row's plaques come down onto their own heads, 5 px or more under the row above's chips. At 320 by 568 they come down
   about 5 px: they stood within the 2 px of the row above's chips, and now stand clear, still over their heads. At 844
@@ -914,7 +926,9 @@ motion keeps it.
 - No primitive of `docs/art/battle-craft-plan.md` is needed: M2 of `docs/art/match-frame-follow-ups-plan.md` built the
   shift (`insideShift`), and #1366 adds `plaqueClearance` to the same call in `battle/src/live.ts`
   (`keepPlaquesInside`). #1416 adds `plaquesApart` after it: a pure function on the boxes already read (six plaques
-  at most, one sort and one pass), no extra read of the page, and the same one style write per holder that moves.
+  at most, a pair at a time, at most 100 passes), no extra read of the page, and the same one style write per holder
+  that moves. Where an order's row does not fit, one attribute on `#actor-layer` and a second layout and read of the
+  same boxes, on that change only.
 
 ### On the film strip
 
@@ -927,7 +941,11 @@ The live page, a round's end with a plaque over each of the six creatures:
   creature at the field's edge stands whole inside the field"; its "a round's end plaque covers no other creature's
   caption" also reads plaque against plaque (#1416), at the same five sizes;
 - `studio/browser/battle-order.spec.js`, "an order's places stand apart from each other at W by H", at 568 by 320,
-  844 by 390, 320 by 568 and 390 by 520, `order-of-play` with an order's place over each of the six creatures;
+  844 by 390, 320 by 568 and 390 by 520, `order-of-play` with an order's place over each of the six creatures: apart,
+  on no caption part, and the words kept at every size but 568 by 320;
+- the same spec's "an order's places too wide for the row show their disc alone at 568 by 320": the places widened by
+  a style, so the test does not hang on the font; the disc shown and the word hidden, the word still heard and in the
+  card, the places apart, and `data-places` gone once the order is read;
 - `studio/browser/battle-pacing.spec.js`, "Step reads the closing attack, aftermath and upkeep…", on `small-phone`
   (320 by 740), `phone` (390 by 844) and `desktop`; and the match walk, screen `round-end`:
 
@@ -952,11 +970,18 @@ What each picture shows, 400 ms after the plaques appear (the entry done):
 - Plaque to plaque, every size, a round's end and `order-of-play`: no chip within 2 px of another plaque's chip where
   the two stand in one row (their chips within 2 px down); each plaque's centre within a quarter of its width of its own
   creature's x; none lower than its own place above (apart is sideways only).
-- A round's end, the five sizes: every plaque where it stood before #1416 (none was too close).
-- `order-of-play` at 568 by 320: the six places one row, each 2 px from the next (± 1 for the rounding), creature 2's
-  starting at x 7 and creature 5's ending at 563; every tempo word whole and its disc's number whole; the two front
-  places 2 px apart at the centre, each still over its own creature. At 844 by 390: creature 6's and 5's places 2 px
-  apart across, the others where they stood. At 320 by 568 and 390 by 520: no place moved.
+- A round's end, the five sizes: every plaque where it stood before #1416 (none was too close); the playback spec
+  holds it as a guard.
+- `order-of-play` at 568 by 320 in Inter: the six places near each other, each 2 px or more from the next, creature
+  2's starting at x 7 and creature 5's ending at 563; every tempo word whole and its disc's number whole; the two front
+  places 2 px apart at the centre, each still over its own creature.
+- `order-of-play` at 568 by 320 in DejaVu Sans: every place a disc alone, about 30 px, no word; each disc over its own
+  creature, gold for Instinct and blue for Precision, its number whole; no disc within 2 px of another; the card under
+  the field still says each tempo. Filmed (sheet `order-568x320-dejavu.jpg` of the pass): agrees.
+- `order-of-play` at 844 by 390, in either font: every word kept; creature 6's and 5's places 2 px apart across, the
+  others where they stood. Filmed in DejaVu Sans (`order-844x390-dejavu.jpg`): agrees. At 320 by 568 and 390 by 520: no
+  place moved, words kept.
+- A turnover's plaques never show a disc alone: the attribute reads an order's chip only.
 - After Next, the sheet docked: no chip on the field.
 - The match walk at 320: the leftmost chip over creature 1 starts at x 4 or more; at 390, at 4, not 0.
 - No frame of the walk's `round-end` strip shows a plaque in one place and then moved.
@@ -980,20 +1005,22 @@ A sheet cannot show when the place was set within a frame; the spec reads the ch
   about 13 px apart in the runner's DejaVu Sans; at 390 about 36 (`battle-playback.spec.js`, "stand apart", holds
   2 px at least). `Regen ends` stood 10 px apart in Inter and overlapped in DejaVu Sans. An order's places still lay
   on each other at 568 by 320 and 844 by 390; #1416 lays the plaques out together (**Numbers**, "Apart from each
-  other"), built in this change.
-- An order's row at 568 by 320 has 2 px of slack on the boxes measured. A wider tempo word, a wider disc, another
-  font (the runner's DejaVu Sans against Inter) or a third chip on one plaque leaves the row as close as its bounds
-  allow, still on each other by the excess. Then the choice is the owner's again: a shorter order plaque (the disc
-  alone, the word under the name), or two heights on the short field. This storyboard does not choose it before a
-  film shows it.
-- Laid out together, a plaque may stand off its own creature's centre by a slide off a caption and a move apart: at
-  568, creature 4's order place 14 px towards the centre. Three quarters of it stay over its creature; a person may
-  find the place reads as the next creature's. The film decides: the disc's number is the creature's order, not its
-  name.
-- A move apart is not checked against the captions it moves towards: on the cases measured none comes within 2 px of
-  one. If a film shows one, the rule takes the captions as bounds too.
-- A plaque that joins a row through one neighbour constrains the whole row by x, even two plaques of it that stand at
-  different heights and could pass each other: it keeps the rule one pass. Not seen on any size measured.
+  other"), built (#1416).
+- An order's row at 568 by 320 had 2 px of slack in Inter (546 px of chips plus five gaps of 2, in 558) and none in
+  the runner's DejaVu Sans. Settled by the owner's choice: where the row does not fit, each place shows its disc alone
+  (**Numbers**, "The disc alone, only when needed"). A person may still prefer two heights on the short field; the
+  disc keeps one height and every number over its creature.
+- The disc alone drops the tempo's word from the field: its colour says it there, and the card under the field and a
+  screen reader say it in words. A player who does not yet know the two colours reads the card.
+- A move apart may still bring a plaque within 2 px of a caption: the rule does not take the captions as bounds. The
+  order spec now reads every place against every caption part after the move, at its four sizes, and none comes
+  near; a turnover's plaques do not move apart on any size measured. If a film shows one, the rule takes the captions
+  as bounds too.
+- Laid out together, a plaque may stand off its own creature's centre: at 568 in Inter, creature 4's order place 14 px
+  towards the centre. Three quarters of its width stay over its creature; a person may find the place reads as the next
+  creature's. The film decides: the disc's number is the creature's order, not its name.
+- Two plaques are paired when near, whatever stands between them; a plaque pushed by one neighbour into another is
+  pushed back on the next pass. Not seen to fail on any size measured; the 100 passes bound it.
 - The 4 px margin inside the field is *house*; the plaque could take the field's 8 px gutter instead.
 - Where the plaques stand over their creature at 1280 px is built (M3, #1323): 2 to 12 px over the head.
 - A shift that brings a plaque over the next creature's column is possible only for a plaque wider than its creature
@@ -1096,14 +1123,17 @@ The numbers (all *house*, found on a model of the measured boxes above and to be
   than most art: the scene keeps the room only where a drawn head of the same side rises past the back row's name
   (`drawnNameRooms`). Without it a desktop with a sheet docked beside the field (768 by 670) cut `Gloom Stalker`.
 - **The plaques** keep their rules ([a turnover's plaques](#a-turnovers-plaques)): 4 px over the head, never above the
-  field's top, then the least move that clears every caption by 2 px, then apart from each other, sideways (#1416). Expected at 568 by 320 (field y; heads read
-  from the art, so ± a few px): the back row's at 0 to 20 (a turnover) or 0 to 30 (an order); the flank's 2 to 22;
-  the front's about 17 to 37 (built at .96). A front plaque wide enough to reach the back row's name slides towards the
-  centre to clear it, within the quarter it may: `Defense Buff ends` (133 px, before #1396 made it `Def+ off`) slid
-  about 19 px by the model, 24 (± 2) on the build's film (page x 188 to 320 over creature 1 at 230). No short word is
-  that wide; an order's place does not slide off a caption, and moves apart instead: at `order-of-play`, creature 3's
-  8 px left, 1's 6 right, 4's 14 left, every place 2 px from the next ([a turnover's plaques](#a-turnovers-plaques),
-  "Apart from each other").
+  field's top, then the least move that clears every caption by 2 px, then apart from each other, sideways (#1416).
+- Expected at 568 by 320 (field y; heads read from the art, so ± a few px): the back row's plaque at 0 to 20 (a
+  turnover) or 0 to 30 (an order); the flank's 2 to 22; the front's about 17 to 37 (built at .96).
+- A turnover's plaque wide enough to reach the back row's name slides towards the centre to clear it, within its
+  quarter: `Defense Buff ends` (133 px, before #1396 made it `Def+ off`) slid about 19 px by the model, 24 (± 2) on the
+  build's film (page x 188 to 320 over creature 1 at 230). No short word is that wide, and no turnover's plaque moves
+  apart on any size measured.
+- An order's place does not slide off a caption; it moves apart. In Inter, at `order-of-play`, creature 3's moves 8 px
+  left, 1's 6 right, 4's 14 left, every place 2 px from the next. In DejaVu Sans the row does not fit, and each place
+  shows its disc alone, apart ([a turnover's plaques](#a-turnovers-plaques), "Apart from each other" and "The disc
+  alone, only when needed").
 - **The band**: the back row's name stands at y 33 to 48: 3 px under an order's 30 px plaque, 13 under a turnover's.
 
 ### Reduced motion
@@ -1147,8 +1177,9 @@ What each picture shows, 400 ms after the plaques appear:
   chips (`Def+ off`, two of them; two stacked chips stood at field y 0 to 41 when they read `Defense Buff ends`) 2 px
   or more over its name's box.
 - No plaque chip within 2 px of another plaque's chip in its row, on all three screens (#1416): at `order-of-play`
-  the six places one row from x 7 to 563, 2 px apart (`battle-order.spec.js`, "an order's places stand apart from each
-  other at 568 by 320"); at a round's end, six `Regen off`, none moved (`battle-playback.spec.js`, "a round's end
+  the six places from x 7 to 563, 2 px apart, in Inter, and each a disc alone, apart, in DejaVu Sans
+  (`battle-order.spec.js`, "an order's places stand apart from each other at 568 by 320" and "an order's places too
+  wide for the row show their disc alone at 568 by 320"); at a round's end, six `Regen off`, none moved (`battle-playback.spec.js`, "a round's end
   plaque covers no other creature's caption at 568 by 320").
 - Each plaque's centre within a quarter of its width of its own creature's x.
 - At `upkeep`, no dark band under the painting: the scene's painting reaches the field's foot (fixed in the same change).
@@ -1162,15 +1193,14 @@ A sheet cannot show the frame the places were set in; the spec reads the boxes, 
 
 - The plaques of one side lay on each other where a plaque was wider than a column (#1416): `Defense Buff ends`
   (133 px), settled by the short words (#1396; six `Regen off` stand clear at `714a4fc`), and an order's place (86 to
-  96 px) over the back and the front by 12 px on each side. Built in this change: the plaques laid out together,
-  sideways ([a turnover's plaques](#a-turnovers-plaques), "Apart from each other"). Six places fill 556 of the 558 px
-  the margins leave at 568: 2 px of slack, so a wider word or another font puts them back on each other by the excess
-  (the same section's **Left**).
+  96 px) over the back and the front by 12 px on each side. Built (#1416): the plaques laid out together, sideways,
+  and where an order's row still does not fit (the runner's DejaVu Sans), each place a disc alone
+  ([a turnover's plaques](#a-turnovers-plaques), "Apart from each other" and "The disc alone, only when needed").
 - The back row's plaque, clamped at the field's top, covers the top of its own creature's head: the exception
   [A word over a figure](../battle-craft.md#a-word-over-a-figure) already allows on a short stage, chosen over a plaque
   on a name. The build's film corrects the size: under an order's 30 px plaque, with its own name at 33 to 48 on the
   figure's body (field y 6 to 50), nothing of the back row's figure is seen on `order-of-play` but a sliver beside its
-  name; under a turnover's 20 px, about 13 px of it. On that screen the back row is read by its name alone. A shorter order plaque, the page's, would show more of it.
+  name; under a turnover's 20 px, about 13 px of it. On that screen the back row is read by its name alone. Where the places show their disc alone, the plaque is no shorter (about 30 px): the disc keeps the height.
 - The acting creature's tag (`.creature-tag`, `ACTING`) stands 6 px over its caption and is not a caption part: the
   clearance does not read it, and an order's plaque may lie on it. On the build's film (`order-of-play`, the flank's)
   it stands just under the plaque, touching it, and is readable; before the change the plaque lay on it.
