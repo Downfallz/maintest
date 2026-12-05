@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { readCalendar } from '../scripts/promo/calendar.mjs';
 import { retiredWords } from '../scripts/rules/build.mjs';
 import { rewrites as rewritesOf, termRows } from '../scripts/terminology.mjs';
-import { creatureName, decisionLabel, phaseLabel, stageLabel, stepLabel, tempoLabel } from './terms.js';
+import { IMMUNE_PLAQUE, creatureName, decisionLabel, phaseLabel, stageLabel, stepLabel, tempoLabel } from './terms.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const terminology = readFileSync(join(root, 'docs/domain/player-terminology.md'), 'utf8');
@@ -614,4 +614,9 @@ test('no player page shows a failure\'s own message: it goes through reachLine, 
   assert.deepEqual(found, []);
   assert.equal(shownMessages("} catch (error) { problem(error.message || 'Could not read the tables.'); }").length, 1);
   assert.equal(shownMessages("text('opponent-problem', (error as Error).message);").length, 1, 'the battle view\'s TypeScript cast');
+});
+
+test('a stun immunity\'s plaque says the word the Plaques section gives it', () => {
+  const plaques = terminology.slice(terminology.indexOf('## Plaques'), terminology.indexOf('## Tempo'));
+  assert.match(plaques, new RegExp(`reads \`${IMMUNE_PLAQUE}\` on its plaque`));
 });

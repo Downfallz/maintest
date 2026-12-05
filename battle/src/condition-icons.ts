@@ -1,7 +1,7 @@
 import { cuePath, STROKED } from './cue-art.js';
 import { chipText } from '../../table/board.js';
 
-type Cue = { kind: string; glyph?: string; harmful: boolean };
+type Cue = { kind: string; glyph?: string; harmful: boolean; plaque?: string };
 type Condition = { effect?: { kind?: string } };
 export interface ConditionIcon { key: string; title: string }
 

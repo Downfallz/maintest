@@ -1,3 +1,5 @@
+import { IMMUNE_PLAQUE } from './terms.js';
+
 // One vocabulary for every effect shown on a creature: a spell's outcome at impact, an upkeep tick, a condition
 // ending in the aftermath. A chip says what moved (its kind, which picks the icon and colour), by how much, and
 // keeps the engine's own words as its text for screen readers, History and the specs.
@@ -28,10 +30,17 @@ export function tickChip(row) {
   return { kind: row.sign === '−' ? 'damage' : 'heal', value: signed(row.sign, row.amount), text };
 }
 
-/** A condition that ended in the aftermath, or a stun immunity gained, as a chip. */
-export function endedChip(condition) {
-  return { kind: 'ends', condition, value: `${words(condition ?? 'Condition')} ends`, text: `${words(condition ?? 'Condition')} ends` };
+/**
+ * A condition that ended in the aftermath, or a stun immunity gained, as a chip. The plaque says the condition's
+ * short word, which the host serves with its cue (`plaque`, #1396): at 320 px a row's three plaques share the width
+ * of three creatures, so it says `off`, not `ends`. The text keeps the whole name, for screen readers and History.
+ */
+export function endedChip(condition, effects = []) {
+  const whole = words(condition ?? 'Condition');
+  const plaque = effects.find(cue => cue.kind === condition)?.plaque || whole;
+  return { kind: 'ends', condition, value: `${plaque} off`, text: `${whole} ends` };
 }
+// The chip's icon is the stun's, so its word need not say it.
 export function immuneChip() {
-  return { kind: 'immune', value: 'Immune to stun', text: 'Immune to stun' };
+  return { kind: 'immune', value: IMMUNE_PLAQUE, text: 'Immune to stun' };
 }

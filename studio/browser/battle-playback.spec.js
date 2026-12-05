@@ -177,11 +177,37 @@ test('a round\'s end plaque over a creature at the field\'s edge stands whole in
   await expect(plaques).toHaveCount(3); await page.clock.runFor(400);
   const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
   for (const plaque of await plaques.all()) {
-    await expect(plaque).toContainText('Defense Buff ends');
+    await expect(plaque.locator('.chip-value')).toHaveText('Def+ off');
     const box = await plaque.evaluate(node => node.getBoundingClientRect().toJSON());
     expect(box.left).toBeGreaterThanOrEqual(field.left + 4 - .5); expect(box.right).toBeLessThanOrEqual(field.right - 4 + .5);
   }
   await page.screenshot({ path: info.outputPath('round-end-plaques.jpg'), type: 'jpeg', quality: 85 });
+  expect(h.errors).toEqual([]);
+});
+// #1396: at 320 px the three plaques of one row overlapped each other, `Defense Buff ends` being wider than a
+// creature's column. A plaque says the short word the host serves and `off`; the widest of them (`Regen off`,
+// measured against the others at 320, in the runner's wider fallback font too) repeated along a row stands apart.
+test('a round\'s end plaques of one row stand apart from each other', async ({ page }, info) => {
+  test.setTimeout(60000);
+  const h = await mount(page);
+  await page.locator('#settings').click(); await page.selectOption('#playback-preference', 'step'); await page.getByRole('button', { name: 'Close settings' }).click();
+  const ended = { effect: { kind: 'Regeneration', amountPerRound: 1 } };
+  const cleanup = { sequence: 11, event: { kind: 'ConditionsExpired', roundId: 2, expired: { 1: [ended], 2: [ended], 3: [ended] } } };
+  await h.publish([entry(10, { actor: 4, targets: [1] }), cleanup], { board: { ...h.state.view.board, roundNumber: 3, phase: 'Planning', subPhase: 'Evolution', timeline: [] },
+    waitingFor: 'Evolution', waitingAsked: 6, options: { evolution: { remaining: 2, choices: [] } } });
+  await expect(page.locator('#battle')).toHaveAttribute('data-sequence', '10');
+  await stages(page, [WINDUP_MS, IMPACT_MS]);
+  await page.locator('#playback-next').click();
+  await expect(page.locator('#round-phase .round-short')).toHaveText('END');
+  const plaques = page.locator('.creature-effect:not([hidden]) .effect-chip');
+  await expect(plaques).toHaveCount(3); await page.clock.runFor(400);
+  await expect(plaques.locator('.chip-value')).toHaveText(['Regen off', 'Regen off', 'Regen off']);
+  const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
+  const boxes = (await plaques.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()))).sort((a, b) => a.left - b.left);
+  expect(boxes[0].left).toBeGreaterThanOrEqual(field.left + 4 - .5); expect(boxes[2].right).toBeLessThanOrEqual(field.right - 4 + .5);
+  // At least 2 px apart: the margin is the field's gutters, and a font a little wider must not close it unseen.
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i].left - boxes[i - 1].right, `plaque ${i + 1} clear of plaque ${i}`).toBeGreaterThanOrEqual(2);
+  await page.screenshot({ path: info.outputPath('round-end-row.jpg'), type: 'jpeg', quality: 85 });
   expect(h.errors).toEqual([]);
 });
 // M3 (#1323): a creature's labels stand on its head, read from its picture, not on the slot the layout gives it. On a
@@ -214,7 +240,7 @@ test('a round\'s end plaques stand just over their own creature\'s head', async 
   }));
   for (const id of ['1', '3', '5']) {
     const holder = page.locator(`[data-creature="${id}"] .creature-effect`);
-    await expect(holder).toContainText('Defense Buff ends');
+    await expect(holder.locator('.chip-value')).toHaveText('Def+ off');
     const box = await holder.evaluate(node => node.getBoundingClientRect().toJSON());
     expect(heads[id] - box.bottom, `creature ${id}'s plaque over its head`).toBeGreaterThanOrEqual(2);
     expect(heads[id] - box.bottom, `creature ${id}'s plaque over its head`).toBeLessThanOrEqual(12);

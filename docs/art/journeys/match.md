@@ -275,8 +275,8 @@ Left at 1280 px:
 - axe's `label-content-name-mismatch` wherever the opponent's card is in full: it shows `VS Medium BOT` and is named
   "Opponent: Medium, a bot. Open details." #1321.
 - The round's end's shift at 1280: the side sheet (#1363), named above. The reading card's part is built (#1364, M7).
-- `Defense Buff ends` (`round-end`) is not a word of `docs/domain/player-terminology.md`; the words are the
-  playback's, not this pass's.
+- `Defense Buff ends` (`round-end`) was not a word of `docs/domain/player-terminology.md`. Its "Plaques" table now
+  gives each condition a short word: the plaque reads `Def+ off`, a screen reader the whole name (#1396).
 - Under 1200 px the site's menu is behind a docked side sheet; Close brings it back.
 - Read by the session and then by the `ux-designer`, on stills; no person on a real desktop, no screen reader, no
   strip. The walk takes 1280 by 800 alone.
@@ -1041,7 +1041,7 @@ they are seen.
 
 ### Words
 
-- **Order**: the bar's `03` over `END`; the order row, every place played; the plaques (`Defense Buff ends`);
+- **Order**: the bar's `03` over `END`; the order row, every place played; the plaques (`Def+ off`, #1396);
   the dock's card: `ROUND SUMMARY · 1 MORE`, `Round end`, `2 conditions ended`.
 - **Budget**: 79 words at 320 px and 95 at 390, as filmed on 2026-11-28; nothing is added here. M1's film of
   2026-12-01 (the walk without the network away, #1337): 78 words at 320 px, 94 at 390 and 102 at 1280.
