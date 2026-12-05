@@ -881,7 +881,8 @@ function keepPlaquesInside() {
   for (const { holder, shift, apart, clear } of laid.shifts) {
     if (!holder) continue;
     // Moved apart, a plaque rounds away from its neighbour, so two halves rounded towards each other keep the margin.
-    const across = apart > 0 ? Math.ceil(shift) : apart < 0 ? Math.floor(shift) : Math.round(shift);
+    // The rest of the shift was rounded before the move apart (layPlaques), so a plaque that does not move keeps its margin too.
+    const across = apart > 0 ? Math.ceil(shift) : apart < 0 ? Math.floor(shift) : shift;
     if (across) holder.style.setProperty('--inside', `${across}px`); else holder.style.removeProperty('--inside');
     // Down up to the next pixel, up (off its own name, #1410) to the one before: either way the whole margin is kept.
     if (clear) holder.style.setProperty('--clear', `${clear > 0 ? Math.ceil(clear) : Math.floor(clear)}px`); else holder.style.removeProperty('--clear');
@@ -911,8 +912,10 @@ function layPlaques(field: DOMRect | undefined, creatures: HTMLElement[]) {
     const mine = captions.get(node) ?? [];
     const own = mine.length ? Math.min(...mine.map(part => part.top)) : Number.POSITIVE_INFINITY;
     const { dx, dy } = plaqueClearance({ left: left + shift - 1, right: right + shift + 1, top: top - 1, bottom: bottom + 1 }, others, own, field);
-    const plaque = { left: left + shift + dx - 1, right: right + shift + dx + 1, top: top + dy - 1, bottom: bottom + dy + 1, anchor: (left + right) / 2 };
-    return { holder, shift: shift + dx, apart: 0, clear: dy, plaque };
+    // Whole pixels before the move apart: the plaques part from the places they will be drawn at.
+    const across = Math.round(shift + dx);
+    const plaque = { left: left + across - 1, right: right + across + 1, top: top + dy - 1, bottom: bottom + dy + 1, anchor: (left + right) / 2 };
+    return { holder, shift: across, apart: 0, clear: dy, plaque };
   });
   // Then the plaques of the field are laid out together: wider than a column (an order's place on a short field, #1416),
   // two would lie on each other, and they part sideways. Each box already carries a pixel of rounding on each side: no
@@ -921,7 +924,9 @@ function layPlaques(field: DOMRect | undefined, creatures: HTMLElement[]) {
   const plaques = placed.map(one => one.plaque!);
   const apart = field?.width ? plaquesApart(plaques, field, 0) : [];
   placed.forEach((one, at) => { one.apart = apart[at] ?? 0; one.shift += one.apart; });
-  return { shifts, touching: plaquesTouching(plaques, apart, 0).length > 0 };
+  // Only a pair with an order's place in it narrows the places: no other plaque has a shorter form.
+  const order = placed.map(one => Boolean(one.holder?.querySelector(':scope > .effect-chip[data-kind="order"]')));
+  return { shifts, touching: plaquesTouching(plaques, apart, 0).some(([i, j]) => order[i] || order[j]) };
 }
 
 // A docked tag is centred on its figure on one line (#1390); a figure near the field's edge would carry it across, so

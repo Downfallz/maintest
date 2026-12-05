@@ -66,8 +66,8 @@ the forms gained the field guide's widths (#967). The limits do not move.
 
 **Raised to 1,900,544 bytes (1,856 KiB), 2026-12-05.** Main measured 1,834,964 bytes (520,939 gzip) at `714a4fc`, 44
 under the 1,835,008 limit. Laying out the plaques of the field together, and narrowing an order's places to their disc
-where the row does not fit (#1416, `plaquesApart`, `plaquesTouching`), brings it to 1,836,564 (521,587 gzip), 1,556
-over. The raw limit rises by 64 KiB; the gzip limit (524,288) is unchanged, now 2,701 bytes away. The next battle
+where the row does not fit (#1416, `plaquesApart`, `plaquesTouching`), brings it to 1,836,666 (521,617 gzip), 1,658
+over. The raw limit rises by 64 KiB; the gzip limit (524,288) is unchanged, now 2,671 bytes away. The next battle
 feature that crosses the gzip limit is a reason to look for weight to take out before raising it.
 
 | Surface | Current coverage | Release limitation |

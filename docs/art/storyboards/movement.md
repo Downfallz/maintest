@@ -862,18 +862,19 @@ The numbers:
   - The 2 px are between the chips themselves. The boxes `keepPlaquesInside` reads are already a pixel wider on each
     side, for the offsets' rounding, so the same gap reads as 0 px between boxes that do not touch: `plaquesApart` and
     `plaquesTouching` are called with a margin of 0.
-  - Whole pixels: a plaque's move across (inside, off a caption, apart) is rounded to the nearest, as today; a plaque
-    moved apart rounds away from its neighbour (up when it moved right, down when it moved left). Two halves rounded
-    never close the 2 px to 1.
+  - Whole pixels: a plaque's move inside and off a caption is rounded to the nearest before the move apart, so the
+    plaques part from the places they are drawn at; a plaque moved apart then rounds away from its neighbour (up when
+    it moved right, down when it moved left). A plaque pushed by both neighbours may still lose under a pixel towards
+    one of them.
   - The caption clearance above is not undone: a move apart is small (14 px at most on the cases measured). The order
     spec reads every place against every caption part after it.
 - **The disc alone, only when needed** (the owner's choice, #1416): an order's place keeps its word (`5 Precision`)
   wherever the row fits. Where it does not, and only there, every order's place shows its numbered disc alone, coloured
-  by its tempo (gold for Instinct, blue for Precision); the word stays in the card under the field and in what a
-  screen reader hears.
-  - `keepPlaquesInside` clears `data-places` on `#actor-layer` and lays the plaques out with their words. If an order
-    is shown and two places still lie on each other once moved apart, it sets `#actor-layer[data-places="disc"]` and
-    lays them out again. Under that attribute an order chip's `.chip-label` is `display: none` and its padding 3 px on
+  by its tempo (gold for Instinct, blue for Precision); the word stays in the card under the field and in the order
+  strip. The plaques are hidden from a screen reader (`aria-hidden`), which reads the card and the strip.
+  - `keepPlaquesInside` clears `data-places` on `#actor-layer` and lays the plaques out with their words. If two
+    plaques, one of them an order's place, still lie on each other once moved apart, it sets
+    `#actor-layer[data-places="disc"]` and lays them out again. Under that attribute an order chip's `.chip-label` is `display: none` and its padding 3 px on
     every side (`table/battle.css`): a disc of about 30 px.
   - The attribute is cleared on the next layout and once the order is read: a turnover's plaques never lose a word.
   - Why the disc and not two heights or shorter words: the number is the order, the colour the tempo, and both are
@@ -1011,7 +1012,7 @@ A sheet cannot show when the place was set within a frame; the spec reads the ch
   (**Numbers**, "The disc alone, only when needed"). A person may still prefer two heights on the short field; the
   disc keeps one height and every number over its creature.
 - The disc alone drops the tempo's word from the field: its colour says it there, and the card under the field and a
-  screen reader say it in words. A player who does not yet know the two colours reads the card.
+  order strip say it in words. A player who does not yet know the two colours reads the card.
 - A move apart may still bring a plaque within 2 px of a caption: the rule does not take the captions as bounds. The
   order spec now reads every place against every caption part after the move, at its four sizes, and none comes
   near; a turnover's plaques do not move apart on any size measured. If a film shows one, the rule takes the captions

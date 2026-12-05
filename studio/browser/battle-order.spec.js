@@ -506,8 +506,8 @@ for (const [width, height] of [[568, 320], [844, 390], [320, 568], [390, 520]]) 
   expect(read.h.state.errors).toEqual([]);
 });
 // The owner's choice (#1416): a row too wide for the field, whatever the font, shows each place's disc alone, apart; its
-// tempo stays in the card and in the words a screen reader hears. Widened here by a style, so the test does not hang on
-// the runner's font.
+// tempo stays in the card and in the order strip (the plaques are hidden from a screen reader). Widened here by a
+// style, so the test does not hang on the runner's font.
 test('an order\'s places too wide for the row show their disc alone at 568 by 320', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'one size');
   const read = await readOrder(page, 568, 320, '#actor-layer .effect-chip[data-kind="order"] .chip-label { letter-spacing: 3px; }');
@@ -515,7 +515,6 @@ test('an order\'s places too wide for the row show their disc alone at 568 by 32
   await expect(page.locator('#actor-layer .effect-chip[data-kind="order"] .chip-label')).toHaveCount(6);
   for (const label of await page.locator('#actor-layer .effect-chip[data-kind="order"] .chip-label').all()) await expect(label).toBeHidden();
   await expect(page.locator('[data-creature="3"] .effect-chip[data-kind="order"] .order-number')).toHaveText('5');
-  await expect(page.locator('[data-creature="3"] .effect-chip[data-kind="order"] .unseen')).toHaveText('Turn 5 · Precision');
   await expect(page.locator('#reading-detail')).toContainText('Precision');
   placesApart({ ...read, places: await readPlaces(page) });
   await page.screenshot({ path: info.outputPath('order-places-disc.jpg'), type: 'jpeg', quality: 85 });
