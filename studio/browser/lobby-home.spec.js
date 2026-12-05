@@ -2482,3 +2482,30 @@ test('a session revoked from another device reads signed in for one load, and th
   await expect(page.locator('html')).not.toHaveAttribute('data-session');
   expect(state.errors).toEqual([]);
 });
+
+test('a tab the host just signed out on another page says goodbye from the first paint, and the plate arrives in its held room (G2)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  // account.js marks the tab once the host confirmed the sign out, then the page it was on goes to the lobby.
+  await page.addInitScript(() => { if (!sessionStorage.getItem('test.loaded')) { sessionStorage.setItem('test.loaded', '1'); sessionStorage.setItem('downfall.signedOut', '1'); } });
+  const modules = heldOpen(), me = heldOpen();
+  const state = await home(page, { account: null, mode: 'google', mark: 'out', holdLobby: modules.held, holdMe: me.held });
+
+  await expect(page.getByRole('heading', { name: 'See you soon.' })).toBeVisible();
+  await expect(page.locator('#sign-in-panel')).toHaveAttribute('data-door', 'left');
+  await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toBeHidden();
+  const heading = await page.locator('#sign-in-heading').boundingBox(), ways = await page.locator('#sign-in-ways').boundingBox();
+
+  modules.release();
+  me.release();
+  await expect(page.locator('#sign-in-art')).toHaveAttribute('data-pictures', 'predator-at-rest');
+  // The goodbye's plate is the one painting asked: the plain door's are never placed.
+  expect(state.requested).not.toContain('/api/lobby/invitations');
+  expect(await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => /eclipse|revenant/.test(entry.name)).length)).toBe(0);
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'See you soon.' })).toBeVisible();
+  expect(await page.locator('#sign-in-heading').boundingBox()).toEqual(heading);
+  expect(await page.locator('#sign-in-ways').boundingBox()).toEqual(ways);
+  // The goodbye is said once: the tab's mark is taken.
+  expect(await page.evaluate(() => sessionStorage.getItem('downfall.signedOut'))).toBeNull();
+  expect(state.errors).toEqual([]);
+});

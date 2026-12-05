@@ -45,6 +45,13 @@ name in the walk. A guest's state is the host's: the page reads `guest` on `/api
 from its name. Where a guest's words name what they keep, they say "tutorials" and "settings", which the host keeps
 (ADR 0207), and nothing else.
 
+G2 of [the slow-network plan](../../tabletop/slow-network-invitation-plan.md) rewrote the sign-in panel's **States**,
+**Cost** and **Left** for a first paint the host's mark decides (ADR 0209). It was filmed with
+`node scripts/ux/journey.mjs doors --out <folder>` and `node scripts/ux/journey.mjs --paint --out <folder>`, before on
+`714a4fc` (with only the paint runs' new reading of the panel) and after on G2's branch, the same machine and
+session. The walk films settled screens: the first paint itself is held by the "(G2)" tests of
+`studio/browser/lobby-home.spec.js`, which keep the page's modules and the host's answer back.
+
 What holds for every screen of the journey:
 
 - The identity is settled: slate, bone and soot, gold for the one action, the cut corner on the filled action and
@@ -588,8 +595,9 @@ two the same, word for word: the invited friend is not told they are invited. To
 
 - **Order**: the eyebrow, the title, the line on the game, the line on the account, the button; on the plain door
   then Play the first tutorial and its line. Privacy policy last.
-- **Budget**: 55 words on the plain door from UX15, the developer's sheet counting 41 today (37 on the public
-  host); 45 on the invited door, today 35. UX15 adds 14 words to the plain door, under the ways in:
+- **Budget**: 55 words on the plain door from UX15, the developer's sheet counting 55 (51 on the public host); 45
+  on the invited door, the developer's sheet counting 48 (44 on the public host). UX15 added 14 words to the plain
+  door, under the ways in:
 
 ```text
 [Play the first tutorial]
@@ -626,7 +634,7 @@ invited to a battle.", or "to a 2v2 battle." when the format is known. When the 
 reads "This invitation can no longer be used." and the account line "Sign in to play." A link to the visitor's
 own seat is the plain door. The line on the game counts the format's creatures. The eyebrow "Player lobby" goes:
 the visitor is not in a lobby yet. The walk films the developer's form, which has four more words than Google's
-button. On the sheet the panel counts 41 words plain and 48 invited. On the public host it counts 37 and 44.
+button. On G2's sheets the panel counts 55 words plain and 48 invited. On the public host it counts 51 and 44.
 
 ### Pictures
 
@@ -662,10 +670,13 @@ paint runs' `panel`, the moment `#sign-in-panel` is first seen ([the plan](../..
 
 - **First paint**: what the host's mark on the page says (`<html data-session>`, ADR 0209), before any script.
   Marked `out`: the panel, with its words and its room, and the footer under it. The plain door is the HTML
-  itself, Play the first tutorial included; the invited door and the lesson door are written from the address by
-  the small script right after the panel: "Invitation", "You are invited to a battle.", the account line, the
-  title's room for the longest name, no lesson; under 1280 px the duel's room, 16:9 and never taller than half the
-  screen. One way in's room is held, 44 px. The paintings follow the words, asked as soon as `door.js` runs, not
+  itself, Play the first tutorial included; the invited door, the goodbye and the lesson door are written by the
+  small script right after the panel, from the address and the tab. Invited: "Invitation", "You are invited to a
+  battle.", the account line, the title's room for the longest name, no lesson; under 1280 px the duel's room, 16:9
+  and never taller than half the screen. A tab the host just signed out on another page, which then goes to the
+  lobby (the tab's `downfall.signedOut`, written once the host confirmed): the goodbye's words, no lesson, and the
+  Predator at rest's room as the duel's; `door.js` asks that plate alone and takes the tab's mark once the host
+  answers. One way in's room is held, 44 px. The paintings follow the words, asked as soon as `door.js` runs, not
   after `/api/me`. Marked `in`, or not marked (a host without accounts): the header alone, as before G2, the panel
   `hidden` until `/api/me` answers, so a signed-in player never sees a sign-in flash (the owner's question 2). A
   guest's session reads `in`: its keep panel waits for `/api/me` too. Before G2 the header stood alone on every
@@ -763,6 +774,10 @@ the slow profile (390 by 844, 1.6 Mbit/s, 150 ms, the processor 4 times slower),
   the page, which the owner declined for the inviter (question 3). No content security policy forbids it today;
   one added later must allow this script, by its hash. Its words are a second copy of `door.js`'s, which draws
   them again and owns them: `door.test.js` holds the two equal, and a change of the door's words goes in both.
+- G2, a choice the owner may refuse: in the first paint, until `door.js` runs, Play the first tutorial is drawn but
+  not yet bound, and the held way in is an empty room. A press then does nothing: at most the time the modules
+  take, about 1.2 s on the slow profile (the panel at 917 ms, the ground, asked by `door.js`, at 2188 ms). Drawing
+  it `aria-disabled` until `door.js` binds it would say so, at the cost of a change of look on every load.
 - G2 holds one way in's room, 44 px. A host listing two or three ways in still grows the row when `/api/me`
   answers, moving the privacy link and the footer under it; holding their room needs the host to say in the page
   how many ways it offers, which this stage does not. The developer's form, on the host the walk and the paint

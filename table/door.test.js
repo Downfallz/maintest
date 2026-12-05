@@ -169,8 +169,9 @@ function pageAsWritten() {
     });
   }
   // The rest the door touches (the name window's line, the developer's form) is not in the first paint.
-  const other = () => ({ textContent: '', hidden: true, dataset: {}, classList: { toggle() {} }, after() {}, before() {} });
-  return { getElementById: id => made.get(id) ?? made.set(id, other()).get(id), documentElement: { dataset: {} } };
+  // The paintings are not words: their place is left out.
+  const other = () => ({ textContent: '', hidden: true, dataset: {}, classList: { toggle() {} }, after() {}, before() {}, focus() {} });
+  return { getElementById: id => (id === 'sign-in-art' ? null : made.get(id) ?? made.set(id, other()).get(id)), documentElement: { dataset: {} } };
 }
 
 function drawnBy(doc) {
@@ -184,11 +185,20 @@ function drawnBy(doc) {
 test('the first paint shows the door the address asks for, in the words door.js draws once it runs (G2)', async () => {
   const { mountDoor } = await import('./door.js');
   const first = /<script>([\s\S]*?)<\/script>/.exec(PAGE)[1];
-  for (const search of ['', '?next=%2F%3Fplayer2%3Dabc', '?next=%2Fplay%3Fplayer1%3Da', '?try=lesson', '?next=%2Fbattle%3Ftable%3Dt1', '?next=%2Fj%2FK7F2Q9XM']) {
-    const written = pageAsWritten();
-    new Function('location', 'document', first)({ search }, written);
-    const drawn = pageAsWritten();
-    mountDoor(drawn, { search, ask: () => new Promise(() => {}), session: null });
-    assert.deepEqual(drawnBy(written), drawnBy(drawn), search || 'a plain visit');
+  const searches = ['', '?next=%2F%3Fplayer2%3Dabc', '?next=%2Fplay%3Fplayer1%3Da', '?try=lesson', '?next=%2Fbattle%3Ftable%3Dt1', '?next=%2Fj%2FK7F2Q9XM'];
+  // Each address, in a tab that just signed out (account.js's mark, which door.js takes once the host says nobody is
+  // signed in) and in one that did not.
+  for (const signedOut of [false, true]) {
+    for (const search of searches) {
+      const tab = () => {
+        const kept = new Map(signedOut ? [['downfall.signedOut', '1']] : []);
+        return { getItem: key => kept.get(key) ?? null, removeItem: key => kept.delete(key), setItem: (key, value) => kept.set(key, value) };
+      };
+      const written = pageAsWritten();
+      new Function('location', 'document', 'sessionStorage', first)({ search }, written, tab());
+      const drawn = pageAsWritten();
+      mountDoor(drawn, { search, ask: () => new Promise(() => {}), session: tab() }).signedOut();
+      assert.deepEqual(drawnBy(written), drawnBy(drawn), `${search || 'a plain visit'}${signedOut ? ', just signed out' : ''}`);
+    }
   }
 });

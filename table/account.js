@@ -245,6 +245,11 @@ export function markSignedOut(storage) {
   try { storage?.setItem(SIGNED_OUT, '1'); } catch { /* The plain door then. */ }
 }
 
+/** Whether this tab just signed out, read without forgetting it: the first paint's door before the host has answered (G2). */
+export function signedOutHere(storage) {
+  try { return storage?.getItem(SIGNED_OUT) === '1'; } catch { return false; }
+}
+
 /** Whether this tab just signed out, and forgets it: the goodbye shows once. */
 export function takeSignedOut(storage) {
   try {

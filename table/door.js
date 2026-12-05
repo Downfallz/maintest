@@ -4,7 +4,7 @@
 // the table's page asks before a seat is taken (`/api/lobby/invitations`, ADR 0116), which needs the link's key and
 // no account, spends nothing, and answers a seat kept for a friend as spent to anybody else (ADR 0129).
 import { inviterOf, seatLabel } from './invitation.js';
-import { accountRequest, markedOut, takeSignedOut } from './account.js';
+import { accountRequest, markedOut, signedOutHere, takeSignedOut } from './account.js';
 import { OFFERED_KEY, firstTutorial } from './lobby-tutorials.js';
 import { pictureElement, sceneElement } from './picture.js';
 import { seatsFromLocation } from './session.js';
@@ -175,8 +175,9 @@ export function mountDoor(doc, { search = globalThis.location?.search ?? '', ask
   // The host's page says nobody is signed in (ADR 0209): the paintings are asked now, not after `/api/me` (G2). A mark
   // that was wrong costs them once, on a page whose panel `/api/me` then hides.
   let signedOut = markedOut(doc);
-  // This tab just signed out (account.js marks it once the host confirmed): the goodbye, once.
-  let left = false;
+  // This tab just signed out (account.js marks it once the host confirmed): the goodbye, once. On a page marked signed
+  // out it is the first paint's door already (lobby.html), so its painting is the one asked; the mark is taken later.
+  let left = signedOut && signedOutHere(session);
   // The showcase's Try a tutorial first (UX15): the lesson first. A guest signed in: its keep panel.
   const lesson = lessonAsked(search);
   let guest = false;
