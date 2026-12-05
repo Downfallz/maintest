@@ -202,3 +202,21 @@ test('the first paint shows the door the address asks for, in the words door.js 
     }
   }
 });
+
+// #1439, the owner's choice: until door.js binds Play the first tutorial, the first paint draws it aria-disabled, so a
+// press in that window is said to wait, on the plain door and on the lesson door alike.
+test('the first paint draws Play the first tutorial aria-disabled, and door.js lifts it once it binds the press', async () => {
+  const { mountDoor } = await import('./door.js');
+  const tag = /<button id="guest-start"([^>]*)>/.exec(PAGE);
+  assert.match(tag[1], / aria-disabled="true"/, 'lobby.html draws the button waiting');
+  for (const search of ['', '?try=lesson']) {
+    const doc = pageAsWritten(), start = doc.getElementById('guest-start');
+    const said = new Map([['aria-disabled', 'true']]), order = [];
+    start.setAttribute = (name, value) => said.set(name, value);
+    start.removeAttribute = name => { said.delete(name); order.push(`lift ${name}`); };
+    start.addEventListener = type => order.push(`bind ${type}`);
+    mountDoor(doc, { search, ask: () => new Promise(() => {}), session: null }).signedOut();
+    assert.equal(said.has('aria-disabled'), false, search || 'a plain visit');
+    assert.deepEqual(order.slice(0, 2), ['bind click', 'lift aria-disabled'], 'lifted only once the press is bound');
+  }
+});

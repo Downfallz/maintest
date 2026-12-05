@@ -260,6 +260,9 @@ export function mountDoor(doc, { search = globalThis.location?.search ?? '', ask
       if (!leaving) { start.disabled = false; start.textContent = words; start.removeAttribute('aria-busy'); }
     }
   });
+  // The first paint draws the button waiting (lobby.html, #1439): a press before this module ran did nothing. It is
+  // bound now, so it no longer waits.
+  start?.removeAttribute('aria-disabled');
   // A page brought back from the back-forward cache gives the button back.
   globalThis.addEventListener?.('pageshow', event => { if (event.persisted && start) { start.disabled = false; start.textContent = startWords; start.removeAttribute('aria-busy'); } });
 
