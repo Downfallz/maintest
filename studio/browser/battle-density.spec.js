@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { fitsBattlefield, fitsViewport } from './fit.js';
-import { placements, drawnPart } from '../../table/battle-layout.js';
+import { placements } from '../../table/battle-layout.js';
 
 test.use({ deviceScaleFactor: 3, reducedMotion: 'reduce' });
 
@@ -334,19 +334,6 @@ test('on the short field a tablet\'s docked sheet leaves, a back row\'s long nam
   const apart = (a, b) => a.right <= b.left + .5 || b.right <= a.left + .5 || a.bottom <= b.top + .5 || b.bottom <= a.top + .5;
   for (const [back, flanks] of [['3', [[homes[1], '2'], [homes[0], '1']]], ['6', [[homes[4], '5'], [homes[3], '4']]]]) {
     for (const [flank, id] of flanks) expect(apart(names[back], figure(flank, id)), `creature ${back}'s name off the figure in front of it`).toBe(true);
-  }
-  // #1435: what the plaques and crests clear is the name as drawn, as the page reckons it (`captionParts`): the cut name's
-  // words inside its own box, never the whole text's width, which ran past the name onto the figures either side.
-  const reckoned = await page.locator('#actor-layer .creature').evaluateAll(nodes => Object.fromEntries(nodes.map(node => {
-    const name = node.querySelector('.caption > .creature-name'), range = document.createRange(); range.selectNodeContents(name);
-    const box = value => ({ left: value.left, top: value.top, right: value.right, bottom: value.bottom });
-    return [node.dataset.creature, { words: box(range.getBoundingClientRect()), block: box(name.getBoundingClientRect()), cuts: getComputedStyle(name).overflowX !== 'visible' }];
-  })));
-  for (const id of ['3', '6']) {
-    const { words, block, cuts } = reckoned[id], drawn = drawnPart(words, block, cuts);
-    expect(words.right - words.left, `creature ${id}'s whole text is wider than its name's box`).toBeGreaterThan(block.right - block.left + 1);
-    expect(drawn, `creature ${id}'s name reckoned as drawn`).toEqual({ ...names[id] });
-    expect(drawn.left >= block.left - .5 && drawn.right <= block.right + .5, `creature ${id}'s reckoned name inside its box`).toBe(true);
   }
   // Cut on the screen, whole for a screen reader: the name's words are the creature's (two of one name carry their number).
   for (const id of ['3', '6']) await expect(page.locator(`[data-creature="${id}"] .creature-name`)).toHaveText(`${long} · ${id}`);

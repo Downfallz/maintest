@@ -167,6 +167,25 @@ test('on a short field the order\'s places stand apart and leave the back row\'s
   await page.screenshot({ path: info.outputPath('order-places-568x320.png') });
   expect(h.state.errors).toEqual([]);
 });
+// #1435: a back row's long name is cut to its room with an ellipsis, but its words' range spans the whole text. Reckoned
+// at that width it reached over the front's disc, which then moved off words that are not drawn. Read from the page: the
+// front's places keep where they stand (no `--inside`, no `--clear`), and the back row's name is cut.
+test('on a short field a back row\'s cut name moves no place off the words it does not draw', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'The size is set here: one project reads it.');
+  await page.setViewportSize({ width: 568, height: 320 });
+  const long = id => ({ ...creature(id), name: 'Gloom Stalker of the Deep Rift' });
+  const named = { ...board, allies: [creature(1), creature(2), long(3)], enemies: [creature(4), creature(5), long(6)] };
+  const h = await mount(page, { board: { ...named, subPhase: 'Speed', timeline: [] }, feed: [] });
+  await h.publish({ board: { ...named, subPhase: 'IntentSelection' }, waitingFor: 'Intent', waitingAsked: 21, options: {}, feed: [reveal(11)] });
+  await expect(page.locator('#actor-layer .effect-chip[data-kind="order"]')).toHaveCount(6); await page.clock.runFor(400);
+  for (const id of ['3', '6']) expect(await page.locator(`[data-creature="${id}"] .creature-name`).evaluate(node => node.scrollWidth > node.clientWidth), `creature ${id}'s name cut`).toBe(true);
+  for (const id of ['1', '4']) {
+    const moved = await page.locator(`[data-creature="${id}"] > .creature-effect`).evaluate(node => [node.style.getPropertyValue('--inside'), node.style.getPropertyValue('--clear')].join(''));
+    expect(moved, `creature ${id}'s place not moved`).toBe('');
+  }
+  await page.screenshot({ path: info.outputPath('order-places-long-names-568x320.png') });
+  expect(h.state.errors).toEqual([]);
+});
 test('a fresh reveal waits until tie ordering ends, opens once and never acknowledges the next question', async ({ page }, info) => {
   const h = await mount(page, { board: { ...board, subPhase: 'Speed', timeline: [] }, feed: [] });
   await h.publish({ board: { ...board, subPhase: 'TurnOrderResolution' }, feed: [reveal(11)] });

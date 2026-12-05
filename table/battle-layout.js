@@ -225,21 +225,29 @@ export function drawnPart(words, block, cuts) {
 // head, not over it, where three columns leave the figure some 17 px between its head and its name. Down, its middle at
 // the head's height (`figure.head`), never above the field's top. Across, 2 px past its own hit box (`figure.left`,
 // `figure.right`) on the side it faces (`facing`, 1 right, -1 left), if the disc and 2 px either side fit before any
-// other hit box or plaque (`others`) at its height; else the other side (docs/art/storyboards/movement.md, "The
-// formation on a short field"). The move, `{ dx, dy }`.
+// other hit box or plaque (`others`) at its height, 4 px inside the field (`field`); else the other side; with neither
+// clear, the side with more room, kept inside the field (docs/art/storyboards/movement.md, "The formation on a short
+// field"). The move, `{ dx, dy }`.
 /**
  * @param {{ left: number, top: number, right: number, bottom: number }} disc
  * @param {{ left: number, right: number, head: number }} figure
  * @param {number} facing
  * @param {{ left: number, top: number, right: number, bottom: number }[]} others
- * @param {{ top: number }} field
+ * @param {{ left: number, top: number, right: number }} field
  */
 export function besideHead(disc, figure, facing, others, field, margin = 2) {
   const width = disc.right - disc.left, height = disc.bottom - disc.top;
   const top = Math.max(field.top, figure.head - height / 2), bottom = top + height;
+  const level = others.filter(other => other.top < bottom && other.bottom > top);
   const at = side => side > 0 ? figure.right + margin : figure.left - margin - width;
-  const fits = left => !others.some(other => other.top < bottom && other.bottom > top && other.left < left + width + margin && other.right > left - margin);
-  const left = fits(at(facing)) ? at(facing) : at(-facing);
+  const fits = left => left >= field.left + 4 && left + width <= field.right - 4
+    && !level.some(other => other.left < left + width + margin && other.right > left - margin);
+  // The room on a side: from the figure's edge to the nearest box at the disc's height on that side, or the field's edge.
+  const room = side => side > 0
+    ? Math.min(field.right - 4, ...level.filter(other => other.left >= figure.right).map(other => other.left)) - figure.right
+    : figure.left - Math.max(field.left + 4, ...level.filter(other => other.right <= figure.left).map(other => other.right));
+  const side = fits(at(facing)) ? facing : fits(at(-facing)) ? -facing : room(facing) >= room(-facing) ? facing : -facing;
+  const left = Math.min(Math.max(at(side), field.left + 4), field.right - 4 - width);
   return { dx: left - disc.left, dy: top - disc.top };
 }
 

@@ -853,7 +853,7 @@ function effectChips(node: HTMLElement, chips: EffectChip[]) {
 // What a creature's caption draws, part by part: its name, its badges, its health, its stats, each the box of its words
 // or marks. A name or a row of badges is a block as wide as the creature's column, its words centred in it, and one box
 // around the whole caption would claim its empty corners; what only a reader hears (`.unseen`) draws nothing. A name cut
-// to its room draws only inside its own box: its words' range spans the whole text (#1435).
+// to its room (any part that hides its overflow) draws only inside its own box: its words' range spans the whole text (#1435).
 function captionParts(node: HTMLElement) {
   // A health track draws its bar, not words: its own box.
   return [...node.querySelectorAll<HTMLElement>('.caption > :not(.unseen)')].map(part => part.matches('.health-track') ? part.getBoundingClientRect() : drawnWords(part))
@@ -888,17 +888,19 @@ function keepPlaquesInside() {
     // Offsets are whole pixels: a pixel each side covers their rounding, across and down (#1366: a plaque 1.2 px off a
     // name where 2 were asked, one run in four).
     const others = creatures.filter(other => other !== node).flatMap(other => captions.get(other) ?? []);
-    // A back row's order place on a short field stands beside its head, clear of the other figures and their places (#1430).
-    if (node.dataset.beside === 'head' && chips.length === 1 && chips[0].dataset.kind === 'order') {
-      const own = node.getBoundingClientRect(), head = own.top + (Number.parseFloat(node.style.getPropertyValue('--head')) || 0);
-      const facing = (own.left + own.right) / 2 < (field.left + field.right) / 2 ? 1 : -1;
-      const near = creatures.filter(other => other !== node).flatMap(other => [other.getBoundingClientRect(), ...plaqueBoxes(other)]);
-      const { dx, dy } = besideHead({ left, top, right, bottom }, { left: own.left, right: own.right, head }, facing, near, field);
-      return { holder, shift: dx, clear: dy };
-    }
-    const shift = insideShift(left - 1, right + 1, field.left, field.right);
     const mine = captions.get(node) ?? [];
     const own = mine.length ? Math.min(...mine.map(part => part.top)) : Number.POSITIVE_INFINITY;
+    // A back row's order place on a short field stands beside its head, clear of the other figures and their places
+    // (#1430); then, as every plaque, off every caption, a stats row that spills past its button included.
+    if (node.dataset.beside === 'head' && chips.length === 1 && chips[0].dataset.kind === 'order') {
+      const figure = node.getBoundingClientRect(), head = figure.top + (Number.parseFloat(node.style.getPropertyValue('--head')) || 0);
+      const facing = (figure.left + figure.right) / 2 < (field.left + field.right) / 2 ? 1 : -1;
+      const near = creatures.filter(other => other !== node).flatMap(other => [other.getBoundingClientRect(), ...plaqueBoxes(other)]);
+      const beside = besideHead({ left, top, right, bottom }, { left: figure.left, right: figure.right, head }, facing, near, field);
+      const { dx, dy } = plaqueClearance({ left: left + beside.dx - 1, right: right + beside.dx + 1, top: top + beside.dy - 1, bottom: bottom + beside.dy + 1 }, others, own, field);
+      return { holder, shift: beside.dx + dx, clear: beside.dy + dy };
+    }
+    const shift = insideShift(left - 1, right + 1, field.left, field.right);
     const { dx, dy } = plaqueClearance({ left: left + shift - 1, right: right + shift + 1, top: top - 1, bottom: bottom + 1 }, others, own, field);
     return { holder, shift: shift + dx, clear: dy };
   });

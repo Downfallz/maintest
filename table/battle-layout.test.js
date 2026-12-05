@@ -417,4 +417,11 @@ test('a back row\'s disc stands beside its head on the side it faces, or the oth
   assert.deepEqual(besideHead(disc, own, 1, [near, flank], field), { dx: 101 - 138, dy: 3 });
   // Never above the field's top.
   assert.equal(besideHead(disc, { ...own, head: 95 }, 1, [front], field).dy, 0);
+  // A neighbour's plaque on the facing side, its figure's box clear: the outer one too.
+  assert.deepEqual(besideHead(disc, own, 1, [{ left: 190, top: 92, right: 216, bottom: 118 }, flank], field), { dx: 101 - 138, dy: 3 });
+  // Neither side clear: the side with more room, kept 4 px inside the field.
+  const tight = { left: 0, top: 90, right: 200 };
+  assert.deepEqual(besideHead(disc, own, 1, [{ ...front, left: 180 }, { ...flank, right: 125 }], tight), { dx: 170 - 138, dy: 3 }, 'more room facing');
+  assert.equal(besideHead({ left: 10, top: 90, right: 36, bottom: 116 }, { left: 8, right: 52, head: 106 }, -1, [], { left: 0, top: 90, right: 568 }).dx + 10, 54,
+    'the facing side would leave the field: the other side');
 });
