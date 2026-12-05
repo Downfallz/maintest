@@ -29,5 +29,9 @@ The table answers at `play.downfallinstinct.com` through Cloudflare's proxy (ADR
    platform's address then answers Cloudflare alone.
 
 In Cloudflare, keep Rocket Loader and Email Address Obfuscation off (they rewrite the pages and break their ETags,
-ADR 0166) and bypass the cache on `/api/*` and `/.auth/*`. A browser keeps its cookie, saved seats and push
+ADR 0166) and bypass the cache on `/api/*` and `/.auth/*`. Never cache HTML at the edge and never ignore the
+origin's `Cache-Control`: in *Caching*, *Cache Rules*, no rule caches a page, and none sets an Edge Cache TTL. The
+lobby (`/` and `/lobby`) has one copy for players who are signed in and another for everyone else. Cloudflare
+ignores `Vary: Cookie`, so the origin's `private` is the only thing that keeps one player's copy from reaching
+another (ADR 0209). A browser keeps its cookie, saved seats and push
 subscription per origin, so players sign in again on the new address and turn notifications on again.
