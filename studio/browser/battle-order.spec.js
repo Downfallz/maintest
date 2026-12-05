@@ -472,6 +472,8 @@ async function readPlaces(page) {
 async function readOrder(page, width, height, style) {
   await page.setViewportSize({ width, height });
   const h = await mount(page, { board: { ...board, subPhase: 'Speed', timeline: [] }, feed: [] });
+  // Measured in CI's font (#1423): the runner's DejaVu Sans is about 13% wider than a session's Inter.
+  await page.addStyleTag({ content: '#actor-layer, #actor-layer * { font-family: "DejaVu Sans", sans-serif !important; }' });
   if (style) await page.addStyleTag({ content: style });
   await h.publish({ board: { ...board, subPhase: 'IntentSelection' }, waitingFor: null, options: {}, feed: [reveal(11)] });
   await expect(page.locator('#order-continue')).toBeVisible();
@@ -497,8 +499,10 @@ for (const [width, height] of [[568, 320], [844, 390], [320, 568], [390, 520]]) 
   test.skip(info.project.name !== 'desktop', 'the sizes are set one by one');
   const read = await readOrder(page, width, height);
   placesApart(read);
-  // Only where the row cannot fit does a place lose its word: elsewhere every place says its tempo.
-  if (width !== 568) {
+  // Only where the row cannot fit does a place lose its word: at 568 in DejaVu Sans six places do not, elsewhere every
+  // place says its tempo.
+  if (width === 568) await expect(page.locator('#actor-layer')).toHaveAttribute('data-places', 'disc');
+  else {
     await expect(page.locator('#actor-layer')).not.toHaveAttribute('data-places', /./);
     await expect(page.locator('#actor-layer .effect-chip[data-kind="order"] .chip-label')).toHaveText(['Instinct', 'Instinct', 'Precision', 'Instinct', 'Precision', 'Precision']);
   }
