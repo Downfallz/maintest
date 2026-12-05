@@ -896,9 +896,8 @@ function keepPlaquesInside() {
       const figure = node.getBoundingClientRect(), head = figure.top + (Number.parseFloat(node.style.getPropertyValue('--head')) || 0);
       const facing = (figure.left + figure.right) / 2 < (field.left + field.right) / 2 ? 1 : -1;
       const near = creatures.filter(other => other !== node).flatMap(other => [other.getBoundingClientRect(), ...plaqueBoxes(other)]);
-      const beside = besideHead({ left, top, right, bottom }, { left: figure.left, right: figure.right, head }, facing, near, field);
-      const { dx, dy } = plaqueClearance({ left: left + beside.dx - 1, right: right + beside.dx + 1, top: top + beside.dy - 1, bottom: bottom + beside.dy + 1 }, others, own, field);
-      return { holder, shift: beside.dx + dx, clear: beside.dy + dy };
+      const { dx, dy } = besideHead({ left, top, right, bottom }, { left: figure.left, right: figure.right, head }, facing, near, field, others, own);
+      return { holder, shift: dx, clear: dy };
     }
     const shift = insideShift(left - 1, right + 1, field.left, field.right);
     const { dx, dy } = plaqueClearance({ left: left + shift - 1, right: right + shift + 1, top: top - 1, bottom: bottom + 1 }, others, own, field);

@@ -2,3 +2,5 @@
 
 - A spec that "reads the page's reckoning" by recomputing the helper's formula in `evaluate` on the spec's own DOM reads is a tautology: #1435's `drawnWords` clamp in live.ts reverted (cuts forced false) left battle-density, battle-order and battle-playback 568 green. Second time after 0b1a88f: probe the live.ts wiring line, ask for an effect the page writes (`--inside`/`--clear`, `data-crest`) (11be109).
 - A storyboard line "X still runs after" can describe a branch the code returns before: read the early `return` against each such sentence (`plaqueClearance` skipped for the back row's disc, 11be109).
+- Round 2 (547b259): a round-1 finding answered by wiring a call (`plaqueClearance` after `besideHead`) landed as code only; zeroing its dx/dy left battle-order, battle-density and battle-playback desktop 102/102 green. Like #1076: probe each answer's line, not only the one the author wrote a spec for.
+- A browser spec whose only signal is a 1 px `--clear` (the #1435 cut-name spec) is red under the revert but sits one font metric from a vacuous pass: ask for a fixture that makes the whole-text reckoning overshoot by a margin (547b259).

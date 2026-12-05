@@ -424,4 +424,18 @@ test('a back row\'s disc stands beside its head on the side it faces, or the oth
   assert.deepEqual(besideHead(disc, own, 1, [{ ...front, left: 180 }, { ...flank, right: 125 }], tight), { dx: 170 - 138, dy: 3 }, 'more room facing');
   assert.equal(besideHead({ left: 10, top: 90, right: 36, bottom: 116 }, { left: 8, right: 52, head: 106 }, -1, [], { left: 0, top: 90, right: 568 }).dx + 10, 54,
     'the facing side would leave the field: the other side');
+  // A box astride the figure's edge leaves that side no room: with neither side clear, the other one.
+  assert.deepEqual(besideHead(disc, own, 1, [{ left: 170, top: 92, right: 215, bottom: 118 }, { ...flank, right: 110 }], field), { dx: 101 - 138, dy: 3 });
+});
+
+// Once beside its head, the disc keeps off every other creature's caption as any plaque does (`plaqueClearance`): a
+// front's stats that spill past its button to the disc move it aside. A move that would bring it back onto a figure or
+// a plaque it stood clear of is not taken: it keeps beside the head.
+test('a back row\'s disc beside its head keeps off a caption that reaches it, unless that brings it onto a figure', () => {
+  const field = { left: 0, top: 90, right: 568 };
+  const disc = { left: 138, top: 90, right: 164, bottom: 116 }, own = { left: 129, right: 173, head: 106 };
+  const front = { left: 207, top: 40, right: 253, bottom: 250 };
+  assert.deepEqual(besideHead(disc, own, 1, [front], field, [{ left: 200, top: 100, right: 260, bottom: 125 }], 123), { dx: 34, dy: 3 });
+  const nearer = { ...front, left: 205 };
+  assert.deepEqual(besideHead(disc, own, 1, [nearer], field, [{ left: 160, top: 100, right: 176, bottom: 125 }], 123), { dx: 37, dy: 3 });
 });

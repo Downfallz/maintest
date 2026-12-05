@@ -173,7 +173,7 @@ test('on a short field the order\'s places stand apart and leave the back row\'s
 test('on a short field a back row\'s cut name moves no place off the words it does not draw', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'The size is set here: one project reads it.');
   await page.setViewportSize({ width: 568, height: 320 });
-  const long = id => ({ ...creature(id), name: 'Gloom Stalker of the Deep Rift' });
+  const long = id => ({ ...creature(id), name: 'Gloom Stalker of the Deep Rift beyond the Ashen Sea' });
   const named = { ...board, allies: [creature(1), creature(2), long(3)], enemies: [creature(4), creature(5), long(6)] };
   const h = await mount(page, { board: { ...named, subPhase: 'Speed', timeline: [] }, feed: [] });
   await h.publish({ board: { ...named, subPhase: 'IntentSelection' }, waitingFor: 'Intent', waitingAsked: 21, options: {}, feed: [reveal(11)] });

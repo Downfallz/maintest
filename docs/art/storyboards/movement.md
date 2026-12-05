@@ -1084,7 +1084,9 @@ The numbers (all *house*, found on a model of the measured boxes above and to be
     creature (37 px) than the front (42).
   - No two order discs then lie within 2 px of each other: the nearest, the back's and the front's of a side, are
     16 px apart across. The clearance of captions (`plaqueClearance`) still runs on the disc once it stands beside the
-    head: a caption part that spills past its button (the stats) moves it, as it would any plaque.
+    head: a caption part that spills past its button (the stats) moves it, as it would any plaque, unless that move
+    brings it onto a hit box or a plaque it stood clear of; then it keeps beside the head (`besideHead`, its unit
+    tests). The room on a side ends at any box that reaches past the figure's edge, one astride it included.
   - Every other screen and every other plaque keep their rules: a turnover's chip on a short field is unchanged, and
     an order's place on a field taller than 164 px or upright keeps its word.
 
@@ -1142,7 +1144,8 @@ What each picture shows, 400 ms after the plaques appear:
   - on the sheet, the back row's figure seen from its head to its name, nothing on it, its disc beside its head.
 - `studio/browser/battle-order.spec.js`, "on a short field a back row's cut name moves no place off the words it does
   not draw" (#1435): at 568 by 320 with two long back names, cut, the front's discs carry no `--inside` and no
-  `--clear`. It reads what the page writes; it fails when the cut part is reckoned at its whole text.
+  `--clear`. It reads what the page writes; it fails when the cut part is reckoned at its whole text: the name's
+  whole text (about 350 px) then crosses the front's disc, which comes down as far as it may, 1 px to its own name.
 - At `upkeep`, no dark band under the painting: the scene's painting reaches the field's foot (fixed in the same change).
 - 844 by 390, 390 by 844, 320 by 568 and 390 by 520: the pictures of [a turnover's plaques](#a-turnovers-plaques)
   unchanged.
@@ -1181,6 +1184,8 @@ A sheet cannot show the frame the places were set in; the spec reads the boxes, 
 - A landscape field under 568 px wide, or with a floor under 99 (a field under 143 px), is not held: the columns touch,
   or the band is shorter than an order's plaque. None is known on a phone held sideways; a docked sheet never stands
   with the plaques.
+- The outer side at a field 164 px tall (the short field's limit) is reckoned, not filmed: no spec runs that size, and
+  `besideHead`'s unit tests hold the choice of side on boxes, not on the page.
 - 640 by 360, 667 by 375 and 740 by 360 (floors about 130 to 155) keep today's formation; the model says the short
   formation would clear them too. Film them before raising the threshold.
 - The craft book has no entry for where a formation stands or how tall a caption is: they are the page's layout, not a
