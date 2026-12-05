@@ -115,6 +115,52 @@ test('a game the lobby opened names itself in the first frame, until its board a
   expect(await page.evaluate(() => sessionStorage.getItem('downfall.arena.arrival.v1'))).toBeNull();
 });
 
+test('the loading card names the seat from the first paint, then who it plays with, until the board stands (G3)', async ({ page }) => {
+  // The invited friend's way in: the address carries the seat, the host's answers are held to read each step.
+  const tableSeats = [{ seat: 'player1', kind: 'person', name: 'bastien' }, { seat: 'player2', kind: 'person', name: 'Walker' }];
+  const gates = { resume: null, seat: null }, open = {};
+  for (const name of Object.keys(gates)) gates[name] = new Promise(resolve => { open[name] = resolve; });
+  const state = { second: view('player2') };
+  await page.route('**/api/**', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/lobby/resume') { await gates.resume; return route.fulfill({ json: { tables: [{ table: { id: 'table-a', format: '3v3', seats: tableSeats }, seats: [{ seat: 'player2', token: 'second' }] }] } }); }
+    if (url.pathname === '/api/lobby/invitations') return route.fulfill({ json: { invitations: [{ token: 'second', kind: 'seat', seat: 'player2' }] } });
+    if (url.pathname === '/api/catalogue') return route.fulfill({ json: { cards: [{ id: 'spell:host:v1', name: 'Host spell name' }], packages: [...packages.values()] } });
+    if (url.pathname.endsWith('/events')) return route.fulfill({ status: 200, contentType: 'text/event-stream', body: 'event: ready\ndata: 0\n\n' });
+    if (url.pathname === '/api/seat/player2') { await gates.seat; return route.fulfill({ json: state.second }); }
+    return route.fulfill({ json: {} });
+  });
+  // The page's own HTML, before any module runs: the card is there with the seat the address names.
+  await page.route('**/battle-build/**', route => new Promise(() => {}));
+  await page.goto('/table/battle.html?player2=second&table=table-a', { waitUntil: 'commit' });
+  await expect(page.locator('#loading')).toBeVisible();
+  await expect(page.locator('#load-title')).toHaveText('Opening your battle');
+  await expect(page.locator('#load-detail')).toHaveText('You play Player 2.');
+  // Then with the bundle, while the host has not answered: the same words.
+  await page.unroute('**/battle-build/**');
+  await page.reload();
+  await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('#loading')).toBeVisible();
+  await expect(page.locator('#load-detail')).toHaveText('You play Player 2.');
+  // The host names the table: the other player is named while the board is on its way.
+  open.resume();
+  await expect(page.locator('#load-title')).toHaveText('Opening your battle with bastien');
+  await expect(page.locator('#load-detail')).toHaveText('You play Player 2.');
+  await expect(page.locator('#loading')).toBeVisible();
+  // The board stands: the card leaves.
+  open.seat();
+  await expect(page.locator('#battle')).toHaveAttribute('data-connection', 'live');
+  await expect(page.locator('#loading')).toBeHidden();
+  // Back to the tab, the board asked again and held: the battle is not opening, so the card stays away.
+  gates.seat = new Promise(resolve => { open.seat = resolve; });
+  const visibility = hidden => page.evaluate(value => { Object.defineProperty(document, 'hidden', { configurable: true, value }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
+  await visibility(true); await visibility(false);
+  await expect(page.locator('#connection')).toHaveText('Connecting…');
+  await expect(page.locator('#loading')).toBeHidden();
+  open.seat();
+  await expect(page.locator('#battle')).toHaveAttribute('data-connection', 'live');
+});
+
 test('the board is drawn from the chosen seat: its side, its round, its cursor', async ({ page }) => {
   await mount(page); await choose(page, 2);
   await expect(page.locator('.creature')).toHaveCount(6);

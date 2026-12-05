@@ -51,6 +51,7 @@ import { createLiveConnection } from '../../table/battle-live.js';
 import { signInPath } from '../../table/account.js';
 import { arrivalFor, readArrival } from '../../table/arrival.js';
 import { seatLabel } from '../../table/invitation.js';
+import { PRACTICE_WORDS, firstWords, loadingWords } from '../../table/battle-loading.js';
 import { phaseLabel, stepLabel, tempoLabel } from '../../table/terms.js';
 import { catchPageErrors, createPageErrors, mountFeedback } from '../../table/feedback-sheet.js';
 
@@ -69,6 +70,13 @@ interface View { board: object; over: boolean; waiting: unknown; waitingFor: str
   seen?: { sequence: number; at: string } | null; lastMoveAt?: string | null; feed?: unknown[] }
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const text = (id: string, value: string) => { if ($(id).textContent !== value) $(id).textContent = value; };
+// The loading card's words while the board is on its way (G3): a practice says it is one; a seat names itself and,
+// once the host described its table, the other players.
+// Once a board has stood on this page, the battle is open: a return to the tab or from the back/forward cache asks it
+// again behind no card, as it always has (G3's review).
+let boardStood = false;
+const heldAt = (table: string): string[] => heldSeats.filter(one => one.table.id === table).map(one => one.seat);
+const opening = (words: { title: string; detail: string }) => { text('load-title', words.title); text('load-detail', words.detail); };
 // The small word under the round's number (docs/art/journeys/match.md, `second-round`): plain while it names a
 // phase. At a round's start or end, and beside a countdown, it holds two forms, the short one a phone shows and the
 // plan's words a wide screen shows (battle.css picks); the short one is followed by what a screen reader hears.
@@ -348,8 +356,12 @@ function status(state: string, detail?: string) {
     text('access-link', state === 'signin' ? 'Sign in' : 'Lobby');
     $('retry').hidden = false;
   } else if (!view) {
-    text('load-title', state === 'stale' ? 'Waiting for the connection' : 'Opening your board');
-    text('load-detail', 'The game is verifying this seat and loading its current board.');
+    // A recording has no seat to name: it keeps the words it had.
+    let words = loadingWords({ seat: selected?.seat ?? null, held: selected ? heldAt(selected.table.id) : [], table: selected?.table ?? null });
+    if (replayOf(location.search)) words = { title: 'Opening your board', detail: 'The game is verifying this seat and loading its current board.' };
+    else if (practiceOf(location.search)) words = PRACTICE_WORDS;
+    // The link lost before the board: the card says so over the seat line, which still holds.
+    opening(state === 'stale' ? { title: 'Waiting for the connection', detail: words.detail } : words);
     $('retry').hidden = state !== 'stale';
   }
   combat.setOnline(state === 'live'); planning.setOnline(state === 'live');
@@ -686,7 +698,7 @@ function render() {
   else if (arriving) instruction = 'Opening the game…';
   text('instruction', instruction);
   $('instruction').hidden = Boolean(action.error || planning.model().error || replay.error);
-  if (view && ready && !rendererFailed) $('loading').hidden = true;
+  if (view && ready && !rendererFailed) { $('loading').hidden = true; boardStood = true; }
   // What this seat has been shown so far, kept for the next time the page opens on it.
   // A turn order not yet read holds the mark below it, so a seat that leaves before Continue is shown it on return.
   const unreadOrder = orderReveal.model().unread;
@@ -999,7 +1011,9 @@ function choose(choice: Choice) {
   selected = choice;
   // A muted player is not offered Report or suggest (#717): the host is asked again for the seat now on screen.
   void feedbackUI.ask();
-  $('loading').hidden = true;
+  // Opening, the card stays over the field until the board stands (render), naming the seat and who it plays with (G3).
+  $('loading').hidden = boardStood;
+  if (!practiceOf(location.search)) opening(loadingWords({ seat: choice.seat, held: heldAt(choice.table.id), table: choice.table }));
   $('seat-choices').replaceChildren(); $('retry').hidden = true;
   text('perspective', seatName(choice.seat).toUpperCase());
   arriving = readArrival(tabStorage, choice.table.id);
@@ -1021,12 +1035,14 @@ async function discover(autoResume = true) {
   audio.stop();
   if (rendererFailed) return;
   const ticket = ++discovering;
-  $('loading').hidden = true;
+  // The card the first paint showed, from the address (battle.html says the same words before this module runs).
+  const first = firstWords(location.search);
+  $('loading').hidden = first.hidden;
   seenSender?.flush(); seenSender = null; resetRecap();
   connection.stop(); services.reset(); reactions.reset(); upkeep.clear(); history.reset(); orderReveal.reset(); growth.reset(); playback.reset(); combat.reset(); planning.reset(); match.reset(); selected = null; void feedbackUI.ask(); seenGame = null; opponent = { seat: null, ladder: null, friends: null }; drawOpponent(); helpUI.setGame(null); view = null; catalogue = null; render();
   $('retry').hidden = true; $('seat-choices').replaceChildren();
   text('perspective', 'YOUR TEAM'); text('connection', 'Connecting…');
-  text('load-title', 'Opening your battle'); text('load-detail', 'Verifying the seats saved in this browser…');
+  opening(first);
   // The game the lobby opened is named from the first frame, while its seats are verified (UX9).
   arriving = arrivalFor(tabStorage, location.search); render();
   text('access-link', 'Lobby'); $<HTMLAnchorElement>('access-link').href = '/';
@@ -1036,7 +1052,7 @@ async function discover(autoResume = true) {
   text('practice-eyebrow', 'PRACTICE'); text('practice-brief-eyebrow', 'PRACTICE'); $('practice-band').setAttribute('aria-label', 'Practice');
   if (scenario) {
     const fresh = restartPractice; restartPractice = false;
-    text('load-title', 'Opening the practice'); text('load-detail', 'Setting the board at the top of its round…'); $('loading').hidden = false;
+    opening(PRACTICE_WORDS); $('loading').hidden = false;
     try {
       const opened = await openPractice(scenario, request, { fresh });
       if (ticket !== discovering) return;

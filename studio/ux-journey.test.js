@@ -8,6 +8,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { JOURNEYS, SIGHTS, account, attack } from '../scripts/ux/journeys.mjs';
 import { BETWEEN, DESKTOP, SIDEWAYS, VIEWPORTS, blockedLines, contextOptions, ended, listing, parseArguments, settle, walked } from '../scripts/ux/journey.mjs';
 import { differences, measuresLines, parseMeasures } from '../scripts/ux/measures.mjs';
@@ -68,7 +69,8 @@ test('the match films a round\'s end after the second round, and before the wind
 // #1331 made the page lay a cast out again for a resize its dock owed, so the walk no longer holds its requests a
 // network away to cover for it (#1337): what it films is the page answered at once, as on every other screen.
 test('the walk holds none of the page\'s requests a network away', () => {
-  // The paints alone hold a slow phone's network (`SLOW_PHONE`, paint.mjs): they measure a first paint, not a walk.
+  // The paints alone hold a slow phone's network (`slowPhone`, paint.mjs): they measure a first paint, not a walk. The
+  // invited friend's way in (arrival.mjs) takes the same profile from there.
   const scripts = readdirSync(new URL('../scripts/ux/', import.meta.url)).filter(name => name.endsWith('.mjs') && name !== 'paint.mjs');
   assert.ok(scripts.includes('journeys.mjs'), 'the walk\'s scripts are read');
   for (const name of scripts) assert.doesNotMatch(read(`scripts/ux/${name}`), /emulateNetworkConditions|aNetworkAway|NETWORK_MS/, name);
@@ -513,4 +515,19 @@ test('the baseline keeps every screen of every journey at both widths', () => {
     }
   }
   assert.match(read('docs/README.md'), /art\/journeys\/baseline\.md/);
+});
+
+// The invited friend's way in on the slow phone (G3 of docs/tabletop/slow-network-invitation-plan.md): it refuses to
+// run without a folder or with a count of runs that is none, before it raises a host.
+test('the arrival\'s film refuses no folder, and a count of runs that is not one', () => {
+  const script = fileURLToPath(new URL('../scripts/ux/arrival.mjs', import.meta.url));
+  const refused = spawnSync(process.execPath, [script], { encoding: 'utf8' });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /--out/);
+  const flag = spawnSync(process.execPath, [script, '--out', '--runs', '3'], { encoding: 'utf8' });
+  assert.equal(flag.status, 1);
+  assert.match(flag.stderr, /--out/);
+  const none = spawnSync(process.execPath, [script, '--out', 'nowhere', '--runs', '0'], { encoding: 'utf8' });
+  assert.equal(none.status, 1);
+  assert.match(none.stderr, /--runs/);
 });
