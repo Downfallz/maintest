@@ -79,5 +79,9 @@ export const TIE_MARK = 'tie';
 // docs/domain/player-terminology.md, "Plaques").
 export const IMMUNE_PLAQUE = 'Immune';
 
+// The word on a creature's tag while targets are chosen, behind its mark (`+ Target`): `Select target` was cut at
+// 320 px in the CI runner's font (#1436). The spoken label keeps the sentence.
+export const TARGET_TAG = 'Target';
+
 // The one-line rule every tempo hint repeats.
 export const TEMPO_RULE = 'Instinct acts before Precision; only Precision can crit.';

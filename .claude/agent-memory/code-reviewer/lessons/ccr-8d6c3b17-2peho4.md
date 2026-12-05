@@ -1,0 +1,1 @@
+- Removing a dead CSS declaration also removes its live siblings: the 9 px tag rule's font-size lost to a later .6875rem rule, but its `padding: 0 6px` was live (tag +4 px wide, +2 px tall at <620); check every property of a deleted rule in the cascade (#1429/#1436, d1bfc18).
