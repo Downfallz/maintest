@@ -1,4 +1,5 @@
 using DownfallArena.Cli.Table;
+using DownfallArena.Cli.Tests.Support;
 
 namespace DownfallArena.Cli.Tests.Table;
 
@@ -92,28 +93,17 @@ public sealed class SeatableAgentsTests : IDisposable
     [Fact]
     public void The_repository_s_featured_agents_name_files_that_exist()
     {
-        var weights = Path.Combine(RepositoryRoot(), "learning", "weights");
-        var offered = SeatableAgents.Read(weights, Path.Combine(RepositoryRoot(), SeatableAgents.FeaturedFile)).Where(agent => agent.Featured).ToList();
+        var weights = RepositoryFiles.PathTo("learning", "weights");
+        var offered = SeatableAgents.Read(weights, RepositoryFiles.PathTo(SeatableAgents.FeaturedFile)).Where(agent => agent.Featured).ToList();
 
         offered.ShouldNotBeEmpty();
         foreach (var path in offered.SelectMany(agent => agent.Value.Split(':')).Where(part => part.EndsWith(".json", StringComparison.Ordinal)))
         {
-            File.Exists(Path.Combine(RepositoryRoot(), path)).ShouldBeTrue($"{path} is put forward but is not in the repository");
+            File.Exists(RepositoryFiles.PathTo(path)).ShouldBeTrue($"{path} is put forward but is not in the repository");
         }
     }
 
     private string Featured => Path.Combine(_directory, "..", $"seatable-{Path.GetFileName(_directory)}.json");
 
     private string Spec(string file) => $"{_directory.Replace('\\', '/')}/{file}";
-
-    private static string RepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "DownfallArena.slnx")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new InvalidOperationException("The repository root was not found above the test binaries.");
-    }
 }

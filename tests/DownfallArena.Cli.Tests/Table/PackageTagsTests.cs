@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using DownfallArena.Cli.Table;
+using DownfallArena.Cli.Tests.Support;
 
 namespace DownfallArena.Cli.Tests.Table;
 
@@ -66,23 +67,12 @@ public sealed class PackageTagsTests : IDisposable
     // The rows of the page's "Plaques" table: `Kind` | whole name | **EN** | **FR**.
     private static Dictionary<string, string> PlaqueWords()
     {
-        var page = File.ReadAllLines(Path.Combine(RepositoryRoot(), "docs", "domain", "player-terminology.md"));
+        var page = File.ReadAllLines(RepositoryFiles.PathTo("docs", "domain", "player-terminology.md"));
         var start = Array.FindIndex(page, line => line.StartsWith("| Condition (`effect.kind`)", StringComparison.Ordinal));
         start.ShouldBeGreaterThan(-1, "the page has its Plaques table");
         return page.Skip(start + 2).TakeWhile(line => line.StartsWith('|'))
             .Select(line => line.Split('|', StringSplitOptions.TrimEntries))
             .ToDictionary(cells => cells[1].Trim('`'), cells => cells[3].Trim('*'));
-    }
-
-    private static string RepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "DownfallArena.slnx")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new InvalidOperationException("The repository root was not found above the test binaries.");
     }
 
     /// <summary>
