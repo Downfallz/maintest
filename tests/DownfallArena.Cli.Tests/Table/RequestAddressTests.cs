@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using DownfallArena.Cli.Table;
+using DownfallArena.Cli.Tests.Support;
 
 namespace DownfallArena.Cli.Tests.Table;
 
@@ -32,7 +33,7 @@ public sealed partial class RequestAddressTests
     [Fact]
     public void The_ranges_believed_are_the_ones_the_infrastructure_fences_the_api_with()
     {
-        var bicep = File.ReadAllText(Path.Combine(Repository(), "infra", "main.bicep"));
+        var bicep = File.ReadAllText(RepositoryFiles.PathTo("infra", "main.bicep"));
         var block = bicep[bicep.IndexOf("var cloudflareRanges = [", StringComparison.Ordinal)..];
         block = block[..block.IndexOf(']', StringComparison.Ordinal)];
 
@@ -41,15 +42,4 @@ public sealed partial class RequestAddressTests
 
     [GeneratedRegex("'([0-9./]+)'")]
     private static partial Regex Range();
-
-    private static string Repository()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "DownfallArena.slnx")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new InvalidOperationException("The repository root was not found.");
-    }
 }

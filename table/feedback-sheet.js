@@ -189,13 +189,14 @@ const TITLES = { bug: 'Something is wrong', idea: 'I have an idea', sent: 'Sent'
  * page plays, if any, and `inGame` whether a position can be attached. A mute hides every entry through the root's
  * `data-feedback-muted`, whatever else shows or hides them. The page asks the host whether its player is muted once
  * mounted, and again through `ask()` when the seat on screen changes, so a muted player is never offered the sheet.
+ * `askNow: false` leaves the first question to the page, which asks once it knows who is signed in (#1296).
  * @param {Document} doc
  * @param {{ request?: (path: string, init: RequestInit) => Promise<Response>, token?: () => string | null,
  *   inGame?: () => boolean, errors?: ReturnType<typeof createPageErrors>, page?: () => string,
- *   fallbackFocus?: () => HTMLElement | null, onClose?: () => void }} [options]
+ *   fallbackFocus?: () => HTMLElement | null, onClose?: () => void, askNow?: boolean }} [options]
  */
 export function mountFeedback(doc, { request = (path, init) => fetch(path, { ...init, signal: AbortSignal.timeout(15000) }), token = () => null, inGame = () => false, errors = createPageErrors(),
-  page = () => doc.defaultView?.location.pathname ?? '/', fallbackFocus = () => null, onClose = () => {} } = {}) {
+  page = () => doc.defaultView?.location.pathname ?? '/', fallbackFocus = () => null, onClose = () => {}, askNow = true } = {}) {
   doc.body.insertAdjacentHTML('beforeend', sheet);
   const el = id => doc.getElementById(id);
   const dialog = el('feedback-dialog');
@@ -313,7 +314,7 @@ export function mountFeedback(doc, { request = (path, init) => fetch(path, { ...
     else if (muted === false) delete doc.documentElement.dataset.feedbackMuted;
   }
   render();
-  void ask();
+  if (askNow) void ask();
   return {
     ask,
     isOpen: () => dialog.open,

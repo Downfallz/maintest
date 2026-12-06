@@ -20,14 +20,14 @@ import { buildRecap, recapOpensOnItsOwn } from '../../table/battle-recap.js';
 import { recapControls } from './recap';
 import { battleGuidance, waitingOn } from '../../table/battle-guidance.js';
 import { createSeenSender, presentAt, savePresent, saveSeen, seenSince } from '../../table/battle-seen.js';
-import { friendAction, opponentCard, opponentOf } from '../../table/battle-opponent.js';
+import { friendAction, opponentCard, opponentOf, readsAboutOpponent } from '../../table/battle-opponent.js';
 import { guidanceControls } from './guidance';
 import { effectiveSettings, gameOverride, loadSettings, localSettings, saveGameOverride } from '../../table/game-preferences.js';
 import { BattleAudio, soundControl } from './audio';
 import { mutationScene } from './mutation-scene';
 import { BattleScene } from './scene';
 import type { SceneFrame } from './types';
-import { besideHead, drawnPart, insideShift, plaqueClearance } from '../../table/battle-layout.js';
+import { besideHead, drawnPart, insideShift, plaqueClearance, plaquesApart, plaquesTouching } from '../../table/battle-layout.js';
 import { creatureButton, placeHitTargets, renewCaption, speakCreature } from './targets';
 import { bootScene, renderSize } from './boot';
 import { windowFamily } from './windows';
@@ -51,6 +51,7 @@ import { createLiveConnection } from '../../table/battle-live.js';
 import { signInPath } from '../../table/account.js';
 import { arrivalFor, readArrival } from '../../table/arrival.js';
 import { seatLabel } from '../../table/invitation.js';
+import { PRACTICE_WORDS, firstWords, loadingWords } from '../../table/battle-loading.js';
 import { phaseLabel, stepLabel, tempoLabel } from '../../table/terms.js';
 import { catchPageErrors, createPageErrors, mountFeedback } from '../../table/feedback-sheet.js';
 
@@ -69,6 +70,13 @@ interface View { board: object; over: boolean; waiting: unknown; waitingFor: str
   seen?: { sequence: number; at: string } | null; lastMoveAt?: string | null; feed?: unknown[] }
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const text = (id: string, value: string) => { if ($(id).textContent !== value) $(id).textContent = value; };
+// The loading card's words while the board is on its way (G3): a practice says it is one; a seat names itself and,
+// once the host described its table, the other players.
+// Once a board has stood on this page, the battle is open: a return to the tab or from the back/forward cache asks it
+// again behind no card, as it always has (G3's review).
+let boardStood = false;
+const heldAt = (table: string): string[] => heldSeats.filter(one => one.table.id === table).map(one => one.seat);
+const opening = (words: { title: string; detail: string }) => { text('load-title', words.title); text('load-detail', words.detail); };
 // The small word under the round's number (docs/art/journeys/match.md, `second-round`): plain while it names a
 // phase. At a round's start or end, and beside a countdown, it holds two forms, the short one a phone shows and the
 // plan's words a wide screen shows (battle.css picks); the short one is followed by what a screen reader hears.
@@ -348,8 +356,12 @@ function status(state: string, detail?: string) {
     text('access-link', state === 'signin' ? 'Sign in' : 'Lobby');
     $('retry').hidden = false;
   } else if (!view) {
-    text('load-title', state === 'stale' ? 'Waiting for the connection' : 'Opening your board');
-    text('load-detail', 'The game is verifying this seat and loading its current board.');
+    // A recording has no seat to name: it keeps the words it had.
+    let words = loadingWords({ seat: selected?.seat ?? null, held: selected ? heldAt(selected.table.id) : [], table: selected?.table ?? null });
+    if (replayOf(location.search)) words = { title: 'Opening your board', detail: 'The game is verifying this seat and loading its current board.' };
+    else if (practiceOf(location.search)) words = PRACTICE_WORDS;
+    // The link lost before the board: the card says so over the seat line, which still holds.
+    opening(state === 'stale' ? { title: 'Waiting for the connection', detail: words.detail } : words);
     $('retry').hidden = state !== 'stale';
   }
   combat.setOnline(state === 'live'); planning.setOnline(state === 'live');
@@ -686,7 +698,7 @@ function render() {
   else if (arriving) instruction = 'Opening the game…';
   text('instruction', instruction);
   $('instruction').hidden = Boolean(action.error || planning.model().error || replay.error);
-  if (view && ready && !rendererFailed) $('loading').hidden = true;
+  if (view && ready && !rendererFailed) { $('loading').hidden = true; boardStood = true; }
   // What this seat has been shown so far, kept for the next time the page opens on it.
   // A turn order not yet read holds the mark below it, so a seat that leaves before Continue is shown it on return.
   const unreadOrder = orderReveal.model().unread;
@@ -872,12 +884,40 @@ function drawnWords(part: HTMLElement) {
 function keepPlaquesInside() {
   const field = document.querySelector('#phaser-mount canvas')?.getBoundingClientRect();
   const creatures = [...document.querySelectorAll<HTMLElement>('#actor-layer .creature')];
-  // Every box is read before any shift is written, so the page lays out once, not once a creature.
+  // An order's places are measured with their words first; a row that still does not fit, moved apart, shows each
+  // place's disc alone and is measured again (#1416, the owner's choice): in a wide font six places do not fit in 568 px.
+  const layer = $('actor-layer');
+  const ordered = creatures.some(node => node.querySelector(':scope > .creature-effect:not([hidden]) > .effect-chip[data-kind="order"]'));
+  // On a short field the places are discs from the first: the back row's stands beside its head, its figure seen (#1430).
+  const short = creatures.some(node => node.dataset.field === 'short');
+  if (ordered && short) layer.dataset.places = 'disc'; else delete layer.dataset.places;
+  let laid = layPlaques(field, creatures);
+  if (ordered && !short && laid.touching) { layer.dataset.places = 'disc'; laid = layPlaques(field, creatures); }
+  for (const one of laid.shifts) writePlaque(one);
+  keepTagsInside(field, creatures);
+}
+
+// Writes where a plaque goes, in whole pixels. Moved apart, it rounds away from its neighbour, so two halves rounded
+// towards each other keep the margin; the rest of its shift was rounded before the move apart (layPlaques), so a plaque
+// that does not move keeps its margin too. Down up to the next pixel, up (off its own name, #1410) to the one before:
+// either way the whole margin is kept.
+function writePlaque({ holder, shift, apart, clear }: { holder: HTMLElement | null; shift: number; apart: number; clear: number }) {
+  if (!holder) return;
+  let across = shift;
+  if (apart > 0) across = Math.ceil(shift); else if (apart < 0) across = Math.floor(shift);
+  if (across) holder.style.setProperty('--inside', `${across}px`); else holder.style.removeProperty('--inside');
+  const down = clear > 0 ? Math.ceil(clear) : Math.floor(clear);
+  if (down) holder.style.setProperty('--clear', `${down}px`); else holder.style.removeProperty('--clear');
+}
+
+// Where each plaque goes, read before any is written, so the page lays out once, not once a creature: inside the field,
+// off the other captions, then apart from the other plaques; and whether two still lie on each other.
+function layPlaques(field: DOMRect | undefined, creatures: HTMLElement[]) {
   const captions = new Map(creatures.map(node => [node, captionParts(node)]));
   const shifts = creatures.map(node => {
     const holder = node.querySelector<HTMLElement>(':scope > .creature-effect');
     const chips = holder ? [...holder.children] as HTMLElement[] : [];
-    if (!holder || holder.hidden || !chips.length || !field?.width) return { holder, shift: 0, clear: 0 };
+    if (!holder || holder.hidden || !chips.length || !field?.width) return { holder, shift: 0, apart: 0, clear: 0, plaque: null };
     const box = holder.getBoundingClientRect();
     const shifted = Number.parseFloat(holder.style.getPropertyValue('--inside')) || 0;
     const lowered = Number.parseFloat(holder.style.getPropertyValue('--clear')) || 0;
@@ -892,24 +932,33 @@ function keepPlaquesInside() {
     const own = mine.length ? Math.min(...mine.map(part => part.top)) : Number.POSITIVE_INFINITY;
     // A back row's order place on a short field stands beside its head, clear of the other figures and their places
     // (#1430); then, as every plaque, off every caption, a stats row that spills past its button included.
-    if (node.dataset.beside === 'head' && chips.length === 1 && chips[0].dataset.kind === 'order') {
+    if (node.dataset.beside === 'head' && $('actor-layer').dataset.places === 'disc' && chips.length === 1 && chips[0].dataset.kind === 'order') {
       const figure = node.getBoundingClientRect(), head = figure.top + (Number.parseFloat(node.style.getPropertyValue('--head')) || 0);
       const facing = (figure.left + figure.right) / 2 < (field.left + field.right) / 2 ? 1 : -1;
       const near = creatures.filter(other => other !== node).flatMap(other => [other.getBoundingClientRect(), ...plaqueBoxes(other)]);
       const { dx, dy } = besideHead({ left, top, right, bottom }, { left: figure.left, right: figure.right, head }, facing, near, field, { captions: others, own });
-      return { holder, shift: dx, clear: dy };
+      // Laid out with the others from where it stands: its anchor is its own place, so the move apart keeps it beside the head.
+      const across = Math.round(dx);
+      const plaque = { left: left + across - 1, right: right + across + 1, top: top + dy - 1, bottom: bottom + dy + 1, anchor: (left + right) / 2 + across };
+      return { holder, shift: across, apart: 0, clear: dy, plaque };
     }
     const shift = insideShift(left - 1, right + 1, field.left, field.right);
     const { dx, dy } = plaqueClearance({ left: left + shift - 1, right: right + shift + 1, top: top - 1, bottom: bottom + 1 }, others, own, field);
-    return { holder, shift: shift + dx, clear: dy };
+    // Whole pixels before the move apart: the plaques part from the places they will be drawn at.
+    const across = Math.round(shift + dx);
+    const plaque = { left: left + across - 1, right: right + across + 1, top: top + dy - 1, bottom: bottom + dy + 1, anchor: (left + right) / 2 };
+    return { holder, shift: across, apart: 0, clear: dy, plaque };
   });
-  for (const { holder, shift, clear } of shifts) {
-    if (!holder) continue;
-    if (shift) holder.style.setProperty('--inside', `${Math.round(shift)}px`); else holder.style.removeProperty('--inside');
-    // Down up to the next pixel, up (off its own name, #1410) to the one before: either way the whole margin is kept.
-    if (clear) holder.style.setProperty('--clear', `${clear > 0 ? Math.ceil(clear) : Math.floor(clear)}px`); else holder.style.removeProperty('--clear');
-  }
-  keepTagsInside(field, creatures);
+  // Then the plaques of the field are laid out together: wider than a column (an order's place on a short field, #1416),
+  // two would lie on each other, and they part sideways. Each box already carries a pixel of rounding on each side: no
+  // margin more, and the chips stand 2 px apart.
+  const placed = shifts.filter(one => one.plaque);
+  const plaques = placed.map(one => one.plaque!);
+  const apart = field?.width ? plaquesApart(plaques, field, 0) : [];
+  placed.forEach((one, at) => { one.apart = apart[at] ?? 0; one.shift += one.apart; });
+  // Only a pair with an order's place in it narrows the places: no other plaque has a shorter form.
+  const order = placed.map(one => Boolean(one.holder?.querySelector(':scope > .effect-chip[data-kind="order"]')));
+  return { shifts, touching: plaquesTouching(plaques, apart, 0).some(([i, j]) => order[i] || order[j]) };
 }
 
 // The chips over another creature where they stand before their own moves: what a back row's disc beside its head clears.
@@ -962,7 +1011,9 @@ async function loadOpponent(refreshSeats = false) {
       if (table) { choice.table = table; if (selected === choice) { opponent = { ...opponent, seat: opponentOf(table, choice.seat) }; drawOpponent(); } }
     } catch { /* The seats the page opened with still name the opponent. */ }
   }
-  const [ladder, friends] = await Promise.all([readJson('/api/leaderboard'), readJson('/api/friends')]);
+  // Only a seated person is looked up: a practice's bot is on neither list, and a guest is refused both (#1297).
+  const seat = opponentOf(choice.table, choice.seat);
+  const [ladder, friends] = readsAboutOpponent(seat) ? await Promise.all([readJson('/api/leaderboard'), readJson('/api/friends')]) : [null, null];
   if (selected !== choice || load !== opponentLoad) return;
   opponent = { seat: opponentOf(choice.table, choice.seat), ladder, friends };
   drawOpponent();
@@ -1021,7 +1072,9 @@ function choose(choice: Choice) {
   selected = choice;
   // A muted player is not offered Report or suggest (#717): the host is asked again for the seat now on screen.
   void feedbackUI.ask();
-  $('loading').hidden = true;
+  // Opening, the card stays over the field until the board stands (render), naming the seat and who it plays with (G3).
+  $('loading').hidden = boardStood;
+  if (!practiceOf(location.search)) opening(loadingWords({ seat: choice.seat, held: heldAt(choice.table.id), table: choice.table }));
   $('seat-choices').replaceChildren(); $('retry').hidden = true;
   text('perspective', seatName(choice.seat).toUpperCase());
   arriving = readArrival(tabStorage, choice.table.id);
@@ -1043,12 +1096,14 @@ async function discover(autoResume = true) {
   audio.stop();
   if (rendererFailed) return;
   const ticket = ++discovering;
-  $('loading').hidden = true;
+  // The card the first paint showed, from the address (battle.html says the same words before this module runs).
+  const first = firstWords(location.search);
+  $('loading').hidden = first.hidden;
   seenSender?.flush(); seenSender = null; resetRecap();
   connection.stop(); services.reset(); reactions.reset(); upkeep.clear(); history.reset(); orderReveal.reset(); growth.reset(); playback.reset(); combat.reset(); planning.reset(); match.reset(); selected = null; void feedbackUI.ask(); seenGame = null; opponent = { seat: null, ladder: null, friends: null }; drawOpponent(); helpUI.setGame(null); view = null; catalogue = null; render();
   $('retry').hidden = true; $('seat-choices').replaceChildren();
   text('perspective', 'YOUR TEAM'); text('connection', 'Connecting…');
-  text('load-title', 'Opening your battle'); text('load-detail', 'Verifying the seats saved in this browser…');
+  opening(first);
   // The game the lobby opened is named from the first frame, while its seats are verified (UX9).
   arriving = arrivalFor(tabStorage, location.search); render();
   text('access-link', 'Lobby'); $<HTMLAnchorElement>('access-link').href = '/';
@@ -1058,7 +1113,7 @@ async function discover(autoResume = true) {
   text('practice-eyebrow', 'PRACTICE'); text('practice-brief-eyebrow', 'PRACTICE'); $('practice-band').setAttribute('aria-label', 'Practice');
   if (scenario) {
     const fresh = restartPractice; restartPractice = false;
-    text('load-title', 'Opening the practice'); text('load-detail', 'Setting the board at the top of its round…'); $('loading').hidden = false;
+    opening(PRACTICE_WORDS); $('loading').hidden = false;
     try {
       const opened = await openPractice(scenario, request, { fresh });
       if (ticket !== discovering) return;

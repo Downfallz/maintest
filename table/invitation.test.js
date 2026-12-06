@@ -121,7 +121,13 @@ test('the address a spent code sends the browser to is told from any other', () 
 
 test('a seat /play opened goes on to the battle view, naming its table, with its keys only when nothing is kept', () => {
   const seats = [{ seat: 'player2', token: 'beef' }];
-  assert.equal(battleAddress(seats, null, true), '/battle');
-  assert.equal(battleAddress(seats, 't1', true), '/battle?table=t1');
+  assert.equal(battleAddress(seats, null, true), '/battle?seat=player2');
+  assert.equal(battleAddress(seats, 't1', true), '/battle?table=t1&seat=player2');
   assert.equal(battleAddress(seats, null, false), '/battle?player2=beef');
+});
+
+test('a kept seat is named in the battle\'s address, so its loading card says it from the first paint (G3); two are not', () => {
+  const both = [{ seat: 'player1', token: 'a' }, { seat: 'player2', token: 'b' }];
+  assert.equal(battleAddress(both, 't1', true), '/battle?table=t1');
+  assert.equal(battleAddress([], 't1', true), '/battle?table=t1');
 });

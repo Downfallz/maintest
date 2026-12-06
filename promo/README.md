@@ -125,8 +125,9 @@ and an end card, assembled into one silent MP4 a language (the plan's question 6
 - `titleCard` and each `caption` say their words in English (`en`) and French (`fr`), as plain text without a
   line break: the card wraps it. The English words are scanned as the pages' are, against the retired words of
   [player-terminology.md](../docs/domain/player-terminology.md) (`table/terminology.test.js`); the French are held to
-  its FR column by the `copy-editor`. A spell keeps the name the battle shows, in English, in the French words
-  too, as the rulebook's French edition does: the film shows "Pummel", never the showcase's "Marteler"
+  its FR column by the same test, which applies the rulebook's French check (Stade, not Tier; #1241), and the
+  `copy-editor` reads them. A spell keeps the name the battle shows, in English, in the French words too, as the
+  rulebook's French edition does: the film shows "Pummel", never the showcase's "Marteler"
   (`studio/promo-cut.test.js` refuses those names). Each ratio limits a card's words (`CARD_LIMITS`: a title on three lines, a
   caption on two), and the browser measures them again when it draws the card.
 - `endCard` gives only its `seconds`: its words are the brand's, the same in every cut (the mark, the name,
@@ -304,8 +305,9 @@ Fury frappe en premier. Ta Brute riposte avec Pummel. Tactique au tour par tour,
 - A post that shows a restyled clip says so in its words, "Gameplay restyled by a model." and "Partie restylisée
   par un modèle." (ADR 0205).
 
-The title and the English words are scanned as the pages' are (`table/terminology.test.js`), and a spell keeps the
-name the battle shows in the French words too, as in a cut. A post is refused when (`studio/promo-calendar.test.js`):
+The title and the English words are scanned as the pages' are (`table/terminology.test.js`). The French words are held
+to the FR column, as a cut's are. A spell keeps the name the battle shows in the French words too, as in a cut. A
+post is refused when (`studio/promo-calendar.test.js`):
 
 - its name is not a real day and a name, or the calendar holds a file that is not a post;
 - its front matter has a key not in this format, no hour or one off the 24-hour clock, no channel, or a channel not

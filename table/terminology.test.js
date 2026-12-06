@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { readCalendar } from '../scripts/promo/calendar.mjs';
 import { retiredWords } from '../scripts/rules/build.mjs';
 import { rewrites as rewritesOf, termRows } from '../scripts/terminology.mjs';
-import { IMMUNE_PLAQUE, creatureName, decisionLabel, phaseLabel, stageLabel, stepLabel, tempoLabel } from './terms.js';
+import { IMMUNE_PLAQUE, TARGET_TAG, creatureName, decisionLabel, phaseLabel, stageLabel, stepLabel, tempoLabel } from './terms.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const terminology = readFileSync(join(root, 'docs/domain/player-terminology.md'), 'utf8');
@@ -153,17 +153,25 @@ function htmlText(html) {
 
 // The properties whose value a person reads as it is: a string assigned to one is a label, even of one word.
 const SHOWN = new Set(['textContent', 'innerText', 'title', 'ariaLabel', 'placeholder', 'alt']);
+// The keys of an object whose value a page draws as it is: a chip builder returns its label as `value`, `label` or
+// `text`, and a page or the battle view sets it as text later (`immuneChip`, #1426), so a string there is a label too.
+// An engine value under one of these keys (an option's `value: 'Speed'`) is read as a label: name it through
+// terms.js, do not narrow the keys.
+const SHOWN_KEYS = new Set(['value', 'label', 'text']);
 
 // Every string literal of a script as { text, shown }, its interpolations blanked; comments and regular
 // expressions skipped. `shown` says the literal is assigned to a property a person reads (`x.title = 'Go'`,
 // `x.textContent = step === 'a' ? 'Yes' : ('No')`): a value the expression can take, not an argument, a key, a
-// property of an object or a side of a comparison.
+// property of an object or a side of a comparison. The value of an object's `value` or `label` key is shown too.
 function literals(source) {
   const out = [];
   const n = source.length;
   let i = 0;
   let previous = '';
   let word = '';
+  // Whether the word just read follows `{` or `,`, where an object's key stands; and the brackets open, by kind.
+  let keyed = false;
+  let kinds = [];
   // The brackets open here, true for one that only groups; the assignment to a shown property being read, as
   // the number of brackets open where it started; and the literal just read, which a comparison disowns.
   let open = [];
@@ -190,10 +198,10 @@ function literals(source) {
         i += 2;
       } else if (source[i] === '$' && source[i + 1] === '{') {
         i += 2;
-        const outer = [open, assigned];
-        [open, assigned] = [[], null];
+        const outer = [open, kinds, assigned];
+        [open, kinds, assigned] = [[], [], null];
         scan(true);
-        [open, assigned] = outer;
+        [open, kinds, assigned] = outer;
         text += ' ';
       } else text += source[i++];
     }
@@ -228,6 +236,7 @@ function literals(source) {
         const label = shown();
         push(label, template());
       } else if (/[\w$]/.test(c)) {
+        keyed = previous === '{' || previous === ',';
         word = previous === '.' ? '.' : '';
         while (i < n && /[\w$]/.test(source[i])) word += source[i++];
         previous = word === 'return' || word === 'typeof' ? 'return' : 'word';
@@ -243,11 +252,16 @@ function literals(source) {
           // An assignment to a shown property opens a label, `+=` included; any other assignment closes it.
           const target = previous === 'word' || (previous === '+' && source[i - 1] === '+');
           assigned = target && word[0] === '.' && SHOWN.has(word.slice(1)) ? open.length : null;
+        } else if (c === ':' && assigned === null && previous === 'word' && keyed && SHOWN_KEYS.has(word) && kinds.at(-1) === '{') {
+          // An object's key whose value is drawn as text opens a label, up to the next key or the closing brace.
+          assigned = open.length;
         } else if (c === '(' || c === '[' || c === '{') {
+          kinds.push(c);
           // A parenthesis after a name or a value is a call: its arguments are not what the property shows.
           open.push(c === '(' && !/^(word|value|[)\]])$/.test(previous));
         } else if (c === ')' || c === ']' || c === '}') {
           open.pop();
+          kinds.pop();
           if (assigned !== null && open.length < assigned) assigned = null;
         } else if ((c === ';' || c === ',') && assigned === open.length) assigned = null;
         if (untilBrace && c === '{') depth++;
@@ -300,16 +314,38 @@ const sources = () => [
     .filter(path => /\.[jt]s$/.test(path))
     .map(path => ({ path, texts: scriptText(read(path)) })),
   // The words a promotion's cut lays over the game (promo/README.md#a-cut): its title card and its captions.
-  ...files('promo/cuts')
-    .filter(path => path.endsWith('.json'))
-    .map(path => {
-      const cut = JSON.parse(read(path));
-      return { path, texts: [cut.titleCard?.en, ...(cut.shots ?? []).map(stretch => stretch.caption?.en)].filter(text => typeof text === 'string') };
-    }),
+  ...cutSources('en'),
   // The words of a post of the promotion's calendar (promo/README.md#the-calendar), read by its own parser: its title
   // and its English words, wherever its sections are.
   ...readCalendar(join(root, 'promo/calendar')).map(post => ({ path: `promo/calendar/${post.file}`, texts: [post.title, post.words.en] })),
 ];
+
+/** The words of a cut in one language: its title card and its captions. */
+const cutTexts = (cut, language) =>
+  [cut.titleCard?.[language], ...(cut.shots ?? []).map(stretch => stretch.caption?.[language])].filter(text => typeof text === 'string');
+const cutSources = language => files('promo/cuts')
+  .filter(path => path.endsWith('.json'))
+  .map(path => ({ path, texts: cutTexts(JSON.parse(read(path)), language) }));
+
+// The French words of the promotion, a cut's and a post's, held to the FR column by the rulebook's French check
+// (scripts/rules/build.mjs, rules/README.md#the-french-edition): Stade, not Tier; Début du round, not Upkeep (#1241).
+const frenchSources = () => [
+  ...cutSources('fr'),
+  ...readCalendar(join(root, 'promo/calendar')).map(post => ({ path: `promo/calendar/${post.file}`, texts: [post.words.fr].filter(Boolean) })),
+];
+
+function frenchViolations(files) {
+  const words = retiredWords(terminology, 'fr');
+  const found = [];
+  for (const { path, texts } of files) {
+    for (const text of texts) {
+      for (const [word, { player, pattern }] of words) {
+        if (pattern.test(text)) found.push(`${path}: "${text.trim().slice(0, 100)}" says ${word}, where the FR column says ${player}`);
+      }
+    }
+  }
+  return found;
+}
 
 function violations(files) {
   const found = [];
@@ -325,6 +361,23 @@ function violations(files) {
 
 test('no page, sentence or battle label says a word the EN column retired', () => {
   assert.deepEqual(violations(sources()), []);
+});
+
+test('no French word of a promotion\'s cut or post says a word the FR column retired', () => {
+  const french = frenchSources();
+  assert.ok(french.some(({ path, texts }) => path.startsWith('promo/cuts/') && texts.length > 0), 'a cut\'s French words were read');
+  assert.ok(french.some(({ path, texts }) => path.startsWith('promo/calendar/') && texts.length > 0), 'a post\'s French words were read');
+  assert.deepEqual(frenchViolations(french), []);
+});
+
+test('a cut\'s French caption is held to the FR column, as the rulebook\'s French edition is (#1241)', () => {
+  const cut = { titleCard: { en: 'Evolve.', fr: 'Fais évoluer ta Créature.' }, shots: [{ caption: { en: 'Your Brute reaches Stage 2.', fr: 'Ta Brute atteint le Tier 2 au Upkeep.' } }] };
+  assert.deepEqual(cutTexts(cut, 'fr'), ['Fais évoluer ta Créature.', 'Ta Brute atteint le Tier 2 au Upkeep.']);
+  assert.deepEqual(frenchViolations([{ path: 'promo/cuts/sample.json', texts: cutTexts(cut, 'fr') }]), [
+    'promo/cuts/sample.json: "Ta Brute atteint le Tier 2 au Upkeep." says Tier, where the FR column says Stade',
+    'promo/cuts/sample.json: "Ta Brute atteint le Tier 2 au Upkeep." says Upkeep, where the FR column says Début du round',
+  ]);
+  assert.deepEqual(frenchViolations([{ path: 'promo/cuts/sample.json', texts: ['Ta Brute atteint le Stade 2. Fury touche en critique.'] }]), []);
 });
 
 test('a retired word is found in a page, a sentence, a label and a tooltip', () => {
@@ -363,6 +416,22 @@ test('a retired word is found in a page, a sentence, a label and a tooltip', () 
     'chosen: "Standard" says Standard',
     'chosen: "Planning" says Planning',
   ]);
+});
+
+test('a one-word label an object holds as its value or label is read, as a chip builder returns it (#1426)', () => {
+  const texts = scriptText(
+    "export function immuneChip() { return { kind: 'immune', value: 'Quick', text: 'Immune to stun' }; }\n" +
+    "const b = { label: 'Tier', id: 'Speed' }, c = [{ kind: 'x', label: 'Package' }]; go({ value: 'Standard' });",
+  );
+  assert.deepEqual(violations([{ path: 'chips', texts }]), [
+    'chips: "Quick" says Quick', 'chips: "Tier" says Tier', 'chips: "Package" says Package', 'chips: "Standard" says Standard',
+  ]);
+  const engine = scriptText("const d = cond ? value : 'Planning'; e = { value: names['Speed'], kind: 'Quick' }; f = { label: tempoLabel('Quick') };");
+  assert.deepEqual(violations([{ path: 'engine', texts: engine }]), []);
+  assert.deepEqual(scriptText("g = { kind: 'immune', text: 'Speed' };"), ['Speed']);
+  // A key inside an assignment to a shown property leaves that assignment open after its object closes.
+  const nested = scriptText("el.title = fn({ value: v }) + 'Tier'; el.textContent = cond ? f({ label: x }) : 'Quick'; el.textContent = { value: 1 }.value || 'Package';");
+  assert.deepEqual(nested, ['Tier', 'Quick', 'Package']);
 });
 
 test('identifiers, engine values, comments, regular expressions and everyday words are not a player\'s text', () => {
@@ -619,4 +688,9 @@ test('no player page shows a failure\'s own message: it goes through reachLine, 
 test('a stun immunity\'s plaque says the word the Plaques section gives it', () => {
   const plaques = terminology.slice(terminology.indexOf('## Plaques'), terminology.indexOf('## Tempo'));
   assert.match(plaques, new RegExp(`reads \`${IMMUNE_PLAQUE}\` on its plaque`));
+});
+
+test('a target\'s tag says the word the Target tags section gives it', () => {
+  const tags = terminology.slice(terminology.indexOf('## Target tags'), terminology.indexOf('## Tempo'));
+  assert.match(tags, new RegExp(`\\*\\*\\+ ${TARGET_TAG}\\*\\*`));
 });

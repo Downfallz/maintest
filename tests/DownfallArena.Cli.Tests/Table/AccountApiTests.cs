@@ -6,6 +6,7 @@ using DownfallArena.Application.Hosting;
 using DownfallArena.Cli.Studio;
 using DownfallArena.Cli.Table;
 using DownfallArena.Infrastructure.Accounts;
+using NSubstitute;
 
 namespace DownfallArena.Cli.Tests.Table;
 
@@ -80,6 +81,39 @@ public sealed class AccountApiTests : IDisposable
         Json(answer).GetProperty("account").GetProperty("username").GetString().ShouldBe("MarkF");
         var me = Json(await api.HandleAsync("GET", "/api/account", "", Signed(Session(answer))));
         me.GetProperty("account").GetProperty("username").GetString().ShouldBe("MarkF");
+    }
+
+    [Fact]
+    public async Task The_lobbys_mark_reads_a_fresh_session_without_reading_the_account_store()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var account = (await new AccountRegistry(_store, _clock).RegisterAsync(Mark, "MarkF", cancellationToken)).Value;
+        var sessions = new AccountSessions(await _store.SessionKeyAsync(cancellationToken), _clock);
+        var watched = Substitute.For<IAccountStore>();
+        var api = new AccountApi(new AccountRegistry(watched, _clock), sessions, AccountsMode.SignIn, [new OneToken()]);
+
+        var mark = api.PageMark(sessions.Issue(account));
+
+        watched.ReceivedCalls().ShouldBeEmpty("the lobby's mark is the cookie's signature and age, and no store read (ADR 0209)");
+        mark.ShouldBe(SessionMark.In);
+    }
+
+    [Fact]
+    public async Task The_lobbys_mark_of_no_session_a_forged_one_or_an_expired_one_is_out_without_reading_the_account_store()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var account = (await new AccountRegistry(_store, _clock).RegisterAsync(Mark, "MarkF", cancellationToken)).Value;
+        var sessions = new AccountSessions(await _store.SessionKeyAsync(cancellationToken), _clock);
+        var forged = new AccountSessions([.. Enumerable.Repeat((byte)7, 32)], _clock).Issue(account);
+        var expired = sessions.Issue(account);
+        _clock.Advance(AccountSessions.Lifetime);
+        var watched = Substitute.For<IAccountStore>();
+        var api = new AccountApi(new AccountRegistry(watched, _clock), sessions, AccountsMode.SignIn, [new OneToken()]);
+
+        var marks = new[] { api.PageMark(null), api.PageMark(forged), api.PageMark(expired) };
+
+        watched.ReceivedCalls().ShouldBeEmpty("the lobby's mark is the cookie's signature and age, and no store read (ADR 0209)");
+        marks.ShouldAllBe(mark => mark == SessionMark.Out);
     }
 
     [Fact]

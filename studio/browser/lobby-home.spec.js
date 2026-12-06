@@ -2331,12 +2331,10 @@ test('a guest\'s home features its next lesson, asks it to keep its tutorials, a
   await expect(page.locator('#sign-in-loss')).toHaveText('Signing in to an account you already have loses these tutorials.');
   await expect(page.locator('#sign-in-loss')).toBeVisible();
   expect(state.privateReads).toEqual([]);
-  // What a guest's page may ask: what GuestRoutes lets a guest call (ADR 0207), and the reads the page makes on load,
-  // before /api/me has said who is signed in, which the host refuses a guest once and are not asked again.
+  // What a guest's page may ask: what GuestRoutes lets a guest call (ADR 0207), and nothing else, not even on load:
+  // the lists, the lobby's stream and the feedback's mute wait for /api/me to say who is signed in (#1296).
   const allowed = path => /^\/api\/(me|account(\/(preferences|guest|signout|names\/.+|[a-z]+))?|tutorials(\/.*)?|scenarios\/[^/]+(\/practice)?)$/.test(path);
-  const onLoad = ['/api/lobby', '/api/lobby/page/open/1', '/api/lobby/negotiate', '/api/lobby/events', '/api/feedback'];
-  expect(state.requested.filter(path => path.startsWith('/api/') && !allowed(path) && !onLoad.includes(path))).toEqual([]);
-  for (const path of onLoad) expect(state.requested.filter(one => one === path).length, path).toBeLessThanOrEqual(1);
+  expect(state.requested.filter(path => path.startsWith('/api/') && !allowed(path))).toEqual([]);
 });
 
 test('a guest back from Discord or Microsoft as an account is told its tutorials are kept, once (#1299)', async ({ page }) => {
@@ -2367,8 +2365,13 @@ test('a guest signing out is asked first, the safe answer focused, and lands on 
 });
 
 test('a guest who signs in on the page is offered Report or suggest again once it is an account', async ({ page }) => {
-  await home(page, { account: guest, tutorials: guestSeries(true) });
-  await expect(page.locator('html')).toHaveAttribute('data-feedback-muted', 'true');
+  const state = await home(page, { account: guest, tutorials: guestSeries(true) });
+  // A guest is offered no entry, and the host is not asked whether it may send any: it would refuse (ADR 0207, #1296).
+  await expect(page.locator('body')).toHaveAttribute('data-guest', 'true');
+  await page.locator('#account-menu summary').click();
+  await expect(page.locator('#feedback-open-nav')).toBeHidden();
+  await page.locator('#account-menu summary').click();
+  expect(state.requested.filter(path => path === '/api/feedback')).toEqual([]);
 
   await page.locator('#dev-username').fill('MarcF');
   await page.locator('#dev-sign-in button[type="submit"]').click();
@@ -2376,6 +2379,7 @@ test('a guest who signs in on the page is offered Report or suggest again once i
   await page.locator('#account-menu summary').click();
 
   await expect(page.locator('#feedback-open-nav')).toBeVisible();
+  await expect.poll(() => state.requested.filter(path => path === '/api/feedback').length).toBe(1);
 });
 
 // The invited friend on a slow network (docs/tabletop/slow-network-invitation-plan.md, G2): the host's page says who is
@@ -2404,6 +2408,9 @@ test('signed out, the plain door stands in the first paint, before any module ha
 
   await expect(page.getByRole('heading', { name: 'Sign in to play.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toBeVisible();
+  // Not bound before door.js runs: the button says it waits (#1439).
+  await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toBeDisabled();
+  await expect(page.locator('#guest-start')).toHaveCSS('opacity', '0.5');
   await expect(page.getByRole('link', { name: 'Privacy policy' })).toBeVisible();
   await expect(page.locator('.home-footer')).toBeVisible();
   // One way in's room is held before the host says which: Google's box, 44 px.
@@ -2413,6 +2420,8 @@ test('signed out, the plain door stands in the first paint, before any module ha
   // The modules run: the paintings are asked before the host says who is signed in.
   modules.release();
   await expect(page.locator('#sign-in-art img.sign-in-ground')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toBeEnabled();
+  await expect(page.locator('#guest-start')).toHaveCSS('opacity', '1');
   expect(state.requested.filter(path => path === '/api/me')).toHaveLength(1);
   me.release();
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
@@ -2455,7 +2464,12 @@ test('signed out, the showcase\'s Try a tutorial first shows the lesson door in 
   await expect(page.getByRole('heading', { name: 'Learn the game first.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toHaveClass(/primary/);
   await expect(page.getByText('Or sign in: your games follow you on every device.')).toBeVisible();
+  // A press before door.js binds it is said to wait, then the module lifts it (#1439).
+  await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toBeDisabled();
+  await expect(page.locator('#guest-start')).toHaveCSS('opacity', '0.5');
   modules.release();
+  await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toBeEnabled();
+  await expect(page.locator('#guest-start')).toHaveCSS('opacity', '1');
 });
 
 test('signed in, the sign-in panel is never seen, not for a frame, while the host is asked who is here (G2)', async ({ page }) => {

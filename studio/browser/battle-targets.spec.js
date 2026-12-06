@@ -66,7 +66,7 @@ test('selected effects and cost stay beside a fixed explicit confirmation', asyn
   await expect(target(page, 1)).toHaveAttribute('data-target-state', 'unavailable');
   await expect(target(page, 1)).toHaveCSS('opacity', '1');
   await expect(target(page, 1).locator('.caption')).toHaveCSS('opacity', '1');
-  await expect(target(page, 4)).toContainText('+ Select target');
+  await expect(target(page, 4)).toContainText('+ Target');
   await expect(page.locator('#playback-pacing')).toBeHidden();
   const box = await page.locator('#combat-confirm').boundingBox();
   await target(page, 4).click();
@@ -105,7 +105,7 @@ test('a stunned legal target keeps its stun visible and spoken while targets are
   await expect(target(page, 5)).toContainText('STUNNED'); await choose(page);
   await expect(target(page, 5).locator('.creature-tag')).toHaveText('+ Stunned');
   await expect(target(page, 5)).toHaveAccessibleName(/Stunned\. Select a target\.$/);
-  await expect(target(page, 4).locator('.creature-tag')).toHaveText('+ Select target');
+  await expect(target(page, 4).locator('.creature-tag')).toHaveText('+ Target');
   // The pill stands just over its name, not over the figure's head (#1087's review).
   const gap = await target(page, 4).evaluate(node => node.querySelector('.caption').getBoundingClientRect().top - node.querySelector('.creature-tag').getBoundingClientRect().bottom);
   expect(gap).toBeGreaterThanOrEqual(0); expect(gap).toBeLessThan(12);
@@ -225,6 +225,72 @@ test('held sideways at 568 every target keeps its mark inside the field and off 
       ...names.filter(name => name.id !== one.id && lies(one.pill, name)).map(name => `${one.id}'s mark lies on ${name.id}'s name`),
     ]);
   }).toEqual([]);
+});
+// Held sideways at 568 by 320 a caption is 52 px wide. With initiative, a defense and a stun, its badges ran about 24 px
+// past each side of it on the back row and the flank, and wrapped to three rows on the front, lifting the name (#1429).
+// In this frame the chips are smaller: the three fit in the caption on one row, off every other creature's name, stats
+// and badges, measured in CI's font (DejaVu Sans, #1423).
+test('held sideways at 568 initiative, defense and a stun fit in each target\'s caption', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The sizes are set here: one project reads them.');
+  const h = await mount(page);
+  for (const spell of h.view.options.action.spells) spell.legalTargets = { candidates: [1, 2, 3, 4, 5, 6], minTargets: 1, maxTargets: 2 };
+  for (const one of [...h.view.board.allies, ...h.view.board.enemies]) Object.assign(one, { currentInitiative: 12, totalDefense: 13, isStunned: true });
+  await notify(page);
+  await page.setViewportSize({ width: 568, height: 320 });
+  await choose(page);
+  await expect(page.locator('#battle')).toHaveAttribute('data-combat', 'targets');
+  await page.addStyleTag({ content: '#actor-layer .creature :is(.creature-name, .creature-init, .creature-defense, .stat) { font-family: "DejaVu Sans" !important; }' });
+  await expect.poll(() => page.evaluate(() => {
+    const box = node => node.getBoundingClientRect();
+    const lies = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const drawn = node => box(node).width > 0 && getComputedStyle(node).display !== 'none';
+    const creatures = [...document.querySelectorAll('#actor-layer .creature')];
+    const parts = node => [...node.querySelectorAll('.creature-name, .creature-init, .creature-defense, .creature-conditions .cue, .stat')].filter(drawn);
+    return creatures.flatMap(node => {
+      const caption = box(node.querySelector('.caption')), id = node.dataset.creature;
+      const badges = [...node.querySelectorAll('.creature-init, .creature-defense, .creature-conditions .cue')].filter(drawn);
+      // One row: every badge shares a horizontal line with every other.
+      const oneRow = Math.max(...badges.map(badge => box(badge).top)) < Math.min(...badges.map(badge => box(badge).bottom)) - 1;
+      return [
+        ...(badges.length < 3 ? [`${id} draws ${badges.length} badges`] : []),
+        ...(oneRow ? [] : [`${id}'s badges wrap`]),
+        ...badges.filter(badge => box(badge).left < caption.left - 1 || box(badge).right > caption.right + 1).map(badge => `${id}'s ${badge.className} leaves its caption`),
+        ...badges.flatMap(badge => creatures.filter(other => other !== node).flatMap(other => parts(other).filter(part => lies(box(badge), box(part)))
+          .map(part => `${id}'s ${badge.className} lies on ${other.dataset.creature}'s ${part.className}`))),
+      ];
+    });
+  })).toEqual([]);
+});
+// Upright at 320 the target's tag is 11 px, the pages' floor, and its words fit whole in CI's font: `+ Select target` was
+// cut there (`111/103`, #1436). The spoken label keeps the full sentence.
+test('upright at 320 a target\'s tag fits whole at 11 px, off the other names and stats', async ({ page }, info) => {
+  test.skip(info.project.name !== 'small-phone', 'The sizes are set here: one project reads them.');
+  const h = await mount(page);
+  for (const spell of h.view.options.action.spells) spell.legalTargets = { candidates: [1, 2, 3, 4, 5, 6], minTargets: 1, maxTargets: 1 };
+  await notify(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await choose(page);
+  await page.addStyleTag({ content: '#actor-layer .creature :is(.creature-tag, .creature-name, .stat) { font-family: "DejaVu Sans" !important; }' });
+  await expect(target(page, 4)).toHaveAccessibleName(/Select a target\.$/);
+  const read = () => page.evaluate(() => {
+    const box = node => node.getBoundingClientRect();
+    const lies = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const creatures = [...document.querySelectorAll('#actor-layer .creature')];
+    return creatures.flatMap(node => {
+      const tag = node.querySelector('.creature-tag'), id = node.dataset.creature;
+      if (getComputedStyle(tag).display === 'none' || !tag.textContent) return [];
+      return [
+        ...(parseFloat(getComputedStyle(tag).fontSize) < 11 ? [`${id}'s tag is ${getComputedStyle(tag).fontSize}`] : []),
+        ...(tag.scrollWidth > tag.clientWidth ? [`${id}'s \`${tag.textContent}\` is cut (${tag.scrollWidth}/${tag.clientWidth})`] : []),
+        ...creatures.filter(other => other !== node).flatMap(other => [...other.querySelectorAll('.creature-name, .stat')].filter(part => box(part).width > 0 && lies(box(tag), box(part)))
+          .map(part => `${id}'s tag lies on ${other.dataset.creature}'s ${part.className}`)),
+      ];
+    });
+  });
+  await expect.poll(read).toEqual([]);
+  // A single-target spell with a pick made: the other targets offer a change, in words as short.
+  await target(page, 4).click(); await expect(target(page, 4)).toHaveAttribute('data-target-state', 'selected');
+  await expect.poll(read).toEqual([]);
 });
 test('an interrupted connection stays visible beside the estimate and prevents confirmation until refreshed', async ({ page }) => {
   const h = await mount(page); await choose(page); await target(page, 4).click();
