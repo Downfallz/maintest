@@ -68,9 +68,11 @@ export function placements(width, height, allies = 3, enemies = 3, portrait = is
   const size = Math.min(width * .205, floor * .58, room.size);
   // Where the flank figure's head rises past the back row's name, the name keeps to the room across.
   const named = size > room.below ? { nameRoom: room.room(size) } : {};
+  // On a short field the front creature is marked, and the flank's and the back row's badges keep one row.
+  const shortMark = index => (index > 0 ? { badgesRow: true } : { front: true });
   const column = (index, enemy) => {
     const [x, y, scale] = side[index];
-    return { x: enemy ? 1 - x : x, y, scale, extra: { ...(index === 2 ? named : {}), ...(short ? (index > 0 ? { badgesRow: true } : { front: true }) : {}) } };
+    return { x: enemy ? 1 - x : x, y, scale, extra: { ...(index === 2 ? named : {}), ...(short ? shortMark(index) : {}) } };
   };
   return [...Array.from({ length: Math.min(allies, 3) }, (_, index) => column(index, false)), ...Array.from({ length: Math.min(enemies, 3) }, (_, index) => column(index, true))]
     .map(({ x, y, scale, extra }) => lifted({ x: width * x, y: floor * y, size: size * scale, hitWidth: Math.max(MIN_HIT, size * scale * .80), ...extra },
