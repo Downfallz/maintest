@@ -60,6 +60,8 @@ battle's own would take most of it back out. The raw limit rises by 64 KiB; the 
 the side sheets under the round's bar, which keeps the whole width on a wide screen (#1363), measures where the bar
 and the member's header end, and brought the bundle to 1,835,371 bytes (521,071 gzip). The raw limit rises by
 64 KiB; the gzip limit (524,288) is unchanged, 3,217 bytes away: the next feature of size is expected to reach it.
+Laying out the plaques of the field together, and an order's places as their disc where the row does not fit
+(#1416), brought it to 1,836,625 bytes (521,601 gzip), 2,687 under the gzip limit. The limits do not move.
 
 **Gzip limit raised to 573,440 bytes (560 KiB), 2026-12-05 (#1434).** Main measured 1,834,828 bytes of live
 JavaScript, 520,865 gzip at `f6c841f`: 3,423 bytes under the gzip limit, which had never moved, while the raw limit
@@ -76,6 +78,7 @@ which `table/page-art.js` imports and adds every other page's to; `battle/build.
 `page-art.js`. Main measured 1,819,028 bytes (515,245 gzip) at `587077a`; the bundle is now 1,813,650 (512,742 gzip), 21,358
 under the limit. Most of the module was the battle's own: its 47 spell portraits and 21 forms, which it draws, and
 the forms gained the field guide's widths (#967). The limits do not move.
+
 
 | Surface | Current coverage | Release limitation |
 | --- | --- | --- |

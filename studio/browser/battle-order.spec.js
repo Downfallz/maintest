@@ -454,3 +454,77 @@ test('under 620 px a mouse gets no arrows, as two would leave the row one card: 
   await page.mouse.move(x + width / 2, y + height / 2); await page.mouse.wheel(0, 100); await page.clock.runFor(400);
   await expect.poll(() => strip.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
 });
+// #1416: at 568 by 320 an order's place (`1 Instinct`, about 90 px) is wider than its column: the front's lay 12 px over
+// the back row's, and at 844 by 390 the flank's touched the back row's. The places of the field are laid out together:
+// every two at least 2 px apart, each within a quarter of its width of its own creature, every one inside the field and
+// on no caption. Where the row does not fit (the runner's DejaVu Sans at 568), each place shows its disc alone.
+async function readPlaces(page) {
+  return page.locator('#actor-layer .creature').evaluateAll(nodes => nodes.map(node => {
+    const box = node.querySelector(':scope > .creature-effect .effect-chip').getBoundingClientRect(), hit = node.getBoundingClientRect();
+    const range = document.createRange();
+    // What each part of a caption draws, not its block, as keepPlaquesInside reads it.
+    const parts = [...node.querySelectorAll('.caption > :not(.unseen)')].map(part => {
+      if (part.matches('.health-track')) return part.getBoundingClientRect().toJSON();
+      range.selectNodeContents(part); return range.getBoundingClientRect().toJSON(); }).filter(one => one.width && one.height);
+    return { id: node.dataset.creature, left: box.left, top: box.top, right: box.right, bottom: box.bottom, x: hit.left + hit.width / 2, parts };
+  }));
+}
+async function readOrder(page, width, height, style) {
+  await page.setViewportSize({ width, height });
+  const h = await mount(page, { board: { ...board, subPhase: 'Speed', timeline: [] }, feed: [] });
+  // Measured in CI's font (#1423): the runner's DejaVu Sans is about 13% wider than a session's Inter.
+  await page.addStyleTag({ content: '#actor-layer, #actor-layer * { font-family: "DejaVu Sans", sans-serif !important; }' });
+  if (style) await page.addStyleTag({ content: style });
+  await h.publish({ board: { ...board, subPhase: 'IntentSelection' }, waitingFor: null, options: {}, feed: [reveal(11)] });
+  await expect(page.locator('#order-continue')).toBeVisible();
+  await expect(page.locator('#actor-layer .effect-chip[data-kind="order"]')).toHaveCount(6); await page.clock.runFor(400);
+  const field = await page.locator('#phaser-mount canvas').evaluate(node => node.getBoundingClientRect().toJSON());
+  return { h, field, places: await readPlaces(page) };
+}
+// Two boxes nearer than `margin` px across and down; half a pixel is left to rounding.
+const near = (a, b, margin = 1.5) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > -margin && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > -margin;
+function placesApart({ field, places }) {
+  const touching = places.flatMap(one => places.filter(other => other.id > one.id).filter(other => near(one, other)).map(other => `${one.id} and ${other.id}`));
+  expect(touching, 'places apart').toEqual([]);
+  for (const one of places) {
+    expect(one.left, `creature ${one.id}'s place inside the field`).toBeGreaterThanOrEqual(field.left + 4 - .5);
+    expect(one.right, `creature ${one.id}'s place inside the field`).toBeLessThanOrEqual(field.right - 4 + .5);
+    expect(Math.abs((one.left + one.right) / 2 - one.x), `creature ${one.id}'s place over it`).toBeLessThanOrEqual((one.right - one.left) / 4 + 1);
+    // A move apart never brings a place onto a caption, its own or another's.
+    const covered = places.filter(other => other.parts.some(part => near(one, part))).map(other => other.id);
+    expect(covered, `creature ${one.id}'s place on no caption`).toEqual([]);
+  }
+}
+for (const [width, height] of [[568, 320], [844, 390], [320, 568], [390, 520]]) test(`an order's places stand apart from each other at ${width} by ${height}`, async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'the sizes are set one by one');
+  const read = await readOrder(page, width, height);
+  placesApart(read);
+  // Only where the row cannot fit does a place lose its word: at 568 in DejaVu Sans six places do not, elsewhere every
+  // place says its tempo.
+  if (width === 568) await expect(page.locator('#actor-layer')).toHaveAttribute('data-places', 'disc');
+  else {
+    await expect(page.locator('#actor-layer')).not.toHaveAttribute('data-places', /./);
+    await expect(page.locator('#actor-layer .effect-chip[data-kind="order"] .chip-label')).toHaveText(['Instinct', 'Instinct', 'Precision', 'Instinct', 'Precision', 'Precision']);
+  }
+  await page.screenshot({ path: info.outputPath(`order-places-${width}x${height}.jpg`), type: 'jpeg', quality: 85 });
+  expect(read.h.state.errors).toEqual([]);
+});
+// The owner's choice (#1416): a row too wide for the field, whatever the font, shows each place's disc alone, apart; its
+// tempo stays in the card and in the order strip (the plaques are hidden from a screen reader). Widened here by a
+// style, so the test does not hang on the runner's font.
+test('an order\'s places too wide for the row show their disc alone at 568 by 320', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'one size');
+  const read = await readOrder(page, 568, 320, '#actor-layer .effect-chip[data-kind="order"] .chip-label { letter-spacing: 3px; }');
+  await expect(page.locator('#actor-layer')).toHaveAttribute('data-places', 'disc');
+  await expect(page.locator('#actor-layer .effect-chip[data-kind="order"] .chip-label')).toHaveCount(6);
+  for (const label of await page.locator('#actor-layer .effect-chip[data-kind="order"] .chip-label').all()) await expect(label).toBeHidden();
+  await expect(page.locator('[data-creature="3"] .effect-chip[data-kind="order"] .order-number')).toHaveText('5');
+  await expect(page.locator('#reading-detail')).toContainText('Precision');
+  placesApart({ ...read, places: await readPlaces(page) });
+  await page.screenshot({ path: info.outputPath('order-places-disc.jpg'), type: 'jpeg', quality: 85 });
+  // Read, the places leave, and the field forgets it narrowed them.
+  await page.locator('#order-continue').click();
+  await expect(page.locator('#actor-layer .effect-chip[data-kind="order"]')).toHaveCount(0);
+  await expect(page.locator('#actor-layer')).not.toHaveAttribute('data-places', /./);
+  expect(read.h.state.errors).toEqual([]);
+});
