@@ -67,13 +67,14 @@ test('an empty cast cannot advertise effects on any target or caster', () => {
   assert.equal(state(m, 4).selectable, false);
 });
 test('selection states distinguish legal, selected, unavailable and a full multi-target selection', () => {
-  const m = model(); assert.equal(state(m, 4).label, '✓ Selected'); assert.equal(state(m, 2).label, '+ Select target');
+  const m = model(); assert.equal(state(m, 4).label, '✓ Selected'); assert.equal(state(m, 2).label, '+ Target');
   assert.equal(state(m, 99).label, '— Unavailable'); m.picked.push(5);
   assert.equal(state(m, 2).label, '— Selection full'); assert.equal(state(m, 4).selectable, true);
 });
 test('a single-target selection allows a direct replacement', () => {
   const m = model(); m.target.legalTargets = { ...legal, maxTargets: 1 };
-  assert.equal(state(m, 2).label, '+ Change target'); assert.equal(state(m, 2).selectable, true);
+  assert.equal(state(m, 2).label, '+ Target'); assert.equal(state(m, 2).selectable, true);
+  assert.equal(state(m, 2).spoken, 'Change the target', 'the press moves the pick: the spoken label says so');
 });
 test('closing the asking removes every preview and target state', () => {
   const m = model(); m.opened = false; assert.equal(preview(m), null); assert.equal(state(m, 4), null);
@@ -85,7 +86,7 @@ test('a stunned target keeps its stun on the tag behind the selection mark', () 
 });
 test('an unstunned target reads its selection state and speaks it without the mark', () => {
   const m = model(), ready = { isAlive: true, isStunned: false };
-  assert.deepEqual(tag(state(m, 2), ready), { tag: '+ Select target', spoken: 'Select a target' });
+  assert.deepEqual(tag(state(m, 2), ready), { tag: '+ Target', spoken: 'Select a target' });
   assert.deepEqual(tag(state(m, 99), ready), { tag: '— Unavailable', spoken: 'Unavailable' });
 });
 test('a defeated creature reads unavailable on its tag and says it is defeated', () => {

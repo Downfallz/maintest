@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { readCalendar } from '../scripts/promo/calendar.mjs';
 import { retiredWords } from '../scripts/rules/build.mjs';
 import { rewrites as rewritesOf, termRows } from '../scripts/terminology.mjs';
-import { IMMUNE_PLAQUE, creatureName, decisionLabel, phaseLabel, stageLabel, stepLabel, tempoLabel } from './terms.js';
+import { IMMUNE_PLAQUE, TARGET_TAG, creatureName, decisionLabel, phaseLabel, stageLabel, stepLabel, tempoLabel } from './terms.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const terminology = readFileSync(join(root, 'docs/domain/player-terminology.md'), 'utf8');
@@ -688,4 +688,9 @@ test('no player page shows a failure\'s own message: it goes through reachLine, 
 test('a stun immunity\'s plaque says the word the Plaques section gives it', () => {
   const plaques = terminology.slice(terminology.indexOf('## Plaques'), terminology.indexOf('## Tempo'));
   assert.match(plaques, new RegExp(`reads \`${IMMUNE_PLAQUE}\` on its plaque`));
+});
+
+test('a target\'s tag says the word the Target tags section gives it', () => {
+  const tags = terminology.slice(terminology.indexOf('## Target tags'), terminology.indexOf('## Tempo'));
+  assert.match(tags, new RegExp(`\\*\\*\\+ ${TARGET_TAG}\\*\\*`));
 });

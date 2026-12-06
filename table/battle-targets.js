@@ -1,18 +1,20 @@
 import { effectText, chance, groupTargetLines } from './guidance.js';
+import { TARGET_TAG } from './terms.js';
 
 // A description of the current host offer, never a second targeting rule. A full multi-target selection
 // can still deselect; a single-target spell can replace its target in one tap.
 export function battleTargetState(model, id) {
   if (!model.opened || !model.target) return null;
   const legal = model.target.legalTargets, picked = model.picked.map(String);
-  // `spoken` is the state in a sentence: the tag is short (+ Select target), a screen reader says it in full.
+  // `spoken` is the state in a sentence: the tag is short (+ Target), a screen reader says it in full.
   const of = (state, mark, text, selectable, spoken = text) => ({ state, mark, text, label: `${mark} ${text}`, selectable, spoken });
   if (model.emptyCast) return of('unavailable', '—', 'Too few targets', false);
   if (picked.includes(String(id))) return of('selected', '✓', 'Selected', true);
   if (!legal.candidates.some(one => String(one) === String(id))) return of('unavailable', '—', 'Unavailable', false);
   if (legal.maxTargets > 1 && picked.length >= legal.maxTargets) return of('unavailable', '—', 'Selection full', false);
-  if (picked.length && legal.maxTargets === 1) return of('legal', '+', 'Change target', true);
-  return of('legal', '+', 'Select target', true, 'Select a target');
+  // A single-target spell with its pick made: the same short word, since the gold pill shows where the pick is now.
+  if (picked.length && legal.maxTargets === 1) return of('legal', '+', TARGET_TAG, true, 'Change the target');
+  return of('legal', '+', TARGET_TAG, true, 'Select a target');
 }
 
 // What a creature's tag says while targets are chosen. A stun is the one condition only the tag shows, and

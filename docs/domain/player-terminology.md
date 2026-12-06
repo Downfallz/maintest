@@ -121,6 +121,24 @@ least. A new word is measured the same way, the widest repeated along a row,
 not counted in characters. The FR column is the word a French table will use; the table is English today, and the
 French words are measured when it is built.
 
+## Target tags
+
+While targets are chosen in the battle view (`/battle`), each creature that can be chosen wears a tag over its name: its mark and one word
+(`TARGET_TAG` in `table/terms.js`, `battleTargetState` in `table/battle-targets.js`). At 320 px a tag has room for about 103 px,
+and `+ Select target` took 111 in the CI runner's fallback font (DejaVu Sans), so it was cut (#1436). The tag says the
+short word; a screen reader keeps the sentence.
+
+| State | Tag EN | Tag FR | Spoken EN |
+| --- | --- | --- | --- |
+| Can be chosen | **+ Target** | **+ Cible** | Select a target |
+| Can be chosen, a single-target spell's pick already made | **+ Target** | **+ Cible** | Change the target |
+| Chosen | **✓ Selected** | **✓ Choisie** | Selected |
+
+The second row keeps the first row's word: the gold pill on the creature already chosen shows that a press moves the
+pick. A stunned creature's tag reads `+ Stunned` or `✓ Stunned` instead, and held sideways under 620 px the name
+carries the mark and no tag is drawn. `battle-targets.spec.js` ("fits whole at 11 px") measures the tag in DejaVu Sans.
+The archived classic table (`table/table.js`) keeps its own labels.
+
 ## Tempo
 
 Every creature picks a tempo each round. The rules are the engine's, unchanged:
