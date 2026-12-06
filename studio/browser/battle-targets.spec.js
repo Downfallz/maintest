@@ -228,38 +228,81 @@ test('held sideways at 568 every target keeps its mark inside the field and off 
 });
 // Held sideways at 568 by 320 a caption is 52 px wide. With initiative, a defense and a stun, its badges ran about 24 px
 // past each side of it on the back row and the flank, and wrapped to three rows on the front, lifting the name (#1429).
-// In this frame the chips are smaller: the three fit in the caption on one row, off every other creature's name, stats
-// and badges, measured in CI's font (DejaVu Sans, #1423).
-test('held sideways at 568 initiative, defense and a stun fit in each target\'s caption', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'The sizes are set here: one project reads them.');
+// In this frame the chips are smaller: the badges fit in the caption on one row, off every other creature's name, stats
+// and badges, measured in CI's font (DejaVu Sans, #1423). The same measure holds outside targets (#1459: on
+// `second-round` a stun's star wrapped under the initiative and lifted the name), and with two conditions, which ran
+// past 52 px even in the targets frame. A three-digit initiative (a base of 5 today) needs about 58 px: it keeps one
+// row inside the field, clear of every neighbour, as a caption's stats may run past its sides (#1410).
+const sideways = (page, count, caption = true) => page.evaluate(([count, inside]) => {
+  // A name's block is as wide as its column outside targets: what it draws there is its text. While targets are chosen
+  // the name is its pill, drawn to its box.
+  const box = node => {
+    if (!node.matches('.creature-name') || node.closest('#battle[data-combat="targets"]')) return node.getBoundingClientRect();
+    const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect();
+  };
+  const lies = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+  const drawn = node => node.getBoundingClientRect().width > 0 && getComputedStyle(node).display !== 'none';
+  const creatures = [...document.querySelectorAll('#actor-layer .creature')];
+  const parts = node => [...node.querySelectorAll('.creature-name, .creature-init, .creature-defense, .creature-conditions .cue, .stat')].filter(drawn);
+  return creatures.flatMap(node => {
+    const caption = box(inside ? node.querySelector('.caption') : document.querySelector('#actor-layer')), id = node.dataset.creature;
+    const badges = [...node.querySelectorAll('.creature-init, .creature-defense, .creature-conditions .cue')].filter(drawn);
+    // One row: initiative, defense and the conditions' group share a horizontal line (two conditions may stack in it).
+    const row = [...node.querySelector('.creature-badges').children].filter(drawn);
+    const oneRow = Math.max(...row.map(badge => box(badge).top)) < Math.min(...row.map(badge => box(badge).bottom)) - 1;
+    return [
+      ...(badges.length < count ? [`${id} draws ${badges.length} badges`] : []),
+      ...(oneRow ? [] : [`${id}'s badges wrap`]),
+      ...badges.filter(badge => box(badge).left < caption.left - 1 || box(badge).right > caption.right + 1).map(badge => `${id}'s ${badge.className} leaves its caption`),
+      ...badges.flatMap(badge => creatures.filter(other => other !== node).flatMap(other => parts(other).filter(part => lies(box(badge), box(part)))
+        .map(part => `${id}'s ${badge.className} lies on ${other.dataset.creature}'s ${part.className}`))),
+    ];
+  });
+}, [count, caption]);
+const dejaVu = page => page.addStyleTag({ content: '#actor-layer .creature :is(.creature-name, .creature-init, .creature-defense, .stat) { font-family: "DejaVu Sans" !important; }' });
+async function heldSideways(page, badges, { targets = true } = {}) {
   const h = await mount(page);
   for (const spell of h.view.options.action.spells) spell.legalTargets = { candidates: [1, 2, 3, 4, 5, 6], minTargets: 1, maxTargets: 2 };
-  for (const one of [...h.view.board.allies, ...h.view.board.enemies]) Object.assign(one, { currentInitiative: 12, totalDefense: 13, isStunned: true });
+  for (const one of [...h.view.board.allies, ...h.view.board.enemies]) Object.assign(one, badges);
+  // Outside targets: the opponent's turn, the field alone, as on the walk's `second-round`.
+  if (!targets) h.view.waitingFor = null;
   await notify(page);
   await page.setViewportSize({ width: 568, height: 320 });
-  await choose(page);
-  await expect(page.locator('#battle')).toHaveAttribute('data-combat', 'targets');
-  await page.addStyleTag({ content: '#actor-layer .creature :is(.creature-name, .creature-init, .creature-defense, .stat) { font-family: "DejaVu Sans" !important; }' });
-  await expect.poll(() => page.evaluate(() => {
-    const box = node => node.getBoundingClientRect();
-    const lies = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-    const drawn = node => box(node).width > 0 && getComputedStyle(node).display !== 'none';
-    const creatures = [...document.querySelectorAll('#actor-layer .creature')];
-    const parts = node => [...node.querySelectorAll('.creature-name, .creature-init, .creature-defense, .creature-conditions .cue, .stat')].filter(drawn);
-    return creatures.flatMap(node => {
-      const caption = box(node.querySelector('.caption')), id = node.dataset.creature;
-      const badges = [...node.querySelectorAll('.creature-init, .creature-defense, .creature-conditions .cue')].filter(drawn);
-      // One row: every badge shares a horizontal line with every other.
-      const oneRow = Math.max(...badges.map(badge => box(badge).top)) < Math.min(...badges.map(badge => box(badge).bottom)) - 1;
-      return [
-        ...(badges.length < 3 ? [`${id} draws ${badges.length} badges`] : []),
-        ...(oneRow ? [] : [`${id}'s badges wrap`]),
-        ...badges.filter(badge => box(badge).left < caption.left - 1 || box(badge).right > caption.right + 1).map(badge => `${id}'s ${badge.className} leaves its caption`),
-        ...badges.flatMap(badge => creatures.filter(other => other !== node).flatMap(other => parts(other).filter(part => lies(box(badge), box(part)))
-          .map(part => `${id}'s ${badge.className} lies on ${other.dataset.creature}'s ${part.className}`))),
-      ];
-    });
-  })).toEqual([]);
+  if (targets) { await choose(page); await expect(page.locator('#battle')).toHaveAttribute('data-combat', 'targets'); }
+  else await expect(page.locator('#battle')).not.toHaveAttribute('data-combat', 'targets');
+  await dejaVu(page);
+  return h;
+}
+const stunned = { currentInitiative: 12, totalDefense: 13, isStunned: true };
+const loaded = { ...stunned, conditions: [{ effect: { kind: 'Bleed', amountPerRound: 2 }, remainingRounds: 2 }] };
+const swift = { ...loaded, currentInitiative: 104 };
+test('held sideways at 568 initiative, defense and a stun fit in each target\'s caption', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The sizes are set here: one project reads them.');
+  await heldSideways(page, stunned);
+  await expect.poll(() => sideways(page, 3)).toEqual([]);
+});
+test('held sideways at 568 a defense and two conditions fit in each target\'s caption, a three-digit initiative in the field', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The sizes are set here: one project reads them.');
+  const h = await heldSideways(page, loaded);
+  await expect.poll(() => sideways(page, 4)).toEqual([]);
+  for (const one of [...h.view.board.allies, ...h.view.board.enemies]) Object.assign(one, swift);
+  await notify(page); await expect(target(page, 4).locator('.creature-init')).toHaveText('104');
+  await expect.poll(() => sideways(page, 4, false)).toEqual([]);
+});
+test('held sideways at 568 outside targets initiative, defense and a stun fit in each caption', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The sizes are set here: one project reads them.');
+  await heldSideways(page, stunned, { targets: false });
+  await expect.poll(() => sideways(page, 3)).toEqual([]);
+  // The same chips as in the targets frame, so a badge reads the same from one screen to the next.
+  await expect(target(page, 4).locator('.creature-init')).toHaveCSS('border-top-width', '0px');
+});
+test('held sideways at 568 outside targets two conditions fit too, a three-digit initiative in the field', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The sizes are set here: one project reads them.');
+  const h = await heldSideways(page, loaded, { targets: false });
+  await expect.poll(() => sideways(page, 4)).toEqual([]);
+  for (const one of [...h.view.board.allies, ...h.view.board.enemies]) Object.assign(one, swift);
+  await notify(page); await expect(target(page, 4).locator('.creature-init')).toHaveText('104');
+  await expect.poll(() => sideways(page, 4, false)).toEqual([]);
 });
 // Upright at 320 the target's tag is 11 px, the pages' floor, and its words fit whole in CI's font: `+ Select target` was
 // cut there (`111/103`, #1436). The spoken label keeps the full sentence.
