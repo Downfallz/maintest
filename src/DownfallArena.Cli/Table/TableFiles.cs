@@ -206,6 +206,7 @@ internal sealed partial class TableFiles
             ["/battle-guidance.js"] = (Path.Combine(tableDirectory, "battle-guidance.js"), JavaScript),
             ["/battle-seen.js"] = (Path.Combine(tableDirectory, "battle-seen.js"), JavaScript),
             ["/battle-opponent.js"] = (Path.Combine(tableDirectory, "battle-opponent.js"), JavaScript),
+            ["/battle-loading.js"] = (Path.Combine(tableDirectory, "battle-loading.js"), JavaScript),
             ["/battle-upkeep.js"] = (Path.Combine(tableDirectory, "battle-upkeep.js"), JavaScript),
             ["/effect-chips.js"] = (Path.Combine(tableDirectory, "effect-chips.js"), JavaScript),
             ["/battle-history.js"] = (Path.Combine(tableDirectory, "battle-history.js"), JavaScript),

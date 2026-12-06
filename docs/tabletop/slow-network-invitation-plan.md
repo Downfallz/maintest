@@ -1,6 +1,6 @@
 # Plan: the invited friend on a slow network
 
-Status: accepted, 2026-12-04 (the owner settled the questions at the end). G1 and G2 are built; G3 is not.
+Status: accepted, 2026-12-04 (the owner settled the questions at the end). G1, G2 and G3 are built.
 
 ## What the owner asked for
 
@@ -17,7 +17,7 @@ only saying the battle is loading.
 
 | Concern | What the code and the docs hold |
 | --- | --- |
-| The friend's way in | `/j/<code>` → `/lobby?next=/j/<code>` signed out → the sign-in → `/j/<code>` → `/play` asks "Join as Player 2?" → `location.replace(battleAddress(...))` → `/battle?p2=<key>&table=<id>` (`table/account.js` `nextPath`, `table/table.js`, the `location.replace` of the accepted seats). |
+| The friend's way in | `/j/<code>` → `/lobby?next=/j/<code>` signed out → the sign-in → `/j/<code>` → `/play` asks "Join as Player 2?" → `location.replace(battleAddress(...))` → `/battle?table=<id>&seat=player2` (the keys themselves only when the browser keeps nothing) (`table/account.js` `nextPath`, `table/table.js`, the `location.replace` of the accepted seats). |
 | Who is signed in | A session signed by the host (HMAC-SHA256) in the `HttpOnly` cookie `downfall_session`, 30 days, renewed after a day; refused once the account's generation is raised (`AccountSessions.cs`, ADR 0122). Its signature and its age are read with no store read; its generation needs the account's record. |
 | How a page is served | `TableFiles.Get` serves one stamped copy of a page to everyone: the release tag on its modules, its styles and bundles named `?v=<tag>`, compressed once, an `ETag`, `Cache-Control: no-cache`, answered 304 when unchanged (ADR 0166). `Get` does not see the request's cookies. |
 | The service worker | A navigation goes to the network; only `/rules` and the offline page are kept (`table/sw.js`, ADR 0166, 0191). The lobby is never answered from a copy. |
@@ -25,7 +25,7 @@ only saying the battle is loading.
 | The slow profile's measures | Before UX7, sign-in-panel: first paint 0.7 s, largest paint 4.7 s (the ground), shift 0.04 (`docs/art/journeys/baseline.md`, the first paints on a slow phone: 1.6 Mbit/s, 150 ms, the processor 4 times slower). How long the header stands alone before `/api/me` answers is not measured: the paint runs record first and largest paints, not the panel's arrival. G2 measures it before and after. |
 | The inviter on the panel | `POST /api/lobby/invitations` with the key `next` carries, asked after `/api/me` (ADR 0116, ADR 0129). Under 1280 px the title holds its longest form's room (#1157, `LONGEST_NAME` in `table/door.js`); from 1280 px it does not, and a late long name can still move the sign-in. |
 | The battle's first frames | `#loading` is `hidden` in `table/battle.html`, so before the bundle runs the frame shows no card (UX9's **Left**: "Battle view" for about half a second). Then the script says "Opening your battle / Verifying the seats saved in this browser…" and asks `POST /api/lobby/resume` (`table/battle-seats.js`). Once one seat is chosen it says "Opening your board / The game is verifying this seat and loading its current board." (`battle/src/live.ts`). No inviter, no seat. |
-| What the battle already knows | The seat is in the address (`p1`, `p2`, …) from the first line of script. The resume answer's table lists its seats with their players' names (`choice.table.seats`, read for the seat choice's buttons), before the board is asked. |
+| What the battle already knows | The seat's key is in the address (`player1=`, `player2=`) when the browser keeps nothing; a browser that keeps its seats was sent to `/battle?table=<id>` with none (G3 adds `seat=`). The resume answer's table lists its seats with their players' names (`choice.table.seats`, read for the seat choice's buttons), before the board is asked. |
 | The match's brief | `docs/art/journeys/match.md`, **First paint**: the bar with `—`, the order row's "Waiting for a board", the dock's "Opening the game…" (UX9). It says nothing of the loading card's words. |
 
 ## The shape
@@ -118,6 +118,28 @@ seen after signing in (#973, point 3).
    `battle/src/live.ts`, through `/ux-pass` on the match's frame and `docs/art/journeys/match.md`. Tests: the
    function's Node test (one seat, a bot, a 2v2, a seat with no name yet), a battle browser spec on the loading
    card, the bundle rebuilt. The walk from `/j/<code>` to the board on the slow profile.
+
+   *Built (2026-12-05)*: `#loading` is shown in `table/battle.html`, a polite live region, and stays until the board stands
+   and the scene is ready. Its words come from `table/battle-loading.js` (`firstWords`, `loadingWords`,
+   `seatOfAddress`): an inline script after the card writes the seat line from the address before any module ("You play
+   Player 2."), and `battle-loading.test.js` holds it to the module. Once the resume answer names the table, the title
+   names the others: "Opening your battle with Rook", a bot as "Hard (bot)", several as "A, B and C"; an open seat, one
+   the host calls "Player" and a seat this browser also holds are not named. A practice says "Opening the practice"
+   from the first paint; a recording paints no card. The friend's address is not `/battle?player2=<key>`, as this plan first said: a browser that
+   keeps storage is sent to `/battle?table=<id>`, so `battleAddress` now adds `seat=<seat>` for one kept seat. The
+   mark breathes (the kit's ambience); `Open tables` is `Lobby` in the HTML; `#actor-layer` is a named `group`. The
+   brief is `opening` in `docs/art/journeys/match.md`, filmed by the match walk with the board's first read held.
+
+   Measured on the slow profile by `scripts/ux/arrival.mjs` (three runs, medians, from `/battle`'s commit): before, no
+   card was ever seen and the field stood empty until the board, 13.3 s; after, the card at 1.08 s with the seat
+   named at 1.10 s, the inviter at 4.6 s, the board at 13.5 s (17.5 s from the link). The wait is as long; it is told.
+   A last film, with the review's fixes, read the same: the card at 1.05 s, the seat at 1.06 s, the inviter at 4.3 s,
+   the board at 13.0 s. Its recorder sends each moment out of the page as it happens, so `/play`'s frames up to its
+   leaving are kept (the first films lost those after the press): its status line said "An invitation to a table." in
+   all three runs and never "Connecting…". #973's point 3 is overtaken by ADR 0157.
+   Once a board has stood, a return to the tab asks for it again behind no card, as before.
+
+   Left: the card's exit is at once, not a fade (the brief's **Left**); the board itself is no faster.
 
 ## Questions for the owner
 

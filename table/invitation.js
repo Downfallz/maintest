@@ -108,11 +108,14 @@ export function addressAfter(path, seats, kept) {
 
 /**
  * Where /play sends the seats it opened (ADR 0157): the battle view, naming their table so a browser that holds
- * seats in other games too opens this one, and carrying the seats themselves only when this browser keeps nothing.
+ * seats in other games too opens this one, and carrying the seats themselves only when this browser keeps nothing
+ * (the seat's name, when it is one, otherwise).
  */
 export function battleAddress(seats, table, kept) {
   const query = new URLSearchParams(kept ? [] : seats.map(({ seat, token }) => [seat, token]));
   if (table) query.set('table', table);
+  // A kept seat leaves its key out but not its name: the battle's loading card says it from the first paint (G3).
+  if (kept && seats.length === 1) query.set('seat', seats[0].seat);
   const text = query.toString();
   return text ? `/battle?${text}` : '/battle';
 }

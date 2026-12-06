@@ -59,6 +59,9 @@
 #seat-choices button { text-align: left; overflow-wrap: anywhere; }
 #loading { gap: 10px; padding: 12px; overflow: auto; }
 #loading p { margin: 0; }
+/* The title names the other players once the host answers: centred, and under 620 px its two lines held (G3). */
+#load-title { text-align: center; }
+@media (max-width: 619px) { #load-title { min-height: 2lh; } }
 #access-link { color: var(--gold); min-height: 44px; padding: 12px; font-size: 13px; }
 #battle[data-connection="stale"] #connection { color: #ffa58d; }
 #battle[data-connection="stale"] #actor-layer { opacity: .65; }
