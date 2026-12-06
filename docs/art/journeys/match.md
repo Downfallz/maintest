@@ -542,8 +542,10 @@ Left, for the owner, from this pass:
   the health, it set names and health on one line (`Cre ■30/30`), and was dropped. A stun's star does the same on
   `targets` at 568: it wraps under the initiative and lays Creature 5's name on Creature 6's. Kept on one row, the
   badges spill instead, and the star stands on a neighbour's health (#1418's review). The owner settled `targets` at
-  568 (#1429): chips without frames, on one row inside the caption (see **States** under `targets`). `second-round`
-  stays open.
+  568 (#1429): chips without frames, on one row inside the caption (see **States** under `targets`). Settled at 568
+  for every screen by #1459: the same chips on `upkeep`, `result-read`, `order-of-play`, `second-round` and
+  `round-end` (below, the pass on #1459). The block does not reach 844 or a phone upright: there the item above
+  stands as it was, not filmed again by that pass.
 - **Chips and plaques on names at 568**: on `upkeep` Creature 3's and 6's `+2` lie on their names, and on
   `order-of-play` the place plaques (`6 Precision`, `3 Precision` over `ACTING`) lie on the back row's names. Both are
   drawn in the canvas (the `battle-designer`'s): the frame gives the field its rows, the scene lays out inside them. On
@@ -706,8 +708,42 @@ Settled after this pass:
   the order row. Creature 2's lay on Creature 3's name (`…ature 3`). Under 620 px held sideways, a target's name is its
   pill instead: `+ Creature 3` in an outline while it can be chosen, `✓ Creature 4` filled in gold once chosen. The
   words `Select target` and `Stunned` are not drawn there. The dock's `0 selected · choose 1–2`, the stun's star on
-  the badges and the spoken label say the same. At 844 each pill still stands over its name. Left: a badge row more
-  still lifts a name, as in **The defense on its own row**.
+  the badges and the spoken label say the same. At 844 each pill still stands over its name. A badge row more no
+  longer lifts a name at 568 (#1429 on `targets`, #1459 on every screen: **The defense on its own row**).
+
+**The badges held sideways on every screen, the pass on #1459.** Filmed with `node scripts/ux/journey.mjs match
+--width 568 --out <folder>`, twice: on `main` at `702e9eb`, then with the build in the working tree. Both sheets (14
+screens each) were read screen by screen, with a close crop of `second-round` and `round-end`, the film before the
+build above the film after it. The measures did not move: words, targets, overlaps and the smallest text are as
+before. The pass changes one block of `table/battle.css`, the frame held sideways under 620 px. It gives every screen
+the frameless chips of `targets` (**States** under `targets`). It stacks two conditions or more two to a column, adds
+a shadow under the marks, and adds 8 px above the front creatures' badge row. No shade, no face, no word and no beat
+added; every screen keeps its one filled action. Refilmed after the second build (the shadow and the 8 px); the measures still did not move.
+
+- **The front name's 8 px.** On a short field the front creatures (Creature 1 and Creature 4, marked `data-front` by
+  `placements` in `table/battle-layout.js`) stand 80 px from their flank. With one badge row in place of two, a front
+  name came down level with the flank's health and energy. It was 1 px apart at the round's end
+  (`battle-playback.spec.js`, "a round's end plaque covers no other creature's caption at 568 by 320"). So their
+  badge row keeps a margin of 10 px above it, 8 more than the default 2 (`#battle .creature[data-front]
+  .creature-badges`): the front name stands about where two rows of chips held
+  it, whatever the badges. The flank's and back row's are unchanged. The cost is a gap of about 10 px between a
+  front name and its badges, where the others have about 2. On the film the badge still reads as its creature's: it
+  stands in the name's column, just over its own health bar, with no other caption between. Kept, by choice: a front
+  name clear of the flank's stats matters more than a tight caption; the owner may judge it on a phone.
+
+- `upkeep`, `result-read`, `order-of-play`: each initiative reads `⌃ 5`, `⌃ 6` without its frame, on one row, under
+  its name. The flank's and back row's names do not move; the front names (Creature 1, Creature 4) stand about 8 px
+  higher, over their figures, with the gap above. The marks under Creature 2 and Creature 5, on the lit streak, show
+  beside their numbers once shadowed.
+- `targets`: as after #1429, unchanged.
+- `second-round`: Creature 1's defense `4` and its condition stand on one row under its name. With the 8 px the name
+  stands where it stood before the pass, just under `CHOOSING TEMPO`; `CHOOSING TEMPO` lies about 3 px under
+  Creature 4's health, as before the pass, and on no caption.
+- `round-end`: Creature 1's initiative 9, defense 4 and its condition stand on one row; its name came down
+  from the `Def+ off` plaques, where the three rows had lifted it, onto its own figure, and stays clear of Creature
+  3's and Creature 6's health and energy.
+- Left: the three-digit initiative past its caption, three conditions, and the numbers and marks on the brightest
+  painting (**Left** under `targets`).
 
 ## Opening the battle (`opening`)
 
@@ -1140,18 +1176,28 @@ None: the field is the canvas.
 - **First paint**: not reached.
 - **Empty**: a spell with no legal target says so in the line, as the host says; Spells is the way back.
 - **Loaded**: the tags, the line, the estimate from `#combat-preview` once a target is chosen.
-- **Held sideways, 568 by 320**: (#1429) a caption is 52 px wide. Its badges (initiative, defense above zero, an icon
-  per condition) must fit inside it on one row. In this frame only, while targets are chosen, the chips lose their
-  frames: no border, no background, no padding, no gap between mark and number, letter-spacing 0, the numbers at the
-  11 px floor in the regular weight (a bold `12` is 15.3 px in DejaVu Sans, a regular one 14), a shadow under them for
-  the painting behind; the marks 7 px (11 today); a condition's icon 8 px without its disc (17 today); 1 px between
-  them. Initiative 12, defense 13 and a stun come to about 52 px: 7 + 14, 1, 7 + 14, 1, 8. Bold, or marks of 8 px
-  and a star of 10, is about 56, past the caption. The mark's colour and shape still tell initiative from defense.
-  Before #1429 the back row and the flank ran about 24 px past each side of the caption, and the front creatures
-  wrapped to three rows (63 px) and lifted their names; the spec's fixture now keeps one row inside the caption.
-  Not yet seen on a sheet: the walk films no stun at 568;
-  `studio/browser/battle-targets.spec.js` gains the stunned case (initiative 12, defense 13, a stun on every
-  creature) and measures each badge inside its caption and clear of a neighbour's name and stats.
+- **Held sideways, 568 by 320**: (#1429, #1459) a caption is 52 px wide. Its badges (initiative, defense above zero,
+  an icon per condition) must fit inside it on one row. In this frame (the
+  `(orientation: landscape) and (max-height: 500px) and (max-width: 619px)` block of `table/battle.css`) the chips
+  lose their frames on every screen, not only while targets are chosen (#1459; #1429 built them for `targets` alone):
+  no border, no background, no padding, no gap between mark and number, letter-spacing 0, the numbers at the 11 px
+  floor in the regular weight (a bold `12` is 15.3 px in DejaVu Sans, a regular one 14), a shadow under them for the
+  painting behind; the marks 7 px (11 upright); a condition's icon 8 px without its disc (17 upright); one row, 1 px
+  between them. Initiative 12, defense 13 and a stun come to about 52 px: 7 + 14, 1, 7 + 14, 1, 8. Bold, or marks of
+  8 px and a star of 10, is about 56, past the caption. The mark's colour and shape still tell initiative from
+  defense. Two kinds of condition or more stand two to a column (`grid-template-rows: 7px 7px`), each icon 7 px, a
+  column as wide as one icon: initiative 12, defense 13 and two conditions come to about 51 px (7 + 14, 1, 7 + 14,
+  1, 7). One rule on every screen, chosen over a rule for `targets` alone, so a chip does not change its look from
+  one screen to the next (the design review on #1451). Before #1429 the back row and the flank ran about 24 px past
+  each side of the caption, and the front creatures wrapped to three rows (63 px) and lifted their names.
+  `studio/browser/battle-targets.spec.js` holds it in DejaVu Sans, each badge inside its caption, on one row, and
+  clear of a neighbour's name, stats and badges: the stunned case (initiative 12, defense 13, a stun on every
+  creature) while targets are chosen, and a defense with two conditions (a stun and a bleed) on targets and outside
+  them, as on `second-round`. A front creature's badge row (`data-front`: Creature 1 and Creature 4) keeps 8 px
+  more above it, a margin of 10 px in place of 2, so its name stands about where two rows of chips held it and clear
+  of the flank's health and energy (#1459; `battle-playback.spec.js` holds the round's end). A three-digit initiative (`104`; the content's base is 5, so it is a stress case) is
+  about 58 px: it is held to one row inside the field and clear of every neighbour, not inside the caption. On the
+  568 film (the walk of the pass on #1459, below) no stun and no second condition shows: those cases are the spec's.
 - **Waiting**: after Confirm cast, the control says `Casting…` and `aria-busy` until the host's stream confirms.
 - **Error**: `#combat-error` in the dock, the choice kept.
 - **Offline**: Confirm cast waits, `#connection` says why.
@@ -1191,13 +1237,16 @@ None: the field is the canvas.
 
 - The dock's line and estimate below, the repeated `Brace` on a phone and `0 selected · choose 1`, are not built: a
   later pass, with the sheets' words (UX12).
-- **The badges at 568 outside targets**: the smaller chips are this frame's alone (the owner's scope, #1429). On
-  `second-round` and the other screens at 568 a defense or a star can still wrap and lift a name (**The defense on
-  its own row**, above): a later pass may carry these measures there.
-- **Two conditions or a three-digit number at 568**: past 52 px on one row. Not filmed; the spec's stunned case is
-  one condition. If that happens, the row runs past the caption's sides, as it did before #1429.
-- **Numbers on the painting**: without their chips' ground the numbers stand on the art with a shadow. Whether they
-  read on the field's brightest painting is for the sheets of the stunned case, not a number.
+- **A three-digit initiative at 568**: about 58 px, past its 52 px caption. It stays on one row, inside the field
+  and on no neighbour (the spec), but it runs past its caption's sides. The content's base is 5, so no match of
+  today reaches it; if one does, the owner may prefer a smaller rule for that number than a caption that spills.
+  Three kinds of condition or more take a second column: 8 px more, so about 59 px with a two-digit initiative
+  (about 66 with a three-digit one). Read in the CSS, not measured. Followed in #1461.
+- **Numbers on the painting**: without their chips' ground the numbers stand on the art with a shadow, and the 7 px
+  marks take the same shadow as a filter, `drop-shadow(0 1px 1px #050b0d)` (they are drawings, which `text-shadow`
+  does not reach: on the first film they melted into the lit streak under Creature 2 and Creature 5 on `upkeep` and
+  `order-of-play` at 568, the critique of #1459). No contrast is measured: whether they read on the field's
+  brightest painting is to be judged on a phone (#1461).
 
 ## A new round, the frame around it (`second-round`)
 
@@ -1292,6 +1341,13 @@ None: the field is the canvas.
   the receipt says `Next round is a mutation round.` (F3). From 760 px the bar reads `COMMAND · MUTATION NEXT ROUND`
   (read in the code, not seen). Past the last mutation round the bar says no countdown and Help `No more mutation
   rounds.`
+- **Held sideways, 568 by 320**: (#1459) the badges are the frameless chips of `targets` (**States** under
+  `targets`): numbers at 11 px in the regular weight with a shadow, 7 px marks, a condition's icon 8 px without its
+  disc, one row, 1 px apart; two kinds of condition or more two to a column of 7 px icons. On the film Creature 1's
+  defense `4` and its condition stand on one row under its name; as a front creature its badge row keeps 8 px more
+  above it (**States** under `targets`), so the name stands where it stood before the pass on #1459, just under `CHOOSING TEMPO`, on no
+  other caption. The same chips show on `upkeep`, `result-read`, `order-of-play` and
+  `round-end` at 568.
 - **Waiting**: after Confirm tempos, the wait for the opponent's tempos, said in the dock. Before both players are
   seated the bar says `WAITING`, as today.
 - **Error**: the sheet's alert, UX12's.
@@ -1341,6 +1397,9 @@ records), only its eyebrow's word changing.
 ### Left
 
 - The toast drawn on a wide screen only: built (#1000).
+- The badges at 568: built (#1459), one row inside the caption (**States**). Still open, with `targets`: a three-digit
+  initiative past its caption, and whether the numbers and their 7 px marks read on the brightest painting without
+  their chips' ground (**Left** under `targets`).
 - The bar's word at a round's start and end: settled by the owner on 2026-11-30, the moment alone (`START`, `END`;
   `ROUND START`, `ROUND END`), so what follows is the history of the choice. Short forms under 760 px rather than a wider cell or a
   second line: a wider cell moves the opponent and the tools twice a round (#999), and at 390 the bar still holds

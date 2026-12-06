@@ -130,6 +130,8 @@ test('a short landscape field stands each side in three columns, the back row lo
   assert.deepEqual(placed.map(one => Math.round(one.x * 10) / 10), [230, 51.1, 150.5, 338, 516.9, 417.5]);
   assert.deepEqual(placed.slice(0, 3).map(one => Math.round(one.y + one.lift)), [96, 72, 61]);
   assert.deepEqual(placed.map(one => one.badgesRow === true), [false, true, true, false, true, true]);
+  // The front creatures, whose name keeps clear of the flank's stats over their one row of badges (#1459).
+  assert.deepEqual(placed.map(one => one.front === true), [true, false, false, true, false, false]);
   // A one-row caption's name starts about 28 px over the figure's unlifted foot (the storyboard's box model, read on the
   // page by battle-playback.spec.js): 32 px at least under the field's top, the tallest plaque's 30 and 2 to spare.
   const back = placed[2];
@@ -142,9 +144,9 @@ test('a field taller than 164 px, and a portrait stage, keep the wedge they had'
   for (const [width, height] of [[844, 214], [568, 165], [700, 300], [1280, 660]]) {
     const placed = placements(width, height);
     assert.deepEqual(placed.map(one => Math.round(one.x / width * 1e6) / 1e6), [.36, .12, .23, .64, .88, .77], `${width}x${height}`);
-    assert.ok(placed.every(one => one.badgesRow === undefined), `${width}x${height}`);
+    assert.ok(placed.every(one => one.badgesRow === undefined && one.front === undefined), `${width}x${height}`);
   }
-  assert.ok(placements(...sizes.phone).every(one => one.badgesRow === undefined));
+  assert.ok(placements(...sizes.phone).every(one => one.badgesRow === undefined && one.front === undefined));
   assert.equal(placements(568, 164)[0].x, 568 * .405, 'a floor of 120 is short');
 });
 
