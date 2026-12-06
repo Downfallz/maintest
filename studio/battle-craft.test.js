@@ -76,7 +76,9 @@ function found(index, name) {
 /**
  * An entry's labelled lines: `- **What**: ...` up to the next label, as { label, text }. A bullet that opens like a
  * label but is not one (`- **What** (ADR 0207): ...`) throws, naming where it is: `path`, and the line of the
- * entry's heading, the body starting on the next. It is never folded into the line before (#1452).
+ * entry's heading, the body starting on the next. Any other line that is neither a label nor its continuation (a
+ * blank line, a plain bullet, an aside) ends the label's run, and a line indented after it throws in the same way:
+ * nothing is folded into the label before (#1452).
  */
 function labelled(body, { path = 'an entry', line: heading = 0 } = {}) {
   const lines = [];
@@ -84,9 +86,12 @@ function labelled(body, { path = 'an entry', line: heading = 0 } = {}) {
     const label = /^- \*\*([^*]+)\*\*: (.*)$/.exec(line);
     if (label) lines.push({ label: label[1], text: label[2] });
     else if (line.startsWith('- **')) throw new Error(`${path}, line ${heading + at + 1}: a bullet that is not a label; a labelled line opens on "- **Label**: "`);
-    else if (lines.length > 0 && /^ {2}\S/.test(line)) lines.at(-1).text += ` ${line.trim()}`;
+    else if (lines.length > 0 && /^ {2}\S/.test(line)) {
+      if (!lines.at(-1)) throw new Error(`${path}, line ${heading + at + 1}: it continues a line that is not a label; a labelled line opens on "- **Label**: "`);
+      lines.at(-1).text += ` ${line.trim()}`;
+    } else lines.push(null);
   }
-  return lines;
+  return lines.filter(Boolean);
 }
 
 test('a bullet that is not a label names the book, its line and the form a label takes, and is never folded into the line before (#1452)', () => {
@@ -98,6 +103,17 @@ test('a bullet that is not a label names the book, its line and the form a label
     error => error.message === 'docs/art/battle-craft.md, line 5: a bullet that is not a label; a labelled line opens on "- **Label**: "',
   );
   assert.throws(() => labelled('- **What**: one\n- **Here**:two'), /an entry, line 2: a bullet that is not a label/);
+});
+
+test('a line that continues one which is not a label names its line, so a plain bullet or an aside never joins a label (#1452)', () => {
+  for (const between of ['- Source: two', '* **Source**: two', ' - **Source** (ADR 0207): two', '', 'An aside.']) {
+    assert.throws(
+      () => labelled(`- **What**: one\n${between}\n  three`, { path: 'the book', line: 4 }),
+      error => error.message === 'the book, line 7: it continues a line that is not a label; a labelled line opens on "- **Label**: "',
+      JSON.stringify(between),
+    );
+  }
+  assert.deepEqual(labelled('- **What**: one\n  two\n- **Here**: three\n'), [{ label: 'What', text: 'one two' }, { label: 'Here', text: 'three' }]);
 });
 
 const book = read(BOOK);
