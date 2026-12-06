@@ -2531,7 +2531,8 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
      wrapped to three rows and lifted the name (#1429), on every screen of this frame (#1459: `second-round`). So here
      they lose their frames: the mark and its number at 11 px in the text's regular weight, a smaller mark, the stun's
      icon without its disc, one row, the same on each screen. Two kinds of condition or more stand two to a column, a
-     column as wide as one icon, so a defense, two conditions and a three-digit initiative still fit its 52 px. */
+     column as wide as one icon, so an initiative of 12, a defense and two conditions still fit its 52 px (a
+     three-digit initiative does not: about 58 px). */
   #battle .creature-badges { flex-wrap: nowrap; gap: 1px; }
   #battle :is(.creature-init, .creature-defense) { gap: 0; padding: 0; border: 0; background: none; font-weight: 400; letter-spacing: 0; text-shadow: 0 1px 2px #050b0d; }
   /* The marks are drawn, so the numbers' text-shadow misses them: the same shadow as a filter, or they melt into the
@@ -2542,10 +2543,10 @@ html[data-feedback-muted] #match-dialog .match-footer #feedback-open-match { dis
   #battle .creature-conditions .cue-icon { width: 8px; height: 8px; }
   #battle .creature-conditions:has(.cue + .cue) { display: inline-grid; grid-auto-flow: column; grid-template-rows: 7px 7px; gap: 0 1px; }
   #battle .creature-conditions:has(.cue + .cue) :is(.cue, .cue-icon) { width: 7px; height: 7px; }
-  /* The front creature (no `data-badges`, battle-layout.js) stands 80 px from its flank: its name, one badge row under
-     it, came down level with the flank's health and energy (1 px apart at the round's end, #1459). Its badge row keeps
-     8 px more above it, the name about as high as two rows of chips held it, whatever the badges. */
-  #battle .creature:not([data-badges]) .creature-badges { margin-top: 10px; }
+  /* On a short field the front creature (`data-front`, battle-layout.js) stands 80 px from its flank: over one badge
+     row its name came down level with the flank's health and energy, 1 px apart at the round's end (#1459). Its badge
+     row keeps 8 px more above it, the name about as high as two rows of chips held it, whatever the badges. */
+  #battle .creature[data-front] .creature-badges { margin-top: 10px; }
   /* Skip all beside Next, as from 620 px: stacked, the two outgrew the dock's row. */
   #battle #playback-pacing .reading-buttons { flex-direction: row; align-items: center; }
 }

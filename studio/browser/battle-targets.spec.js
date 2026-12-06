@@ -232,7 +232,8 @@ test('held sideways at 568 every target keeps its mark inside the field and off 
 // and badges, measured in CI's font (DejaVu Sans, #1423). The same measure holds outside targets (#1459: on
 // `second-round` a stun's star wrapped under the initiative and lifted the name), and with two conditions, which ran
 // past 52 px even in the targets frame. A three-digit initiative (a base of 5 today) needs about 58 px: it keeps one
-// row inside the field, clear of every neighbour, as a caption's stats may run past its sides (#1410).
+// row inside the field, clear of every neighbour: a caption's stats already run past its sides (#1410), and it is
+// not held to the caption (#1461).
 const sideways = (page, count, caption = true) => page.evaluate(([count, inside]) => {
   // A name's block is as wide as its column outside targets: what it draws there is its text. While targets are chosen
   // the name is its pill, drawn to its box.

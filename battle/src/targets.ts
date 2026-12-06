@@ -65,5 +65,7 @@ export function placeHitTargets(buttons: HTMLButtonElement[], positions: Placeme
     else node.style.setProperty('--name-room', `${Math.floor(position.nameRoom)}px`);
     // On a short field the back row's and the flank's badges keep one row: two rows lifted the name to the field's top (#1410).
     if (position.badgesRow) node.dataset.badges = 'row'; else delete node.dataset.badges;
+    // And its front creature's name stands clear of the flank's stats (#1459, battle.css).
+    if (position.front) node.dataset.front = 'true'; else delete node.dataset.front;
   }
 }

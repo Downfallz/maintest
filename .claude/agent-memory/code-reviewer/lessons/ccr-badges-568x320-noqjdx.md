@@ -1,0 +1,1 @@
+- A selector keyed on a missing layout flag (`:not([data-badges])`) means "front" only where the layout sets the flag: check the media block's whole range against where the flag is set, and key the rule on a positive mark (#1459, `data-front`).
