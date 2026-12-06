@@ -280,7 +280,8 @@ being edited.
 
 French ships in one place: the official rulebook's French edition (`rules/fr/`, ADR 0193), whose build refuses
 an English word where this page's FR column has another. The pages have no localization layer; `/rules` alone
-reads in French.
+reads in French. The promotion's French words, a cut's captions and a post's, are held to the same column by
+`table/terminology.test.js`, with the rulebook build's check.
 
 ## Unchanged names
 
