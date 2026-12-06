@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { friendAction, opponentCard, opponentOf } from './battle-opponent.js';
+import { friendAction, opponentCard, opponentOf, readsAboutOpponent } from './battle-opponent.js';
 
 const table = { seats: [{ seat: 'player1', kind: 'person', name: 'MarkF', account: 'acct_mark' }, { seat: 'player2', kind: 'person', name: 'bastien', account: 'acct_bastien' }] };
 const ladder = { players: [{ rank: 1, username: 'luce', rating: 1640, wins: 9, losses: 2, draws: 0, provisional: false },
@@ -47,4 +47,13 @@ test('the card offers to add a friend, to accept one who asked, and nothing once
   assert.deepEqual(friendAction('asking'), { label: 'Accept friend request', note: 'Wants to be your friend' });
   assert.equal(friendAction('asked').label, ''); assert.equal(friendAction('friend').note, 'Your friend');
   assert.equal(friendAction(null), null);
+});
+
+test('only a seated person is looked up on the ladder and in the friends, never a bot, an open seat or nobody (#1297)', () => {
+  assert.equal(readsAboutOpponent(opponentOf(table, 'player1')), true);
+  // A practice's opponent is a bot: a guest is refused both reads (ADR 0207), and a bot is on neither list.
+  assert.equal(readsAboutOpponent({ seat: 'player2', kind: 'bot', name: 'Practice bot' }), false);
+  assert.equal(readsAboutOpponent({ seat: 'player2', kind: 'open', name: 'Player' }), false);
+  assert.equal(readsAboutOpponent({ seat: 'player2', kind: 'invited', name: 'luce' }), false);
+  assert.equal(readsAboutOpponent(null), false);
 });

@@ -236,9 +236,25 @@ test('a bot opponent is named as a bot, with no rank and no friend action', asyn
   await expect(page.locator('#opponent-kind')).toHaveText('OPPONENT · BOT'); await expect(page.locator('#opponent-rank')).toHaveText('A bot · bots are not ranked');
   await expect(page.locator('#opponent-friend')).toBeHidden();
 });
-test('an opponent who takes the open seat stays named when an older read of the ladder answers last', async ({ page }) => {
+test('an opponent who takes the open seat is read once seated: the open seat asks neither the ladder nor the friends (#1297)', async ({ page }) => {
   const state = await mount(page); state.first.waiting = true;
   let seats = [{ seat: 'player1', kind: 'person', name: 'MarkF', account: 'acct_mark' }, { seat: 'player2', kind: 'open' }];
+  const asked = [];
+  await page.route('**/api/lobby/resume', route => route.fulfill({ json: { tables: [{ table: { id: 'table-a', format: '3v3', seats }, seats: [{ seat: 'player1', token: 'first' }] }] } }));
+  await page.route('**/api/leaderboard', route => { asked.push('ladder'); return route.fulfill({ json: { players: [] } }); });
+  await page.route('**/api/friends', route => { asked.push('friends'); return route.fulfill({ json: { friends: [], incoming: [], outgoing: [] } }); });
+  await page.reload(); await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
+  await expect(page.locator('#connection')).toHaveText(/^LIVE/); await expect(page.locator('#loading')).toBeHidden();
+  await expect(page.locator('#opponent-name')).toHaveText('Open seat');
+  expect(asked).toEqual([]);
+  seats = [seats[0], { seat: 'player2', kind: 'person', name: 'bastien', account: 'acct_bastien' }]; state.first.waiting = false;
+  await expect(page.locator('#opponent-name')).toHaveText('bastien', { timeout: 15000 });
+  await expect.poll(() => [...asked].sort()).toEqual(['friends', 'ladder']);
+  await page.locator('#opponent-open').click(); await expect(page.locator('#opponent-rank')).toHaveText(/Unranked/);
+});
+test('an opponent who takes a seat another player left stays named when an older read of the ladder answers last', async ({ page }) => {
+  const state = await mount(page); state.first.waiting = true;
+  let seats = [{ seat: 'player1', kind: 'person', name: 'MarkF', account: 'acct_mark' }, { seat: 'player2', kind: 'person', name: 'luce', account: 'acct_luce' }];
   const held = [];
   await page.route('**/api/lobby/resume', route => route.fulfill({ json: { tables: [{ table: { id: 'table-a', format: '3v3', seats }, seats: [{ seat: 'player1', token: 'first' }] }] } }));
   // The read made when the seat is chosen hangs on the ladder until the match has begun.
@@ -246,7 +262,8 @@ test('an opponent who takes the open seat stays named when an older read of the 
   await page.route('**/api/friends', route => route.fulfill({ json: { friends: [], incoming: [], outgoing: [] } }));
   await page.reload(); await expect(page.locator('#battle')).toHaveAttribute('data-ready', 'true');
   await expect(page.locator('#connection')).toHaveText(/^LIVE/); await expect(page.locator('#loading')).toBeHidden();
-  await expect(page.locator('#opponent-name')).toHaveText('Open seat'); await expect.poll(() => held.length).toBe(1);
+  await expect(page.locator('#opponent-name')).toHaveText('luce'); await expect.poll(() => held.length).toBe(1);
+  // The seat changes hands (ADR 0170) as the match begins.
   seats = [seats[0], { seat: 'player2', kind: 'person', name: 'bastien', account: 'acct_bastien' }]; state.first.waiting = false;
   await expect(page.locator('#opponent-name')).toHaveText('bastien', { timeout: 15000 });
   await held[0].fulfill({ json: { players: [] } });
