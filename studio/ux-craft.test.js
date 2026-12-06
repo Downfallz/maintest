@@ -25,14 +25,17 @@ const LINES = ['What', 'Source', 'Pages', 'Cost', 'Less motion and screen reader
 // holds the motion tokens, and the table's identity sheet (ADR 0158).
 const TOKEN_SHEETS = ['docs/art/branding.css', 'table/table.css', 'table/identity.css'];
 
-/** The book cut at its `##` headings: { title, body, entries: [{ title, body }] }. */
+/**
+ * The book cut at its `##` headings: { title, body, entries: [{ title, body, line }] }, where an entry's `line` is
+ * its heading's, counted from 1, so a problem in its body names where it is in the book.
+ */
 export function sections(markdown) {
   const found = [];
-  for (const line of markdown.split('\n')) {
+  for (const [at, line] of markdown.split('\n').entries()) {
     const section = /^## (.+)$/.exec(line);
     const entry = /^### (.+)$/.exec(line);
     if (section) found.push({ title: section[1].trim(), body: '', entries: [] });
-    else if (entry && found.length > 0) found.at(-1).entries.push({ title: entry[1].trim(), body: '' });
+    else if (entry && found.length > 0) found.at(-1).entries.push({ title: entry[1].trim(), body: '', line: at + 1 });
     else if (found.length > 0) {
       const target = found.at(-1).entries.at(-1) ?? found.at(-1);
       target.body += `${line}\n`;
@@ -41,12 +44,17 @@ export function sections(markdown) {
   return found;
 }
 
-/** An entry's labelled lines: `- **What**: ...` up to the next label, as { label, text }. */
-export function labelled(body) {
+/**
+ * An entry's labelled lines: `- **What**: ...` up to the next label, as { label, text }. A bullet that opens like a
+ * label but is not one (`- **What** (ADR 0207): ...`) throws, naming where it is: `path`, and the line of the
+ * entry's heading, the body starting on the next. It is never folded into the line before (#1452).
+ */
+export function labelled(body, { path = 'an entry', line: heading = 0 } = {}) {
   const lines = [];
-  for (const line of body.split('\n')) {
+  for (const [at, line] of body.split('\n').entries()) {
     const label = /^- \*\*([^*]+)\*\*: (.*)$/.exec(line);
     if (label) lines.push({ label: label[1], text: label[2] });
+    else if (line.startsWith('- **')) throw new Error(`${path}, line ${heading + at + 1}: a bullet that is not a label; a labelled line opens on "- **Label**: "`);
     else if (lines.length > 0 && /^ {2}\S/.test(line)) lines.at(-1).text += ` ${line.trim()}`;
   }
   return lines;
@@ -90,6 +98,17 @@ export function linksNamed(text) {
 export function tokensDeclared(css) {
   return new Set([...css.matchAll(/(?:^|[\s{;])(--[a-z][a-z0-9-]*)\s*:/g)].map(([, name]) => name));
 }
+
+test('a bullet that is not a label names the book, its line and the form a label takes, and is never folded into the line before (#1452)', () => {
+  const sample = ['## A group', '### An entry', '', '- **What**: one', '- **Source** (ADR 0207): two', '  three'].join('\n');
+  const [{ entries: [entry] }] = sections(sample);
+  assert.equal(entry.line, 2);
+  assert.throws(
+    () => labelled(entry.body, { path: 'docs/art/ux-craft.md', line: entry.line }),
+    error => error.message === 'docs/art/ux-craft.md, line 5: a bullet that is not a label; a labelled line opens on "- **Label**: "',
+  );
+  assert.throws(() => labelled('- **What**: one\n- **Here**:two'), /an entry, line 2: a bullet that is not a label/);
+});
 
 const present = existsSync(join(root, BOOK));
 const book = present ? read(BOOK) : '';
@@ -135,7 +154,7 @@ test('every entry has the same six lines, and a source that is a link or marked 
   assert.ok(groups.length > 0, `${BOOK} has no group`);
   for (const group of groups) {
     for (const entry of group.entries) {
-      const lines = labelled(entry.body);
+      const lines = labelled(entry.body, { path: BOOK, line: entry.line });
       const where = `${group.title} / ${entry.title}`;
       assert.deepEqual(lines.map(line => line.label), LINES, where);
       for (const line of lines) assert.ok(line.text.trim().length > 0, `${where}: ${line.label} is empty`);
