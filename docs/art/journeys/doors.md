@@ -671,7 +671,8 @@ paint runs' `panel`, the moment `#sign-in-panel` is first seen ([the plan](../..
 
 - **First paint**: what the host's mark on the page says (`<html data-session>`, ADR 0209), before any script.
   Marked `out`: the panel, with its words and its room, and the footer under it. The plain door is the HTML
-  itself, Play the first tutorial included; the invited door, the goodbye and the lesson door are written by the
+  itself, Play the first tutorial included, drawn `aria-disabled` and dimmed until `door.js` binds its press
+  (#1439); the lesson door draws it the same way. The invited door, the goodbye and the lesson door are written by the
   small script right after the panel, from the address and the tab. Invited: "Invitation", "You are invited to a
   battle.", the account line, the title's room for the longest name, no lesson; under 1280 px the duel's room, 16:9
   and never taller than half the screen. A tab the host just signed out on another page, which then goes to the
@@ -775,11 +776,12 @@ the slow profile (390 by 844, 1.6 Mbit/s, 150 ms, the processor 4 times slower),
   the page. The owner declined that for the inviter (question 3). No content security policy forbids it today;
   one added later must allow this script, by its hash. Its words are a second copy of `door.js`'s, which draws
   them again and owns them: `door.test.js` holds the two equal, and a change of the door's words goes in both.
-- G2, a choice the owner may refuse: in the first paint, until `door.js` runs, Play the first tutorial is drawn but
-  not yet bound, and the held way in is an empty room. A press then does nothing until the modules arrive:
-  about 1.2 s on the slow profile (the panel at 917 ms, the ground, asked by `door.js`, at 2188 ms). Drawing it
-  `aria-disabled` until `door.js` binds it would say so, but every load would show a button that looks disabled and
-  then changes.
+- G2, settled by the owner on 2026-12-05 (#1439): in the first paint, until `door.js` runs, Play the first tutorial
+  is not yet bound, and the held way in is an empty room. A press then does nothing until the modules arrive:
+  about 1.2 s on the slow profile (the panel at 917 ms, the ground, asked by `door.js`, at 2188 ms). The button is
+  drawn `aria-disabled` and dimmed in that window, on the plain and lesson doors, so it shows that it is waiting;
+  the cost is that every load shows a button that looks disabled and then changes. `door.js` lifts it once the
+  press is bound.
 - G2 holds one way in's room, 44 px. A host listing two or three ways in still grows the row when `/api/me`
   answers, moving the privacy link and the footer under it; holding their room needs the host to say in the page
   how many ways it offers, which this stage does not. The developer's form, on the host the walk and the paint

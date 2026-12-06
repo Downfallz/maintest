@@ -2404,6 +2404,9 @@ test('signed out, the plain door stands in the first paint, before any module ha
 
   await expect(page.getByRole('heading', { name: 'Sign in to play.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toBeVisible();
+  // Not bound before door.js runs: the button says it waits (#1439).
+  await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toBeDisabled();
+  await expect(page.locator('#guest-start')).toHaveCSS('opacity', '0.5');
   await expect(page.getByRole('link', { name: 'Privacy policy' })).toBeVisible();
   await expect(page.locator('.home-footer')).toBeVisible();
   // One way in's room is held before the host says which: Google's box, 44 px.
@@ -2413,6 +2416,8 @@ test('signed out, the plain door stands in the first paint, before any module ha
   // The modules run: the paintings are asked before the host says who is signed in.
   modules.release();
   await expect(page.locator('#sign-in-art img.sign-in-ground')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toBeEnabled();
+  await expect(page.locator('#guest-start')).toHaveCSS('opacity', '1');
   expect(state.requested.filter(path => path === '/api/me')).toHaveLength(1);
   me.release();
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
@@ -2455,7 +2460,12 @@ test('signed out, the showcase\'s Try a tutorial first shows the lesson door in 
   await expect(page.getByRole('heading', { name: 'Learn the game first.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toHaveClass(/primary/);
   await expect(page.getByText('Or sign in: your games follow you on every device.')).toBeVisible();
+  // A press before door.js binds it is said to wait, then the module lifts it (#1439).
+  await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toBeDisabled();
+  await expect(page.locator('#guest-start')).toHaveCSS('opacity', '0.5');
   modules.release();
+  await expect(page.getByRole('button', { name: 'Play the first tutorial' })).toBeEnabled();
+  await expect(page.locator('#guest-start')).toHaveCSS('opacity', '1');
 });
 
 test('signed in, the sign-in panel is never seen, not for a frame, while the host is asked who is here (G2)', async ({ page }) => {
