@@ -877,6 +877,8 @@ The numbers:
     `#actor-layer[data-places="disc"]` and lays them out again. Under that attribute an order chip's `.chip-label` is `display: none` and its padding 3 px on
     every side (`table/battle.css`): a disc of about 30 px.
   - The attribute is cleared on the next layout and once the order is read: a turnover's plaques never lose a word.
+  - On a short field (568 by 320) the places are discs from the first, without the first layout, and the disc keeps
+    1 px of padding (26 px): the back row's stands beside its head ([the formation on a short field](#the-formation-on-a-short-field), #1430).
   - Why the disc and not two heights or shorter words: the number is the order, the colour the tempo, and both are
     already the disc's. The tempo's word is read in the card.
 - Expected, on the boxes measured at `714a4fc` (above):
@@ -1039,6 +1041,13 @@ stand and how tall the back row's captions are. It changes no word and no shade.
 formation opens into three columns a side, the back row and the flank carry their badges on one row, and the top of
 the field is left to the plaques. Nothing moves to get there: it is a place, set before the first paint.
 
+On `order-of-play` the plaque is a place in the order, and on a short field six of them do not fit side by side
+with their words: they lie on each other, and the back row's lies on its own figure. The owner's answer (#1430,
+2026-12-05): keep the three columns, and keep the back figure readable. So on a short field an
+order's place is its number's disc alone, and the back row's disc stands beside its figure's head, not over it. The
+order strip at the top, the card at the foot and the disc's colour already say the tempo; the page's words do not
+change, and a reader still hears them.
+
 ### Today
 
 Measured on the live page (mock host, `studio/browser` fixtures) at 568 by 320, `main` at `e56eb85`;
@@ -1071,6 +1080,30 @@ A creature's button is its figure and 42 px (`CAPTION`); its bottom stands at th
   tools side by side, so the reserve counts the row twice. Fixed in the same change: the reserve is the
   row's own height, the union of the two boxes. This storyboard does not stage it. It is recorded so the film can check it.
 
+Measured again with the columns built, `main` at `f6c841f` (mock host, Chromium, page px, field top at page y 90,
+field 568 by 144; heads from the scene's `--head`: front 136, flank 117, back 106):
+
+- `order-of-play`: an order's place (`.effect-chip[data-kind=order]`, a 22 px disc and the tempo's word, `Instinct`
+  or `Precision`) is 30 px tall and 86 to 96 px wide. Creature 1 at 187..273 x 102..132, 2 at 8..94 x 90..120, 3 at
+  103..199 x 90..120, 4 at 295..381 x 102..132, 5 at 467..563 x 90..120, 6 at 369..465 x 90..120. Creature 3's lies on
+  1's by 12 px, 6's on 4's by 12 px, 6's on 5's by 2 px. The back row's figure shows 3 px between its plaque's foot
+  (120) and its name's top (123): nothing of it can be read (the sheet's creatures 3 and 6). #1416 and #1430 name
+  this.
+- A round's end, with the short words of #1396 (`Regen off`, the widest, `Def+ off`), in DejaVu Sans: creature 3's
+  chip at 105..197 x 90..109, 1's at 184..277 x 112..132: 13 px across in common, 3 px apart down, so no chip lies on
+  another; at 320 by 740, 14 px apart. The round-end half of #1416 no longer holds: only the order's places do.
+- The short field in field px: back figure x 151 (hit 129..173), head y 16, name 33..48; flank x 51 (hit 29..73),
+  head 27; front x 230 (hit 207..253), head 46. The enemies mirror them (338, 517, 417). Between the back and the
+  front, on the side the back figure faces, 34 px (173..207); on its outer side, 56 px (73..129).
+- The tempo is said three times besides the plaque: the order strip at the top (`You · Instinct`), the card at the
+  foot (`Your team: 2 Instinct · 1 Precision`), and the chip's colour (`data-tempo="Quick"` `#eac88e`, Standard
+  `#8fc3ef`). The chip's `.unseen` words (`Turn 2 · Instinct · Tie settled at random`) are what a reader hears.
+- #1435: the clearance reckoned a back row's name cut with an ellipsis (#1400) at the width of its whole text:
+  `captionParts` (`battle/src/live.ts`) measures a part's words with `range.selectNodeContents`, which spans the
+  hidden text too. A cut part's words box is now clamped to the part's own box (`drawnPart`, `table/battle-layout.js`);
+  a part that is not cut keeps its words' box, as stats wider than their caption do. Measured on the page: at 568 by
+  320 with two long back names, creature 1's disc came down 1 px off words that are not drawn.
+
 ### Beats
 
 A formation is not an action: it has no windup and no contact. The rows put a turnover's clock on the windows, as
@@ -1080,7 +1113,7 @@ names say nothing here but the time.
 | At | Lasts | Window | Layer | Beat | Pattern |
 | --- | --- | --- | --- | --- | --- |
 | 0 | 840 | windup | the field and the page | The six figures stand at the short field's places (below), the back row's and the flank's badges on one row, before the first paint. No figure walks or slides to its place: a resize or a rotation sets the new places in one frame, as today. | [A word over a figure](../battle-craft.md#a-word-over-a-figure) |
-| 840 | 1700 | impact | the page | The plaques appear as today (`chip-in`), at the place the turnover's rules give (head, field's top, clearance), now with room: the top band of the field is theirs, every name under it. | [A word over a figure](../battle-craft.md#a-word-over-a-figure), [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
+| 840 | 1700 | impact | the page | The plaques appear as today (`chip-in`), at the place the turnover's rules give (head, field's top, clearance), now with room: the top band of the field is theirs, every name under it. On `order-of-play` each place is its number's disc alone (26 by 26, *house*); the flank's and the front's stand over their heads, the back row's beside its head, in the band over its name, its figure seen from head to name. | [A word over a figure](../battle-craft.md#a-word-over-a-figure), [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
 | 2540 | 500 | settle | the page | Still; the places hold for as long as the field keeps this size. | [The hold before the number](../battle-craft.md#the-hold-before-the-number) |
 
 The numbers (all *house*, found on a model of the measured boxes above and to be held by the film):
@@ -1126,16 +1159,45 @@ The numbers (all *house*, found on a model of the measured boxes above and to be
 - **The plaques** keep their rules ([a turnover's plaques](#a-turnovers-plaques)): 4 px over the head, never above the
   field's top, then the least move that clears every caption by 2 px, then apart from each other, sideways (#1416).
 - Expected at 568 by 320 (field y; heads read from the art, so ± a few px): the back row's plaque at 0 to 20 (a
-  turnover) or 0 to 30 (an order); the flank's 2 to 22; the front's about 17 to 37 (built at .96).
+  turnover; an order's disc stands beside its head, below); the flank's 2 to 22; the front's about 17 to 37 (built at
+  .96).
 - A turnover's plaque wide enough to reach the back row's name slides towards the centre to clear it, within its
   quarter: `Defense Buff ends` (133 px, before #1396 made it `Def+ off`) slid about 19 px by the model, 24 (± 2) on the
   build's film (page x 188 to 320 over creature 1 at 230). No short word is that wide, and no turnover's plaque moves
   apart on any size measured.
-- An order's place does not slide off a caption; it moves apart. In Inter, at `order-of-play`, creature 3's moves 8 px
-  left, 1's 6 right, 4's 14 left, every place 2 px from the next. In DejaVu Sans the row does not fit, and each place
-  shows its disc alone, apart ([a turnover's plaques](#a-turnovers-plaques), "Apart from each other" and "The disc
-  alone, only when needed").
-- **The band**: the back row's name stands at y 33 to 48: 3 px under an order's 30 px plaque, 13 under a turnover's.
+- An order's place does not slide off a caption; it moves apart ([a turnover's plaques](#a-turnovers-plaques), "Apart
+  from each other" and "The disc alone, only when needed"). On a short field it is a disc from the first (below).
+- **The band**: the back row's name stands at y 33 to 48: 13 px under a turnover's 20 px plaque. An order's 30 px plaque
+  stood 3 px over it, on the whole figure; its disc now stands beside the head (below).
+- **An order's place on a short field** (#1430, the owner, 2026-12-05: keep the three columns, keep the back figure
+  readable), on the same test as the formation (landscape, floor 120 or less; `placements` marks every place
+  `shortField` and the back row `besideHead`, written as `data-field="short"` and `data-beside="head"`):
+  - The places are discs from the first (`#actor-layer[data-places="disc"]`), not only when the row does not fit: in
+    Inter the row fits once moved apart, and the back row's place, words and all, lay on its own figure. The chip is
+    26 by 26 (*house*: the 22 px disc, 1 px of padding and 1 px of border each side; 28 at most on the film): a
+    short field's disc keeps 1 px of padding where a wider stage's keeps 3, so the back row's fits beside its head.
+  - The flank and the front keep the turnover's rule: 4 px over the head, never above the field's top. At 568 by
+    144 the flank's disc stands at x 38..64, y 0..26 (head 27: clamped, 1 px clear of the head), the front's at
+    217..243, 16..42 (3 px over its name at 45). The enemies mirror them: 504..530 and 325..351.
+  - The back row's disc stands beside its head, not over it. Down: its top at the head's height less half the disc
+    (y 16 − 13 = 3), never above the field's top, so 3..29, 4 px over its name (33).
+  - Across: 2 px past its own figure's hit box on the side the figure faces (allies right, toward the centre;
+    enemies left), 175..201 for creature 3, 367..393 for creature 6, if the disc and 2 px each side fit there, 4 px
+    inside the field, clear of any other hit box and plaque at its height. Else the outer side, 2 px past the hit
+    box (101..127 and 441..467). If neither fits, the side with more room, kept 4 px inside the field.
+  - At 568 by 144 the facing side has 33.6 px for the 30 it needs: the disc stands 6 px from the front's hit box
+    (207) and 16 from the front's disc. A 30 px disc (3 px of padding) would need 34 there and go outside. At a field
+    164 px tall (floor 120, the short field's limit) the front grows to a 55.7 px hit box, the facing side has 29 px,
+    and the disc stands on the outer side, which has 54.
+    Why the facing side first: the disc then stands where the eye finds the figure's head; its centre is nearer its own
+    creature (37 px) than the front (42).
+  - The clearance of captions (`plaqueClearance`) still runs on the disc once it stands beside the head: a caption
+    part that spills past its button (the stats) moves it, as it would any plaque, unless that move brings it onto a
+    hit box or a plaque it stood clear of; then it keeps beside the head (`besideHead`, its unit tests). The room on
+    a side ends at any box that reaches past the figure's edge, one astride it included. Then it is laid out with the
+    other plaques (`plaquesApart`), its anchor where it stands, so the move apart keeps it beside the head.
+  - No two order discs then lie within 2 px of each other: the nearest, the back's and the front's of a side, are
+    16 px apart across.
 
 ### Reduced motion
 
@@ -1146,7 +1208,8 @@ The same places: they are not a motion. The plaques appear as their own section 
 - Canvas: nothing added. Six figures placed elsewhere, the same objects, draw calls and textures; no particle.
 - The page: one attribute or class saying the field is short (or which row a creature stands in), read by one CSS
   rule for the badges; `keepPlaquesInside` already runs after each layout. No layout shift of its own: set before
-  paint.
+  paint. An order's disc on a short field: one CSS rule (the word hidden, the padding), and the back row's side read
+  from the boxes `keepPlaquesInside` already reads (the hit boxes, the plaques, `--head`), written as one offset.
 - The cancel path: none; a resize out of the short field gives today's places in the same frame.
 - No primitive of `docs/art/battle-craft-plan.md` is needed: `placements` and `formationRoom` in
   `table/battle-layout.js`, a rule in `table/battle.css`.
@@ -1172,17 +1235,31 @@ What each picture shows, 400 ms after the plaques appear:
   beside the back row's).
 - Every caption part inside the field: left 0 or more, right 568 or less, bottom 142 or less (field y).
 - The back row's and the flank's badges one row: their box 21 px tall or less. The front row's as today.
-- The back row's name top at field y 32 or more (page 122): the tallest plaque, an order's, and 2 px. Its plaque over
-  it, centred on its column.
+- The back row's name top at field y 32 or more (page 122). A turnover's plaque over it, centred on its column.
 - The journey's round end (creature 1, a front figure, with two conditions ended and its badges on two rows): its
   chips (`Def+ off`, two of them; two stacked chips stood at field y 0 to 41 when they read `Defense Buff ends`) 2 px
   or more over its name's box.
 - No plaque chip within 2 px of another plaque's chip in its row, on all three screens (#1416): at `order-of-play`
-  the six places from x 7 to 563, 2 px apart, in Inter, and each a disc alone, apart, in DejaVu Sans
-  (`battle-order.spec.js`, "an order's places stand apart from each other at 568 by 320" and "an order's places too
-  wide for the row show their disc alone at 568 by 320"); at a round's end, six `Regen off`, none moved (`battle-playback.spec.js`, "a round's end
-  plaque covers no other creature's caption at 568 by 320").
-- Each plaque's centre within a quarter of its width of its own creature's x.
+  the six places discs, apart (`battle-order.spec.js`, "an order's places stand apart from each other at 568 by 320"
+  and "an order's places too wide for the row show their disc alone at 568 by 320"); at a round's end, six
+  `Regen off`, none moved (`battle-playback.spec.js`, "a round's end plaque covers no other creature's caption at 568
+  by 320").
+- Each plaque's centre within a quarter of its width of its own creature's x, but the back row's order disc on a short
+  field, which is nearer its own creature than any other.
+- `order-of-play` at 568 by 320, read by `studio/browser/battle-order.spec.js`, "on a short field the order's places
+  stand apart and leave the back row's figure seen":
+  - each order chip 28 px wide and tall at most, its tempo's word not drawn;
+  - no two order chips within 2 px of each other;
+  - each back row's disc at least 2 px clear of its own figure's drawn box, from the head's top to the name's top,
+    and of every caption part (#1435's clamped boxes); expected at field 175..201 x 3..29 (creature 3) and 367..393
+    x 3..29 (creature 6), ± 2;
+  - each disc's centre nearer its own creature's x than any other creature's (creature 3's: 37 px from its own,
+    42 from creature 1);
+  - on the sheet, the back row's figure seen from its head to its name, nothing on it, its disc beside its head.
+- `studio/browser/battle-order.spec.js`, "on a short field a back row's cut name moves no place off the words it does
+  not draw" (#1435): at 568 by 320 with two long back names, cut, the front's discs carry no `--inside` and no
+  `--clear`. It reads what the page writes; it fails when the cut part is reckoned at its whole text: the name's
+  whole text (about 350 px) then crosses the front's disc, which comes down as far as it may, 1 px to its own name.
 - At `upkeep`, no dark band under the painting: the scene's painting reaches the field's foot (fixed in the same change).
 - 844 by 390, 390 by 844, 320 by 568 and 390 by 520: the pictures of [a turnover's plaques](#a-turnovers-plaques)
   unchanged.
@@ -1196,20 +1273,37 @@ A sheet cannot show the frame the places were set in; the spec reads the boxes, 
   (133 px), settled by the short words (#1396; six `Regen off` stand clear at `714a4fc`), and an order's place (86 to
   96 px) over the back and the front by 12 px on each side. Built (#1416): the plaques laid out together, sideways,
   and where an order's row still does not fit (the runner's DejaVu Sans), each place a disc alone
-  ([a turnover's plaques](#a-turnovers-plaques), "Apart from each other" and "The disc alone, only when needed").
-- The back row's plaque, clamped at the field's top, covers the top of its own creature's head: the exception
-  [A word over a figure](../battle-craft.md#a-word-over-a-figure) already allows on a short stage, chosen over a plaque
-  on a name. The build's film corrects the size: under an order's 30 px plaque, with its own name at 33 to 48 on the
-  figure's body (field y 6 to 50), nothing of the back row's figure is seen on `order-of-play` but a sliver beside its
-  name; under a turnover's 20 px, about 13 px of it. On that screen the back row is read by its name alone. Where the places show their disc alone, the plaque is no shorter (about 30 px): the disc keeps the height.
+  ([a turnover's plaques](#a-turnovers-plaques), "Apart from each other" and "The disc alone, only when needed"). On a
+  short field the places are discs from the first (#1430).
+- Settled here (#1430): the back row's order place no longer covers its figure: it is a disc beside its head.
+- Choices the owner may refuse: on a short field the plaque says the tempo by its disc's colour alone, its word only
+  in the strip and the card (the number, not the colour, carries the plaque's meaning; the strip carries the tempo).
+  A player who cannot tell the two colours apart reads the tempo in the strip and the card. The back row's disc stands
+  beside the head on the side the figure faces first, and only then outside; the outer side has more room and a wider
+  margin of nearness (37 px from its own, 63 from the flank) but stands by the figure's back, away from its head. The
+  build's film (568 by 320, `order-of-play`) read the facing side as the back's: its disc at the head's shoulder, 13 px
+  higher than the front's, which stands squarely over its own figure. The facing side stays.
+- Seen on the film, not this pass's: the front row's figure is almost hidden under its own caption (head at field y
+  46, name at about 45), before the change and after; only its legs show between the name, the badges and the
+  shield. No line here asks for the front figure to be seen. Asked next, with its own film.
+- Still open: a turnover's plaque on a short field (20 px, at the field's top) still covers the top of the back row's
+  head, about 4 px, and about 13 px of the figure is seen under it: the exception
+  [A word over a figure](../battle-craft.md#a-word-over-a-figure) allows on a short stage, chosen over a plaque on a
+  name. The owner's answer named the order's place; whether a turnover's chip stands beside the head too is asked
+  next, with its film.
+- Not measured: a back row with an order's place and another chip in one plaque. The rule above places the plaque
+  beside the head only when it is the disc alone; otherwise it keeps the turnover's rule.
 - The acting creature's tag (`.creature-tag`, `ACTING`) stands 6 px over its caption and is not a caption part: the
   clearance does not read it, and an order's plaque may lie on it. On the build's film (`order-of-play`, the flank's)
-  it stands just under the plaque, touching it, and is readable; before the change the plaque lay on it.
+  it stood just under the 30 px plaque, touching it, and readable; the 26 px disc should leave it 4 px more. The
+  film says.
 - A back-row creature with more than one condition widens its one row of badges (about 19 px each): past two, its row
   reaches the front row's name. Measured only for one.
 - A landscape field under 568 px wide, or with a floor under 99 (a field under 143 px), is not held: the columns touch,
   or the band is shorter than an order's plaque. None is known on a phone held sideways; a docked sheet never stands
   with the plaques.
+- The outer side at a field 164 px tall (the short field's limit) is reckoned, not filmed: no spec runs that size, and
+  `besideHead`'s unit tests hold the choice of side on boxes, not on the page.
 - 640 by 360, 667 by 375 and 740 by 360 (floors about 130 to 155) keep today's formation; the model says the short
   formation would clear them too. Film them before raising the threshold.
 - The craft book has no entry for where a formation stands or how tall a caption is: they are the page's layout, not a

@@ -277,11 +277,15 @@ for (const [width, height] of [[390, 520], [320, 480], [844, 390], [568, 320], [
   await expect(page.locator('.creature-effect:not([hidden]) .effect-chip')).toHaveCount(width === 568 ? 7 : 6); await page.clock.runFor(400);
   const creatures = await page.locator('#actor-layer .creature').evaluateAll(nodes => nodes.map(node => ({ id: node.dataset.creature,
     chips: [...node.querySelectorAll(':scope > .creature-effect .effect-chip')].map(chip => chip.getBoundingClientRect().toJSON()),
-    // What each part of a caption draws, not its block: a name's block is as wide as the creature's column.
+    // What each part of a caption draws, not its block: a name's block is as wide as the creature's column. A name cut
+    // to its room draws only inside its block (#1435).
     parts: [...node.querySelectorAll('.caption > :not(.unseen)')].map(part => {
       if (part.matches('.health-track')) return part.getBoundingClientRect().toJSON();
-      const range = document.createRange(); range.selectNodeContents(part); return range.getBoundingClientRect().toJSON(); })
-      .filter(box => box.width && box.height) })));
+      const range = document.createRange(); range.selectNodeContents(part); const words = range.getBoundingClientRect().toJSON(), block = part.getBoundingClientRect();
+      if (getComputedStyle(part).overflowX === 'visible') return words;
+      const left = Math.max(words.left, block.left), right = Math.min(words.right, block.right);
+      return { ...words, left, right, width: right - left }; })
+      .filter(box => box.width > 0 && box.height > 0) })));
   const covered = creatures.flatMap(one => one.chips.flatMap(chip => creatures.filter(other => other.id !== one.id)
     .filter(other => other.parts.some(part => read(chip, part, 1.5))).map(other => `${one.id} over ${other.id}'s caption`)));
   expect(covered).toEqual([]);

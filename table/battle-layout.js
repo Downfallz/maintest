@@ -69,7 +69,8 @@ export function placements(width, height, allies = 3, enemies = 3, portrait = is
   const named = size > room.below ? { nameRoom: room.room(size) } : {};
   const column = (index, enemy) => {
     const [x, y, scale] = side[index];
-    return { x: enemy ? 1 - x : x, y, scale, extra: { ...(index === 2 ? named : {}), ...(short && index > 0 ? { badgesRow: true } : {}) } };
+    return { x: enemy ? 1 - x : x, y, scale, extra: { ...(index === 2 ? named : {}), ...(short ? { shortField: true } : {}), ...(short && index > 0 ? { badgesRow: true } : {}),
+      ...(short && index === 2 ? { besideHead: true } : {}) } };
   };
   return [...Array.from({ length: Math.min(allies, 3) }, (_, index) => column(index, false)), ...Array.from({ length: Math.min(enemies, 3) }, (_, index) => column(index, true))]
     .map(({ x, y, scale, extra }) => lifted({ x: width * x, y: floor * y, size: size * scale, hitWidth: Math.max(MIN_HIT, size * scale * .80), ...extra },
@@ -205,6 +206,63 @@ export function insideShift(left, right, fieldLeft, fieldRight, margin = 4) {
   if (left < fieldLeft + margin) return fieldLeft + margin - left;
   if (right > fieldRight - margin) return Math.max(fieldLeft + margin - left, fieldRight - margin - right);
   return 0;
+}
+
+// What a part of a caption draws (#1435): its words' box (`words`, a range around them), but where the part cuts what
+// overflows it (`cuts`: a back row's name cut to its room with an ellipsis), only the share inside its own box
+// (`block`) across. A part that lets its words spill (the stats, wider than the caption) is drawn whole.
+/**
+ * @param {{ left: number, top: number, right: number, bottom: number }} words
+ * @param {{ left: number, right: number }} block
+ * @param {boolean} cuts
+ */
+export function drawnPart(words, block, cuts) {
+  if (!cuts) return { left: words.left, top: words.top, right: words.right, bottom: words.bottom };
+  return { left: Math.max(words.left, block.left), top: words.top, right: Math.min(words.right, block.right), bottom: words.bottom };
+}
+
+// Where a back row's order place stands on a short field (#1430): its number's disc (`disc`, its box) beside its figure's
+// head, not over it, where three columns leave the figure some 17 px between its head and its name. Down, its middle at
+// the head's height (`figure.head`), never above the field's top. Across, 2 px past its own hit box (`figure.left`,
+// `figure.right`) on the side it faces (`facing`, 1 right, -1 left), if the disc and 2 px either side fit before any
+// other hit box or plaque (`others`) at its height, 4 px inside the field (`field`); else the other side; with neither
+// clear, the side with more room, kept inside the field. There it keeps off the other creatures' captions (`captions`,
+// over its own, whose top is `own`, both in `read`) as any plaque does (`plaqueClearance`), unless that move brings it onto one of the
+// `others` it stood clear of (docs/art/storyboards/movement.md, "The formation on a short field"). The move, `{ dx, dy }`.
+/**
+ * @param {{ left: number, top: number, right: number, bottom: number }} disc
+ * @param {{ left: number, right: number, head: number }} figure
+ * @param {number} facing
+ * @param {{ left: number, top: number, right: number, bottom: number }[]} others
+ * @param {{ left: number, top: number, right: number }} field
+ * @param {{ captions?: { left: number, top: number, right: number, bottom: number }[], own?: number }} [read]
+ */
+export function besideHead(disc, figure, facing, others, field, { captions = [], own = Number.POSITIVE_INFINITY } = {}) {
+  const margin = 2;
+  const width = disc.right - disc.left, height = disc.bottom - disc.top;
+  const top = Math.max(field.top, figure.head - height / 2), bottom = top + height;
+  const level = others.filter(other => other.top < bottom && other.bottom > top);
+  const at = side => side > 0 ? figure.right + margin : figure.left - margin - width;
+  const fits = left => left >= field.left + 4 && left + width <= field.right - 4
+    && !level.some(other => other.left < left + width + margin && other.right > left - margin);
+  // The room on a side: from the figure's edge to the nearest box at the disc's height reaching past it on that side
+  // (one astride the edge leaves none), or the field's edge.
+  const room = side => side > 0
+    ? Math.min(field.right - 4, ...level.filter(other => other.right > figure.right).map(other => Math.max(figure.right, other.left))) - figure.right
+    : figure.left - Math.max(field.left + 4, ...level.filter(other => other.left < figure.left).map(other => Math.min(figure.left, other.right)));
+  const pick = () => {
+    if (fits(at(facing))) return facing;
+    if (fits(at(-facing))) return -facing;
+    return room(facing) >= room(-facing) ? facing : -facing;
+  };
+  const side = pick();
+  const left = Math.min(Math.max(at(side), field.left + 4), field.right - 4 - width);
+  const beside = { left, top, right: left + width, bottom };
+  const clear = plaqueClearance(beside, captions, own, field, margin);
+  const moved = { left: left + clear.dx, top: top + clear.dy, right: left + width + clear.dx, bottom: bottom + clear.dy };
+  const lands = others.some(other => Math.min(moved.right, other.right) - Math.max(moved.left, other.left) > -margin
+    && Math.min(moved.bottom, other.bottom) - Math.max(moved.top, other.top) > -margin);
+  return lands ? { dx: left - disc.left, dy: top - disc.top } : { dx: moved.left - disc.left, dy: moved.top - disc.top };
 }
 
 // Where to move a plaque over a creature (`plaque`: its chips' box, `left`, `top`, `right`, `bottom`, already inside the
